@@ -127,9 +127,6 @@
     .page-intro { padding-inline: var(--gutter); }   /* pages.css zeroes the container gutter */
     @media print { .site-header, .site-footer, .ruler { display: none; } .art-fig { break-inside: avoid; } }
   </style>
-  <link rel="icon" href="../favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
-  <link rel="apple-touch-icon" href="../assets/favicon-180.png">
 </head>
 <body>
 
@@ -139,7 +136,11 @@
 <header class="site-header container">
   <nav class="nav" aria-label="Primary">
     <a class="brand" href="../index.html">
-      <img class="brand-mark" src="../assets/logo-mark.png" width="52" height="52" alt="OpenG1 logo">
+      <svg class="brand-mark" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <circle class="s-ink" cx="20" cy="20" r="18.5" fill="none" stroke-width="1"/>
+        <path class="s-acc" d="M20 1V39M1 20H39" fill="none" stroke-width="0.6" stroke-dasharray="4 1.5 1 1.5"/>
+        <path class="s-ink" data-art="logo" fill="none" stroke-width="1.3"/>
+      </svg>
       <span class="brand-name">OpenG1</span>
     </a>
     <div class="nav-links">
@@ -148,19 +149,14 @@
       <a href="../guides.html" aria-current="page"><span class="num">03</span>Build guides</a>
       <a href="../team.html"><span class="num">04</span>Team</a>
     </div>
-    <a class="btn btn--ghost btn--sm nav-gh" href="https://github.com/OpenG1Humanoid"><svg class="gh-mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
     <a class="btn btn--solid btn--sm" href="../index.html#follow">Follow the project</a>
   </nav>
 </header>
 
 <main>
   <section class="page-intro container">
-    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><a href="../guides.html" style="color:inherit">Build guides</a> / G1 micro · status: designed, not yet printed</p>
+    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><a href="../guides.html" style="color:inherit">Build guides</a> / G1 micro · status: v2 after the first print</p>
     <h1 class="page-title">Build the G1 micro</h1>
-    <div class="split" style="margin-top:28px">
-<img style="width:70%;" src="https://github.com/open3dhumanoid/open3dhumanoid.github.io/blob/main/assets/prints/micro.gif?raw=true">
-    
-    </div>
     <p class="lede">The G1 micro is the Unitree G1’s own parts shrunk to 45 cm and edited so 21 micro servos fit inside, with the OpenG1 dome head on top. It walks with straight-ish legs, holds poses with its arms, and costs a fraction of the full robot. This guide takes you from a pile of prints to a robot that stands.</p>
     <dl class="specs art-specs">
       <div><dt>Height</dt><dd>~447 mm to the top of the head (G1 × 0.35)</dd></div>
@@ -235,7 +231,7 @@
     <figure class="art-fig">
       <div class="art-fig-head"><span>Fig. 1 — G1 parts × 0.35 against the G1 micro</span><span>Front and three-quarter views</span></div>
       <div class="art-fig-body"><img src="../assets/img/g1micro/g1micro_vs_g1.png" alt="Four renders: the untouched scaled G1 parts and the G1 micro, from the front and from three-quarters" loading="lazy"></div>
-      <figcaption>Left of each pair: the untouched G1 parts at 0.35. Right of each pair: the G1 micro. The bulges at the shoulders, thigh and calf are the only places a servo did not fit inside the G1 shape. The black rods behind each calf drive the ankle.</figcaption>
+      <figcaption>Left of each pair: the G1 parts at 0.35 with only the stretches applied (pelvis, shoulder blocks, upper arms). Right of each pair: the G1 micro. The bulges at the shoulders, thigh and calf are where a servo did not fit inside the G1 shape, and the pelvis, shoulder blocks and upper arms are stretched where two servos had to share a part. The black rods behind each calf drive the ankle.</figcaption>
     </figure>
     <figure class="art-fig">
       <div class="art-fig-head"><span>Fig. 2 — Sub-assemblies</span><span>Head, torso, arms, pelvis, legs</span></div>
@@ -472,7 +468,7 @@ void loop() {}</pre>
       <span class="page-num">— 08 / 14 —</span>
     </header>
     <div class="art-prose">
-      <p>The pelvis holds three servos: both hip pitch servos and the waist servo, which stands up out of the pelvis and turns the whole torso.</p>
+      <p>The pelvis holds three servos: both hip pitch servos and the waist servo, which stands up out of the pelvis and turns the whole torso. The two hip pitch servos sit on the same axis, so the G1 pelvis is split down the middle and widened by 5 mm each side to leave a wall between them.</p>
       <ol class="steps">
         <li>Fit the <em>left hip pitch</em> servo under lid1 and the <em>right hip pitch</em> servo under lid3, splines facing outwards towards the legs.</li>
         <li>Fit the <em>waist</em> servo under lid2, spline facing up.</li>
@@ -568,7 +564,7 @@ void loop() {}</pre>
     <div class="split" style="margin-top:28px">
       <div class="split-copy">
         <div class="art-prose" style="margin-top:0">
-          <p>Each arm has four servos in two blocks. The shoulder block holds pitch and roll; the upper arm holds yaw and elbow. There are no wrists: the hand is part of the forearm.</p>
+          <p>Each arm has four servos in two blocks. The shoulder block holds pitch and roll; the upper arm holds yaw and elbow. In both, the two joint axes cross inside the part, so the G1 shoulder block is stretched 27 mm outwards and the upper arm 13 mm longer to give each servo its own pocket. There are no wrists: the hand is part of the forearm.</p>
           <ol class="steps">
             <li><strong>Shoulder pitch link.</strong> Fit the <em>shoulder pitch</em> servo under lid1 (its horn goes into the torso later) and the <em>shoulder roll</em> servo under lid2. These two use MG92B and MG90S respectively.</li>
             <li><strong>Upper arm</strong> (shoulder_yaw_link). Fit the <em>shoulder yaw</em> servo under lid1 and the <em>elbow</em> servo under lid2.</li>
@@ -731,10 +727,10 @@ void loop() {}</pre>
       <div class="art-fig-body"><img src="../assets/img/g1micro/poses.png" alt="Four poses of the G1 micro: waving, T-pose, squat and taking a step" loading="lazy"></div>
       <figcaption>From left: wave, T-pose, squat, step. Every pair of parts was checked for overlap in each.</figcaption>
     </figure>
-    <div class="art-callout"><span>Limits to know</span>Arms straight down with no shoulder roll hit the hips, exactly as on the real G1’s parts: use 8° of roll or more. Arms straight up need about 50° of roll to clear the dome head. With MG92Bs, a 20° single-leg knee bend is close to stall, so keep the knees fairly straight when walking. Expect minutes per battery charge, not hours.</div>
+    <div class="art-callout"><span>Limits to know</span>Arms straight up need about 50° of shoulder roll to clear the dome head. With MG92Bs, a 20° single-leg knee bend is close to stall, so keep the knees fairly straight when walking. Forearms printed from the first version fit, but stop the elbow at −45°. Expect minutes per battery charge, not hours.</div>
     <div class="art-prose">
       <h3>Status</h3>
-      <p>The G1 micro is designed and checked in CAD (watertight parts, collision checks in ten poses, a fit check of the torso bay) but <em>has not been printed yet</em>. The MuJoCo model in <code>sim/g1_micro.xml</code> is Unitree’s G1 model scaled to 0.35 with micro-servo masses and torque limits. If you build one, send us photos and what didn’t fit.</p>
+      <p>The first version has been printed and assembly showed servos overlapping in the pelvis, shoulder block and upper arm. This version fixes them and is checked in CAD: watertight parts, no servo touching another servo or a neighbouring part anywhere in the joint ranges, collision checks in ten poses, and a fit check of the torso bay. <em>This version has not been printed yet.</em> The MuJoCo model in <code>sim/g1_micro.xml</code> is Unitree’s G1 model scaled to 0.35 with micro-servo masses and torque limits. If you build one, send us photos and what didn’t fit.</p>
     </div>
   </section>
 </main>
@@ -744,7 +740,11 @@ void loop() {}</pre>
   <div class="footer-grid">
     <div class="footer-brand">
       <div class="brand">
-        <img class="brand-mark" src="../assets/logo-mark.png" width="52" height="52" alt="OpenG1 logo">
+        <svg class="brand-mark" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <circle class="s-ink" cx="20" cy="20" r="18.5" fill="none" stroke-width="1"/>
+        <path class="s-acc" d="M20 1V39M1 20H39" fill="none" stroke-width="0.6" stroke-dasharray="4 1.5 1 1.5"/>
+        <path class="s-ink" data-art="logo" fill="none" stroke-width="1.3"/>
+      </svg>
         <span class="brand-name">OpenG1</span>
       </div>
       <p>An open-source, 3D-printable humanoid robot based on the Unitree G1. Not affiliated with Unitree.</p>
@@ -772,7 +772,7 @@ void loop() {}</pre>
       <ul>
         <li><a href="../team.html">Team</a></li>
         <li><a href="../team.html#collaborators">Collaborators</a></li>
-        <li><a href="https://github.com/OpenG1Humanoid">GitHub</a></li>
+        <li><a href="https://github.com/open3dhumanoid">Source code</a></li>
         <li><a href="#">Contact</a></li>
       </ul>
     </nav>
