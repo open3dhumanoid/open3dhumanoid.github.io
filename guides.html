@@ -10,6 +10,18 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech&amp;family=Share+Tech+Mono&amp;display=swap">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="pages.css">
+  <style>
+    .page-intro{padding-inline:var(--gutter)}
+    .robots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:40px}
+    .robots .card{flex:none}
+    .robot-art{display:block;aspect-ratio:4/3;width:100%;object-fit:contain;padding:18px;border-bottom:1px solid var(--ink);
+      background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(30,28,23,.06) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(30,28,23,.06) 23px 24px)}
+    .robots .specs{margin-top:4px}
+    .robot-art[src*="openscad"]{mix-blend-mode:multiply}
+    .robots .card:hover{box-shadow:6px 6px 0 var(--ink)}
+    .robots .card{transition:box-shadow .15s}
+    @media(prefers-reduced-motion:reduce){.robots .card{transition:none}}
+  </style>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -39,146 +51,52 @@
 
 <main>
   <section class="page-intro container">
-    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Build guides — status: planned</p>
+    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Build guides — choose a robot</p>
     <h1 class="page-title">Build it part by part</h1>
-    <p class="lede">Four guides take you from a single actuator to a robot running a policy trained in simulation. Each guide lists the files, tools and steps you need.</p>
+    <p class="lede">There are two robots to build. OpenG1 is the full-size printed humanoid and is still being designed. The G1 micro is a 45 cm version made from the same G1 parts, driven by micro servos, and its guide is ready now.</p>
   </section>
 
   <section class="section container">
     <header class="section-head">
       <span class="sec-num">§ 01</span>
-      <h2>Guides</h2>
-      <span class="page-num">— 01 / 05 —</span>
+      <h2>Choose a robot</h2>
+      <span class="page-num">— 01 / 01 —</span>
     </header>
-    <dl class="specs guide-index">
-      <a href="#actuators"><div><dt>G.01 — Actuators</dt><dd>Jump to guide</dd></div></a>
-      <a href="#3d-design"><div><dt>G.02 — 3D design</dt><dd>Jump to guide</dd></div></a>
-      <a href="#construction"><div><dt>G.03 — Robotic construction</dt><dd>Jump to guide</dd></div></a>
-      <a href="#sim2real"><div><dt>G.04 — Sim2real</dt><dd>Jump to guide</dd></div></a>
-    </dl>
-  </section>
-
-  <section class="section section--wide container guide" id="actuators">
-    <div class="split">
-      <div class="split-copy">
-        <span class="sec-num">G.01</span>
-        <h2>Actuators</h2>
-        <p class="body-lg">Build the joint actuators that move the robot: motor, gearbox, encoder and driver. Start here, because every other guide depends on a working joint.</p>
-        <dl class="specs">
-          <div><dt>You need</dt><dd>Printer, hand tools, bench power supply</dd></div>
-          <div><dt>Status</dt><dd>Planned</dd></div>
-        </dl>
-        <div class="actions" style="margin-top:24px"><a class="btn btn--solid" href="#">Open guide <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg></a></div>
-      </div>
-
-      <div class="printout">
-        <div class="sprockets" aria-hidden="true"></div>
-        <div class="print-body">
-          <div class="pl pl--muted">**** Actuators ****</div>
-          <div class="pl"><span class="ln">0010</span><span>Choose motor and gearbox</span></div>
-          <div class="pl"><span class="ln">0020</span><span>Print the housing</span></div>
-          <div class="pl"><span class="ln">0030</span><span>Assemble the gearbox</span></div>
-          <div class="pl"><span class="ln">0040</span><span>Fit motor and encoder</span></div>
-          <div class="pl"><span class="ln">0050</span><span>Wire the driver</span></div>
-          <div class="pl"><span class="ln">0060</span><span>Calibrate and test torque</span></div>
-          <div class="pl pl--muted">**** End of guide ****</div>
+    <div class="robots">
+      <article class="card">
+        <div class="card-head"><span>R.01</span><span class="accent">In development</span></div>
+        <img class="robot-art" src="assets/img/openscad/robot_full.png" alt="The full-size OpenG1 humanoid in OpenSCAD" loading="lazy">
+        <div class="card-body">
+          <h3>OpenG1</h3>
+          <p>The full-size, 1280 mm printed humanoid with printed actuators. Four guides take you from a single actuator to a robot running a policy trained in simulation.</p>
+          <dl class="specs">
+            <div><dt>Height</dt><dd>1280 mm (target)</dd></div>
+            <div><dt>Actuators</dt><dd>Printed gearbox actuators</dd></div>
+            <div><dt>Guides</dt><dd>Planned</dd></div>
+          </dl>
+          <a class="link-arrow" href="guides/openg1.html">OpenG1 guides
+            <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg>
+          </a>
         </div>
-        <div class="sprockets sprockets--right" aria-hidden="true"></div>
-      </div>
+      </article>
+      <article class="card">
+        <div class="card-head"><span>R.02</span><span class="accent">Guide ready</span></div>
+        <img class="robot-art" src="assets/img/g1micro/hero.webp" alt="The G1 micro, a 45 cm humanoid built from the G1's parts" loading="lazy">
+        <div class="card-body">
+          <h3>G1 micro</h3>
+          <p>The G1's own parts shrunk to 45 cm and edited for 21 micro servos, with an Arduino Pro Mini and a PCA9685 in the torso. Click any joint to see how its servo goes in.</p>
+          <dl class="specs">
+            <div><dt>Height</dt><dd>~447 mm</dd></div>
+            <div><dt>Actuators</dt><dd>21 micro servos (MG92B, MG90S)</dd></div>
+            <div><dt>Guide</dt><dd>Ready · not yet printed</dd></div>
+          </dl>
+          <a class="link-arrow" href="guides/g1-micro.html">G1 micro guide
+            <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg>
+          </a>
+        </div>
+      </article>
     </div>
   </section>
-
-  <section class="section section--wide container guide" id="3d-design">
-    <div class="split">
-      <div class="split-copy">
-        <span class="sec-num">G.02</span>
-        <h2>3D design</h2>
-        <p class="body-lg">How the robot’s parts are designed so they print reliably: CAD workflow, tolerances, print orientation, fasteners and slicer settings.</p>
-        <dl class="specs">
-          <div><dt>You need</dt><dd>CAD software, slicer, printer</dd></div>
-          <div><dt>Status</dt><dd>Planned</dd></div>
-        </dl>
-        <div class="actions" style="margin-top:24px"><a class="btn btn--solid" href="#">Open guide <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg></a></div>
-      </div>
-
-      <div class="printout">
-        <div class="sprockets" aria-hidden="true"></div>
-        <div class="print-body">
-          <div class="pl pl--muted">**** 3D design ****</div>
-          <div class="pl"><span class="ln">0010</span><span>Set up the CAD project</span></div>
-          <div class="pl"><span class="ln">0020</span><span>Design for printing</span></div>
-          <div class="pl"><span class="ln">0030</span><span>Tolerances and fits</span></div>
-          <div class="pl"><span class="ln">0040</span><span>Orientation and supports</span></div>
-          <div class="pl"><span class="ln">0050</span><span>Fasteners and inserts</span></div>
-          <div class="pl"><span class="ln">0060</span><span>Export and slice</span></div>
-          <div class="pl pl--muted">**** End of guide ****</div>
-        </div>
-        <div class="sprockets sprockets--right" aria-hidden="true"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--wide container guide" id="construction">
-    <div class="split">
-      <div class="split-copy">
-        <span class="sec-num">G.03</span>
-        <h2>Robotic construction</h2>
-        <p class="body-lg">Put the printed parts and actuators together into legs, arms and torso, then route power and signal wiring through the body.</p>
-        <dl class="specs">
-          <div><dt>You need</dt><dd>Printed parts, actuators, hand tools</dd></div>
-          <div><dt>Status</dt><dd>Planned</dd></div>
-        </dl>
-        <div class="actions" style="margin-top:24px"><a class="btn btn--solid" href="#">Open guide <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg></a></div>
-      </div>
-
-      <div class="printout">
-        <div class="sprockets" aria-hidden="true"></div>
-        <div class="print-body">
-          <div class="pl pl--muted">**** Robotic construction ****</div>
-          <div class="pl"><span class="ln">0010</span><span>Check the parts list</span></div>
-          <div class="pl"><span class="ln">0020</span><span>Build the legs</span></div>
-          <div class="pl"><span class="ln">0030</span><span>Build the arms</span></div>
-          <div class="pl"><span class="ln">0040</span><span>Assemble the torso</span></div>
-          <div class="pl"><span class="ln">0050</span><span>Route power and signal</span></div>
-          <div class="pl"><span class="ln">0060</span><span>Set joint zero positions</span></div>
-          <div class="pl pl--muted">**** End of guide ****</div>
-        </div>
-        <div class="sprockets sprockets--right" aria-hidden="true"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--wide container guide" id="sim2real">
-    <div class="split">
-      <div class="split-copy">
-        <span class="sec-num">G.04</span>
-        <h2>Sim2real</h2>
-        <p class="body-lg">Move from simulation to the physical robot: load the model, match the actuators, train a policy, and deploy it safely.</p>
-        <dl class="specs">
-          <div><dt>You need</dt><dd>GPU computer, assembled robot</dd></div>
-          <div><dt>Status</dt><dd>Planned</dd></div>
-        </dl>
-        <p class="note">Safety: always test with the robot hanging from a safety line, and keep clear of the legs and arms.</p>
-        <div class="actions" style="margin-top:24px"><a class="btn btn--solid" href="#">Open guide <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg></a></div>
-      </div>
-
-      <div class="printout">
-        <div class="sprockets" aria-hidden="true"></div>
-        <div class="print-body">
-          <div class="pl pl--muted">**** Sim2real ****</div>
-          <div class="pl"><span class="ln">0010</span><span>Load the robot model</span></div>
-          <div class="pl"><span class="ln">0020</span><span>Match actuators in sim</span></div>
-          <div class="pl"><span class="ln">0030</span><span>Train a standing policy</span></div>
-          <div class="pl"><span class="ln">0040</span><span>Add domain randomisation</span></div>
-          <div class="pl"><span class="ln">0050</span><span>Test on a gantry</span></div>
-          <div class="pl"><span class="ln">0060</span><span>Deploy to the robot</span></div>
-          <div class="pl pl--muted">**** End of guide ****</div>
-        </div>
-        <div class="sprockets sprockets--right" aria-hidden="true"></div>
-      </div>
-    </div>
-  </section>
-
 </main>
 
 <!-- ============ Footer ============ -->
