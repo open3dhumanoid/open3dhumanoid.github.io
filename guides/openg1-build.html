@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build the OpenG1 humanoid — OpenG1</title>
+  <meta name="description" content="Step-by-step build guide for the full-size OpenG1 humanoid: the Unitree G1’s own parts edited for printed cycloidal actuators in the legs and waist, hobby servos in the arms, and a torso on a 2020 aluminium frame.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech&amp;family=Share+Tech+Mono&amp;display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../pages.css">
+  <script src="../script.js" defer></script>
+  <style>
+    /* ---------- article components (same as development/RL.html) ---------- */
+    .art-prose { max-width: 70ch; display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
+    .art-prose p, .art-prose li { margin: 0; font-family: var(--sans); font-size: 18px; line-height: 1.6; color: var(--muted-dark); }
+    .art-prose ul, .art-prose ol { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 8px; }
+    .art-prose h3 { margin: 16px 0 0; font-weight: 400; font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+    .art-prose em { font-style: normal; color: var(--ink); }
+    .art-prose strong { font-weight: 400; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+    .art-prose code, .data-table code { font-family: var(--mono); font-size: 0.88em; padding: 0 4px; background: var(--panel); border: 1px solid var(--rule-soft); }
+    .art-specs { max-width: 760px; margin-top: 36px; }
+    .art-fig { margin: 40px 0 0; border: 1px solid var(--ink); background: var(--panel); }
+    .art-fig-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; border-bottom: 1px solid var(--ink); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .art-fig-head span:last-child { color: var(--muted); }
+    .art-fig-body { position: relative; padding: 20px clamp(12px, 3vw, 28px) 24px; background: #fff; }
+    .art-fig-body img { display: block; width: 100%; height: auto; margin-inline: auto; }
+    .art-fig-body img.narrow { max-width: 340px; }
+    .art-fig-body img.mid { max-width: 820px; }
+    .art-fig figcaption { padding: 12px 14px; border-top: 1px solid var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; color: var(--muted); }
+    .art-callout { max-width: 70ch; margin-top: 32px; padding: 16px 20px; border-left: 3px solid var(--accent); background: rgba(246, 240, 220, 0.7); font-family: var(--sans); font-size: 18px; line-height: 1.55; color: var(--ink); }
+    .art-callout span { display: block; margin-bottom: 4px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+    .art-code { max-width: 860px; margin: 28px 0 0; padding: 18px 20px; overflow-x: auto; background: var(--ink); color: var(--card); font-family: var(--mono); font-size: 14px; line-height: 1.65; }
+    .art-code .c { color: #b9ae8c; }
+    .art-code-head { max-width: 860px; margin-top: 28px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 14px; border: 1px solid var(--ink); border-bottom: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .art-code-head + .art-code { margin-top: 0; }
+    .art-two { display: flex; flex-wrap: wrap; gap: 32px 48px; margin-top: 8px; }
+    .art-two > * { flex: 1 1 340px; min-width: 0; }
+    .table-wrap { margin-top: 28px; overflow-x: auto; border: 1px solid var(--ink); background: var(--panel); }
+    .data-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 14px; }
+    .data-table th, .data-table td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule-soft); }
+    .data-table th { border-bottom: 1px solid var(--ink); font-weight: 400; font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+    .data-table tr:last-child td { border-bottom: 0; }
+    .data-table td.r, .data-table th.r { text-align: right; }
+    .data-table .tag { display: inline-block; padding: 0 6px; border: 1px solid currentColor; font-size: 11px; letter-spacing: 0.1em; }
+    .tag--legs { color: #2f4f9f; } .tag--arms { color: #0a8f7c; } .tag--pro { color: #b5391a; }
+    .steps { counter-reset: step; list-style: none; padding: 0 !important; }
+    .steps > li { counter-increment: step; position: relative; padding-left: 52px !important; }
+    .steps > li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 2px; font-family: var(--mono); font-size: 13px; letter-spacing: 0.1em; color: var(--accent); border: 1px solid var(--accent); padding: 1px 6px; }
+    .toc { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 32px; }
+    .toc a { text-decoration: none; }
+    .toc a:hover dt { text-decoration: underline; }
+    /* ---------- § 02 interactive robot ---------- */
+    .explore { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px 48px; margin-top: 28px; align-items: start; }
+    @media (max-width: 860px) { .explore { grid-template-columns: minmax(0, 1fr); } }
+    .hero-wrap { position: relative; }
+    .hero-stage { position: relative; width: 100%; max-width: 620px; margin-inline: auto; }
+    .hero-stage img { display: block; width: 100%; height: auto; filter: drop-shadow(10px 14px 0 rgba(30, 28, 23, 0.10)); }
+    .hero-hint { margin: 10px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .hs { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border-radius: 50%; border: 2px solid var(--accent);
+          background: rgba(246, 240, 220, 0.85); cursor: pointer; display: grid; place-items: center; }
+    .hs::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .hs::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 1px solid var(--accent); opacity: 0; animation: ping 2.4s ease-out infinite; }
+    .hs:hover, .hs:focus-visible, .hs.on { background: var(--accent); outline: none; }
+    .hs:hover::after, .hs:focus-visible::after, .hs.on::after { background: var(--card); }
+    .hs .tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); padding: 4px 8px; background: var(--ink); color: var(--card);
+               font-size: 12px; letter-spacing: 0.08em; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; }
+    .hs:hover .tip, .hs:focus-visible .tip { opacity: 1; }
+    @keyframes ping { 0% { transform: scale(.6); opacity: .8; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
+    .joint-list { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--ink); }
+    .joint-list button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 2px; border: 0;
+                         border-bottom: 1px solid var(--rule-soft); background: none; color: var(--ink); font: inherit; font-size: 15px; letter-spacing: 0.06em; text-align: left; cursor: pointer; }
+    .joint-list button span:last-child { color: var(--muted); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+    .joint-list button:hover, .joint-list button:focus-visible { color: var(--accent); outline: none; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 18px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+    .legend div { display: flex; align-items: center; gap: 8px; } .legend dt { color: var(--muted); }
+    .legend i { width: 14px; height: 14px; border: 1px solid var(--ink); }
+
+    /* ---------- § 03 parts gallery ---------- */
+    .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 24px; margin-top: 32px; }
+    .part { border: 1px solid var(--ink); background: var(--card); display: flex; flex-direction: column; min-width: 0; }
+    .part-head { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--ink); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .part-head span:last-child { color: var(--muted); }
+    .part-fig { position: relative; aspect-ratio: 520 / 440; background:
+                repeating-linear-gradient(0deg, transparent 0 23px, rgba(30,28,23,.06) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, rgba(30,28,23,.06) 23px 24px), var(--panel); }
+    .part-fig img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .mk { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; line-height: 1; color: #fff; vertical-align: middle; }
+    .mk--servo { background: #2d4696; } .mk--socket { background: var(--accent); } .mk--board { background: #0a8f7c; }
+    .part-fig .mk { position: absolute; margin: -11px 0 0 -11px; border: 2px solid var(--card); padding: 0; cursor: pointer; font-family: var(--mono); }
+    .part-fig .mk:hover, .part-fig .mk:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+    .part-list { list-style: none; margin: 0; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; font-family: var(--sans); font-size: 15px; color: var(--muted-dark); }
+    .part-list li { display: flex; gap: 10px; align-items: center; }
+    .part-list button { padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule-soft); text-underline-offset: 3px; }
+    .part-list button:hover { text-decoration-color: var(--accent); }
+    .part-note { margin: 0; padding: 0 14px 14px; font-family: var(--sans); font-size: 14px; color: var(--muted); }
+
+    /* ---------- joint pop-up ---------- */
+    dialog.jd { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--ink); background: var(--panel); color: var(--ink); box-shadow: 10px 10px 0 rgba(30,28,23,.25); }
+    dialog.jd::backdrop { background: rgba(30, 28, 23, 0.55); }
+    .jd-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--ink); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .jd-head .x { min-width: 44px; min-height: 44px; border: 1px solid var(--ink); background: var(--card); font: inherit; font-size: 18px; cursor: pointer; }
+    .jd-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0; }
+    @media (max-width: 760px) { .jd-body { grid-template-columns: minmax(0, 1fr); } }
+    .jd-stage { position: relative; aspect-ratio: 480 / 400; border-right: 1px solid var(--ink); background:
+                repeating-linear-gradient(0deg, transparent 0 23px, rgba(30,28,23,.07) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, rgba(30,28,23,.07) 23px 24px), var(--paper); }
+    @media (max-width: 760px) { .jd-stage { border-right: 0; border-bottom: 1px solid var(--ink); } }
+    .jd-sprite { position: absolute; inset: 0; background-repeat: no-repeat; }
+    .jd-load[hidden] { display: none; }
+    @media (max-width: 760px) { .jd-ctrl { position: sticky; bottom: 0; background: var(--panel); } .jd-ctrl .nav { margin-left: 0; } }
+    .jd-load { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .jd-info { padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .jd-info h3 { margin: 0; font-weight: 400; font-size: 28px; line-height: 1.05; letter-spacing: 0.03em; text-transform: uppercase; }
+    .jd-info .specs > div { padding: 8px 0; } .jd-info .specs dd { text-align: right; font-size: 14px; }
+    .jd-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .jd-steps li { display: flex; gap: 10px; padding: 6px 8px; border-left: 3px solid transparent; font-family: var(--sans); font-size: 15px; line-height: 1.4; color: var(--muted); cursor: pointer; }
+    .jd-steps li b { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--accent); padding-top: 2px; }
+    .jd-steps li.on { border-left-color: var(--accent); background: rgba(181, 57, 26, 0.07); color: var(--ink); }
+    .jd-ctrl { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--ink); flex-wrap: wrap; }
+    .jd-ctrl button { min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--ink); background: var(--card); font: inherit; font-size: 13px; letter-spacing: 0.08em; cursor: pointer; }
+    .jd-ctrl button.solid { background: var(--ink); color: var(--card); }
+    .jd-ctrl input[type=range] { flex: 1 1 160px; accent-color: var(--accent); min-height: 44px; }
+    .jd-ctrl .fr { font-size: 12px; letter-spacing: 0.1em; color: var(--muted); min-width: 5ch; text-align: right; }
+    .jd-ctrl .nav { margin-left: auto; display: flex; gap: 8px; }
+    .jd-note { margin: 0; font-family: var(--sans); font-size: 14px; line-height: 1.5; color: var(--muted); }
+    @media (prefers-reduced-motion: reduce) { .hs::before { animation: none; } }
+    .page-intro { padding-inline: var(--gutter); }   /* pages.css zeroes the container gutter */
+    @media print { .site-header, .site-footer, .ruler { display: none; } .art-fig { break-inside: avoid; } }
+    /* ---------- OpenG1 additions ---------- */
+    .mk--act { background: #2d4696; }
+    .tag--arm { color: #0a8f7c; } .tag--can { color: #2f4f9f; }
+    .jd-two { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--ink); }
+    .jd-two figure { margin: 0; min-width: 0; }
+    .jd-two figure + figure { border-left: 1px solid var(--ink); }
+    .jd-two .part-fig { aspect-ratio: 520 / 440; }
+    .jd-two figcaption { padding: 8px 12px; border-top: 1px solid var(--rule-soft); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .jd-two .mk { pointer-events: none; }
+    .jd-two .mk.hl { outline: 3px solid var(--ink); outline-offset: 2px; animation: hl 1.2s ease-in-out infinite alternate; }
+    @keyframes hl { from { transform: scale(1); } to { transform: scale(1.35); } }
+    @media (max-width: 760px) { .jd-two { grid-template-columns: 1fr; } .jd-two figure + figure { border-left: 0; border-top: 1px solid var(--ink); } }
+    @media (prefers-reduced-motion: reduce) { .jd-two .mk.hl { animation: none; } }
+    .jd-body { grid-template-columns: minmax(0, 1fr); }
+    .jd-scroll { max-height: calc(100dvh - 140px); overflow-y: auto; }
+    .jd-info .specs dd { text-align: right; }
+    .jd-ctrl .nav { margin-left: auto; }
+  </style>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="../assets/favicon-180.png">
+</head>
+<body>
+
+<div class="ruler" aria-hidden="true"></div>
+
+<!-- ============ Header ============ -->
+<header class="site-header container">
+  <nav class="nav" aria-label="Primary">
+    <a class="brand" href="../index.html">
+      <img class="brand-mark" src="../assets/logo-mark.png" width="52" height="52" alt="OpenG1 logo">
+      <span class="brand-name">OpenG1</span>
+    </a>
+    <div class="nav-links">
+      <a href="../index.html#robot"><span class="num">01</span>Robot</a>
+      <a href="../development.html"><span class="num">02</span>Development</a>
+      <a href="../guides.html" aria-current="page"><span class="num">03</span>Build guides</a>
+      <a href="../team.html"><span class="num">04</span>Team</a>
+    </div>
+    <a class="btn btn--ghost btn--sm nav-gh" href="https://github.com/OpenG1Humanoid"><svg class="gh-mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+    <a class="btn btn--solid btn--sm" href="../index.html#follow">Follow the project</a>
+  </nav>
+</header>
+
+<main>
+  <section class="page-intro container">
+    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><a href="../guides.html" style="color:inherit">Build guides</a> / OpenG1 · status: designed, not yet printed</p>
+    <h1 class="page-title">Build the OpenG1 humanoid</h1>
+    <p class="lede">OpenG1 is the full-size robot: the Unitree G1’s own parts, printed, with 3D-printed cycloidal actuators in the legs and waist and hobby servos in the arms. The torso is printed panels on an aluminium frame, with the compute board and drivers inside. This guide takes you from the design files to a robot hanging on a stand, ready for its first power-up.</p>
+    <dl class="specs art-specs">
+      <div><dt>Height</dt><dd>~1280 mm to the top of the head (G1 size)</dd></div>
+      <div><dt>Joints</dt><dd>27: 6 per leg (with powered ankles), 1 waist, 7 per arm</dd></div>
+      <div><dt>Leg actuators</dt><dd>13 × printed cycloidal (6512-style): hips, knees, ankles, waist</dd></div>
+      <div><dt>Arm servos</dt><dd>6 × standard 40 × 20 · 8 × micro 23 × 12</dd></div>
+      <div><dt>Electronics</dt><dd>B-G431B-ESC1 + AS5600 per actuator on CAN · PCA9685 for the servos · Raspberry Pi 5 or Jetson Orin Nano</dd></div>
+      <div><dt>Head</dt><dd>Dome with an Intel RealSense D455</dd></div>
+      <div><dt>Plastic</dt><dd>~7.5 kg PLA or PETG (design-files estimate)</dd></div>
+      <div><dt>Files</dt><dd><a href="https://github.com/OpenG1Humanoid/humanoid"><code>OpenG1Humanoid/humanoid</code></a>: STLs and OpenSCAD assemblies</dd></div>
+    </dl>
+  </section>
+
+  <!-- ============ Contents ============ -->
+  <section class="section container">
+    <header class="section-head">
+      <span class="sec-num">§ 00</span>
+      <h2>Contents</h2>
+      <span class="page-num">— 00 / 16 —</span>
+    </header>
+    <dl class="specs toc">
+      <a href="#overview"><div><dt>§ 01 — What you are building</dt><dd>Read</dd></div></a>
+      <a href="#explore"><div><dt>§ 02 — Click a joint</dt><dd>Interactive</dd></div></a>
+      <a href="#partlist"><div><dt>§ 03 — Every part and its actuators</dt><dd>Interactive</dd></div></a>
+      <a href="#parts"><div><dt>§ 04 — Parts and tools</dt><dd>Read</dd></div></a>
+      <a href="#print"><div><dt>§ 05 — Print the parts</dt><dd>Read</dd></div></a>
+      <a href="#actuators"><div><dt>§ 06 — Build the leg actuators</dt><dd>Read</dd></div></a>
+      <a href="#bench"><div><dt>§ 07 — Bench-test and centre</dt><dd>Read</dd></div></a>
+      <a href="#joint"><div><dt>§ 08 — How the joints go together</dt><dd>Read</dd></div></a>
+      <a href="#pelvis"><div><dt>§ 09 — Pelvis and waist</dt><dd>Read</dd></div></a>
+      <a href="#legs"><div><dt>§ 10 — Legs</dt><dd>Read</dd></div></a>
+      <a href="#ankles"><div><dt>§ 11 — Ankles</dt><dd>Read</dd></div></a>
+      <a href="#torso"><div><dt>§ 12 — Torso and electronics</dt><dd>Read</dd></div></a>
+      <a href="#arms"><div><dt>§ 13 — Arms</dt><dd>Read</dd></div></a>
+      <a href="#head"><div><dt>§ 14 — Head</dt><dd>Read</dd></div></a>
+      <a href="#final"><div><dt>§ 15 — Final assembly</dt><dd>Read</dd></div></a>
+      <a href="#test"><div><dt>§ 16 — First power-up</dt><dd>Read</dd></div></a>
+    </dl>
+  </section>
+
+  <!-- ============ § 01 ============ -->
+  <section class="section container" id="overview">
+    <header class="section-head">
+      <span class="sec-num">§ 01</span>
+      <h2>What you are building</h2>
+      <span class="page-num">— 01 / 16 —</span>
+    </header>
+    <div class="split" style="margin-top:28px">
+      <div class="split-copy">
+        <div class="art-prose" style="margin-top:0">
+          <p>Every printed part starts as a <em>real G1 part</em>, taken from Unitree’s published meshes at full size. The outside keeps the G1 shape. Each part is changed only where something has to fit: an actuator pocket, a servo cartridge, screw holes, a cable channel, or a face trimmed a fraction of a millimetre so two links don’t rub.</p>
+          <p>The joints, their names, zero pose and directions are the G1’s, so poses and policies written for the G1 map onto this robot. The simulator, <a href="https://github.com/open3dhumanoid/humanoid-gym">humanoid-gym</a>, uses the same joint chain.</p>
+          <p>There are two kinds of joint. The <em>legs and waist</em> use printed cycloidal actuators: a brushless drone motor, a printed reducer, a magnetic encoder and a small driver, after the Berkeley Humanoid Lite. The <em>arms</em> use hobby servos in printed cartridges that slide into the links and screw in, so a servo can be swapped without reprinting anything.</p>
+        </div>
+      </div>
+      <div class="printout">
+        <div class="sprockets" aria-hidden="true"></div>
+        <div class="print-body">
+          <div class="pl pl--muted">**** Build order ****</div>
+          <div class="pl"><span class="ln">0010</span><span>Print the fit tests, then all parts</span></div>
+          <div class="pl"><span class="ln">0020</span><span>Build and bench-test 13 actuators</span></div>
+          <div class="pl"><span class="ln">0030</span><span>Centre every arm servo</span></div>
+          <div class="pl"><span class="ln">0040</span><span>Build the pelvis and waist</span></div>
+          <div class="pl"><span class="ln">0050</span><span>Build both legs, top down</span></div>
+          <div class="pl"><span class="ln">0060</span><span>Fit the ankles</span></div>
+          <div class="pl"><span class="ln">0070</span><span>Build the torso frame</span></div>
+          <div class="pl"><span class="ln">0080</span><span>Torso onto the waist</span></div>
+          <div class="pl"><span class="ln">0090</span><span>Head, electronics, panels</span></div>
+          <div class="pl"><span class="ln">0100</span><span>Build both arms</span></div>
+          <div class="pl"><span class="ln">0110</span><span>Hang it up and power on</span></div>
+          <div class="pl pl--muted">**** End of listing ****</div>
+        </div>
+        <div class="sprockets sprockets--right" aria-hidden="true"></div>
+      </div>
+    </div>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 1 — The whole robot, zero pose</span><span>Front · three-quarter · side</span></div>
+      <div class="art-fig-body"><img src="../assets/img/openg1/fig_robot.webp" alt="Three renders of the full OpenG1 robot standing in its zero pose: from the front, from three-quarters and from the side" loading="lazy"></div>
+      <figcaption>Rendered from <code>STL/robot_assembly.scad</code> at the G1 zero pose: legs straight, arms down, elbows bent 90°. The round holes in each shin are the two ankle actuator pockets.</figcaption>
+    </figure>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 2 — Sub-assemblies</span><span>Head, torso, arms, pelvis, waist, legs</span></div>
+      <div class="art-fig-body"><img class="mid" src="../assets/img/openg1/fig_exploded.webp" alt="The robot pulled apart into head, torso, two arms, waist yaw link, pelvis and two legs" loading="lazy"></div>
+      <figcaption>You build each of these on its own and join them at five places: waist (torso onto the waist yaw link), two shoulders (arms onto the torso servos) and two hips (legs onto the pelvis actuators). The head screws to the top panel.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ § 02 interactive robot ============ -->
+  <section class="section container" id="explore">
+    <header class="section-head">
+      <span class="sec-num">§ 02</span>
+      <h2>Click a joint</h2>
+      <span class="page-num">— 02 / 16 —</span>
+    </header>
+    <div class="explore">
+      <div class="hero-wrap">
+        <div class="hero-stage" id="heroStage">
+          <img id="heroImg" src="../assets/img/openg1/hero.webp" alt="OpenG1 standing with its arms relaxed, with a marker on every actuator and servo" width="900" height="1460">
+        </div>
+        <p class="hero-hint">Markers sit on each joint. Robot’s left is on your right.</p>
+      </div>
+      <div class="explore-side">
+        <div class="art-prose" style="margin-top:0">
+          <p>Each marker is one actuator or servo. Click one to see which part it lives in, which part it turns, what holds it, and the steps to fit it. The shin has two markers because both ankle actuators sit in it.</p>
+        </div>
+        <ul class="joint-list" id="jointList" aria-label="Joints"></ul>
+        <dl class="legend">
+          <div><i style="background:#f28c26"></i><dt>Servo cartridge</dt></div>
+          <div><i style="background:#3399e6"></i><dt>Cap</dt></div>
+          <div><i style="background:#4dcc4d"></i><dt>Horn plate</dt></div>
+          <div><i style="background:#cc3399"></i><dt>Idler pin</dt></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ § 03 parts gallery ============ -->
+  <section class="section container" id="partlist">
+    <header class="section-head">
+      <span class="sec-num">§ 03</span>
+      <h2>Every part and its actuators</h2>
+      <span class="page-num">— 03 / 16 —</span>
+    </header>
+    <div class="art-prose">
+      <p>Each G1 part, left side shown (the right is built from Unitree’s right-hand meshes the same way). Arm parts are shown with their servo cartridges in place: orange cartridge, blue cap, green horn plate, pink idler pin. <span class="mk mk--act">1</span> marks an actuator or servo that lives in this part. <span class="mk mk--socket">1</span> marks where a neighbour’s actuator drives this part. Click either to open the joint.</p>
+    </div>
+    <div class="parts" id="partGrid"></div>
+  </section>
+
+  <!-- ============ § 04 ============ -->
+  <section class="section container" id="parts">
+    <header class="section-head">
+      <span class="sec-num">§ 04</span>
+      <h2>Parts and tools</h2>
+      <span class="page-num">— 04 / 16 —</span>
+    </header>
+    <div class="art-prose">
+      <h3>Actuators and servos</h3>
+      <p>Quantities are for the whole robot with powered ankles. Without them (the <code>integrated</code> shin), take off 4 actuators.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Item</th><th class="r">Qty</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tag--legs">LEG</span> Printed cycloidal actuator, 6512-style (motor, B-G431B-ESC1, AS5600, bearings)</td><td class="r">13</td><td>hip pitch, hip roll, hip yaw, knee, 2 × ankle per leg · waist yaw</td></tr>
+          <tr><td><span class="tag tag--arms">ARM</span> Standard 40 × 20 servo, 35 kg·cm (DS3235)</td><td class="r">4</td><td>shoulder pitch, shoulder roll</td></tr>
+          <tr><td><span class="tag tag--arms">ARM</span> Standard 40 × 20 servo, 20–35 kg·cm (DS3218 or DS3235)</td><td class="r">2</td><td>elbow</td></tr>
+          <tr><td><span class="tag tag--arms">ARM</span> Micro 23 × 12 HV coreless servo, 5 kg·cm or more (e.g. SERVOMY SDS1901)</td><td class="r">2</td><td>shoulder yaw</td></tr>
+          <tr><td><span class="tag tag--arms">ARM</span> Micro 23 × 12 servo, metal gear (MG90S / MG92B)</td><td class="r">6</td><td>wrist roll, pitch, yaw</td></tr>
+          <tr><td>6803-2RS bearing, 17 × 26 × 5</td><td class="r">6</td><td>shoulder roll, wrist pitch and wrist yaw idlers</td></tr>
+          <tr><td>6805-2RS bearing, 25 × 37 × 7</td><td class="r">4</td><td>shoulder yaw, wrist roll</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="art-callout"><span>Torque</span>The printed arm with its hand weighs about 1 kg. Shoulder pitch and roll need about 18 kg·cm with the arm held out straight, the elbow 5–6 kg·cm, the wrists about 1.5 kg·cm. Shoulder yaw needs about 5 kg·cm with the upper arm horizontal and the elbow at 90°, which is why an MG90S (2.2 kg·cm) won’t do there.</div>
+
+    <div class="art-prose"><h3>Printed parts</h3><p>Every file is in <code>STL/</code>, in millimetres, except the stock reference meshes in <code>legs/feet/</code> (metres, scale ×1000). Arm actuator parts are saved lying flat, ready to print. Links stay in their G1 frame, so orient them in the slicer.</p></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Group</th><th>Files</th><th class="r">Count</th></tr></thead>
+        <tbody>
+          <tr><td>Pelvis and waist</td><td><code>legs/pelvis_left_half_waist</code>, <code>pelvis_right_half_waist</code>, <code>waist_stator_carrier</code>, <code>waist_yaw_link_integrated</code></td><td class="r">4</td></tr>
+          <tr><td>Legs, per side</td><td><code>*_hip_pitch_link_integrated</code>, <code>*_hip_roll_link_integrated_yaw</code>, <code>*_hip_yaw_link_knee_integrated_yaw</code> (thigh), <code>*_knee_link_ankle</code> (shin), <code>*_ankle_roll_link_ears</code> (foot), <code>feet/*_ankle_pitch_link</code> (cross)</td><td class="r">12</td></tr>
+          <tr><td>Ankle cranks</td><td><code>legs/ankle_crank</code></td><td class="r">4</td></tr>
+          <tr><td>Actuators</td><td><code>legs/actuator/</code>: housing front, middle, rear, motor shell, output front, rear; the zip holds the full set with the cycloidal disc, input and motor shafts and spacer</td><td class="r">13 sets</td></tr>
+          <tr><td>Torso</td><td><code>torso_frame/</code>: front, back and top panels, hatch L and R, shoulder block L and R, bottom plate, compute tray, driver tray</td><td class="r">10</td></tr>
+          <tr><td>Head</td><td><code>head/</code>: <code>frame_mm</code>, <code>panel_0…4_mm</code>, <code>brow_left_mm</code>, <code>brow_right_mm</code></td><td class="r">8</td></tr>
+          <tr><td>Arm links, per side</td><td><code>arms/&lt;side&gt;/links/</code>: shoulder pitch, shoulder roll, shoulder yaw (upper arm), elbow (forearm), wrist roll, wrist pitch, wrist yaw (hand)</td><td class="r">14</td></tr>
+          <tr><td>Arm actuator parts, per side</td><td><code>arms/&lt;side&gt;/actuators/&lt;joint&gt;/</code>: 6 cartridges, 5 caps, 5 horn plates, 3 idler pins, 1 shoulder-pitch horn hub</td><td class="r">40</td></tr>
+          <tr><td>Fit tests</td><td><code>arms/fit_tests/horn_pocket_test_std</code>, <code>horn_pocket_test_micro</code></td><td class="r">2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="art-callout"><span>Which files</span>The <code>*_link.stl</code> files inside <code>arms/&lt;side&gt;/actuators/&lt;joint&gt;/</code> are the same arm links as in <code>links/</code>, already laid flat for printing; <code>links/</code> keeps them in the G1 frame for the assemblies. Print one set, not both. <code>*_shoulder_yaw_backcap.stl</code> is left over from the old shoulder-yaw design and isn’t used. <code>torso/</code> and <code>torso_waist_parts_unmodified/</code> are reference only.</div>
+
+    <div class="art-two">
+      <div>
+        <div class="art-prose"><h3>Frame and fasteners</h3>
+          <ul>
+            <li>2020 extrusion, slot 6: 4 × 164, 1 × 140, 1 × 170, 4 × 63 mm (1.22 m)</li>
+            <li>12 × 2020 inside corner brackets</li>
+            <li>~60 × M5 drop-in T-nuts, ~60 × M5 countersunk and cap screws, 8–35 mm</li>
+            <li>~200 × M3 heat-set inserts (Ø4.0 mm holes): 42 per arm, 18 per leg for hip yaw, the rest for the other actuators and joins</li>
+            <li>~230 × M3 screws, 6–50 mm, including 12 × M3 × 35 per hip yaw, 2 × M3 × 30 and 2 × M3 × 50 per shoulder yaw</li>
+            <li>~60 × M2 × 6 self-tappers (4 per servo horn)</li>
+            <li>6 × M4 heat-set inserts + 6 × M4 × 14 (waist riser to torso plate)</li>
+            <li>2 × 4 mm dowel pins (pelvis halves)</li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="art-prose"><h3>Electronics</h3>
+          <ul>
+            <li>13 × B-G431B-ESC1 motor drivers and 13 × AS5600 encoders with magnets (one each per actuator)</li>
+            <li>Compute board: Raspberry Pi 5, or an 86 mm-hole board such as a Jetson Orin Nano, on the compute tray</li>
+            <li>A CAN interface for the compute board (CAN HAT or USB–CAN adapter)</li>
+            <li>16-channel PCA9685 servo driver for the 14 arm servos</li>
+            <li>Intel RealSense D455 for the head</li>
+            <li>Battery and power distribution: see § 12</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="art-prose"><h3>Tools</h3><p>FDM printer (see § 05 for the bed size), soldering iron with a heat-set insert tip, hex drivers (2.5 mm, 3 mm), side cutters (to trim horns), CA glue, a bench power supply with a current limit, and a stand or gantry to hang the robot from while testing.</p></div>
+  </section>
+
+  <!-- ============ § 05 ============ -->
+  <section class="section container" id="print">
+    <header class="section-head">
+      <span class="sec-num">§ 05</span>
+      <h2>Print the parts</h2>
+      <span class="page-num">— 05 / 16 —</span>
+    </header>
+    <div class="split" style="margin-top:28px">
+      <div class="split-copy">
+        <div class="art-prose" style="margin-top:0">
+          <ol class="steps">
+            <li><strong>Print the fit tests first.</strong> <code>horn_pocket_test_std.stl</code> and <code>horn_pocket_test_micro.stl</code> check that your servos’ cross horns drop into the horn pockets. If a horn is tight or very loose, change <code>HORN</code> in <code>tools/arm_fixes/jobs.py</code> and re-run it before printing the arm parts.</li>
+            <li><strong>Print one actuator</strong> and build it (§ 06) before printing all thirteen. It tells you whether your printer holds the bearing and pin fits.</li>
+            <li><strong>Print everything else</strong> with a 0.4 mm nozzle and at least 4 walls (1.6 mm). Bearing seats are bore = OD + 0.10 mm, a light press fit; insert holes are Ø4.0 mm; cartridges have 0.25 mm clearance per side.</li>
+            <li><strong>Shoulder roll link:</strong> 5 walls and at least 30 % infill, lying on its side with an ear on the bed, so each layer runs from ear to base. Don’t stand it on its base. It needs supports either way.</li>
+            <li><strong>Upper arm:</strong> solid floors, at least 6 top layers. The servo pocket floor is only about 2 mm over the elbow cavity.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="printout">
+        <div class="sprockets" aria-hidden="true"></div>
+        <div class="print-body">
+          <div class="pl pl--muted">**** Print settings ****</div>
+          <div class="pl"><span class="ln">0010</span><span>Material ...... PLA or PETG</span></div>
+          <div class="pl"><span class="ln">0020</span><span>Nozzle ........ 0.4 mm</span></div>
+          <div class="pl"><span class="ln">0030</span><span>Walls ......... 4 min (1.6 mm)</span></div>
+          <div class="pl"><span class="ln">0040</span><span>Inserts ....... M3, hole 4.0</span></div>
+          <div class="pl"><span class="ln">0050</span><span>Bearings ...... OD + 0.10</span></div>
+          <div class="pl"><span class="ln">0060</span><span>Supports ...... yes, outside</span></div>
+          <div class="pl"><span class="ln">0070</span><span>Plastic ....... ~7.5 kg</span></div>
+          <div class="pl pl--muted">**** Fit tests first ****</div>
+        </div>
+        <div class="sprockets sprockets--right" aria-hidden="true"></div>
+      </div>
+    </div>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 3 — Horn pocket fit tests</span><span>Standard · micro</span></div>
+      <div class="art-fig-body"><img class="mid" src="../assets/img/openg1/fig_fit.webp" alt="The two horn pocket test discs: a larger one for standard servo horns and a smaller one for micro servo horns" loading="lazy"></div>
+      <figcaption>Left: standard pocket (hub Ø14, arms 9.2 → 7.2 mm, 3 mm deep). Right: micro pocket (hub Ø8, arms 6.0 → 4.6 mm, 2.2 mm deep). The arm slots run out through the rim, so long- and short-armed cross horns both fit.</figcaption>
+    </figure>
+    <div class="art-callout"><span>Bed size</span>Most parts fit a 220 × 220 × 250 mm bed; the torso was split to fit one, and the head frame fits standing on its side (about 208 × 209 mm footprint, 227 mm tall). The exception is the <em>shin</em>: it is 355 mm long and about 104 × 72 mm across, so it needs a printer with 360 mm on one axis, or cutting in two. The thigh is 226 mm tall standing up.</div>
+    <div class="art-callout"><span>Leg parts</span>The leg STLs are solid. Print them with normal walls and a modest infill (or shell them first) rather than at 100 %, and check each actuator pocket with a real actuator before cleaning up the outside.</div>
+  </section>
+
+  <!-- ============ § 06 ============ -->
+  <section class="section container" id="actuators">
+    <header class="section-head">
+      <span class="sec-num">§ 06</span>
+      <h2>Build the leg actuators</h2>
+      <span class="page-num">— 06 / 16 —</span>
+    </header>
+    <div class="split" style="margin-top:28px">
+      <div class="split-copy">
+        <div class="art-prose" style="margin-top:0">
+          <p>All thirteen leg and waist actuators are the same unit: a brushless drone motor driving a printed cycloidal reducer, with an AS5600 magnetic encoder and a B-G431B-ESC1 driver on a CAN bus. The full build is in the <a href="../development/motor.html">actuator guide</a>, which follows the Berkeley Humanoid Lite design; here is the short version.</p>
+          <ol class="steps">
+            <li>Print the housing (front, middle, rear), motor shell, cycloidal disc, input and motor shafts, and output shaft (front, rear, spacer). The STLs are in <code>STL/legs/actuator/</code> and the zip next to them.</li>
+            <li>Press the brass hex standoff into the input shaft.</li>
+            <li>Press the bearings into the housing and output shaft.</li>
+            <li>Stack the cycloidal disc on the eccentric input shaft. It should turn smoothly by hand before the motor goes on.</li>
+            <li>Fit the motor, then the AS5600 and its magnet.</li>
+            <li>Clamp the stack with the long through-screws, so the printed layers aren’t carrying the load on their own.</li>
+            <li>Wire the motor phases, encoder, power and CAN to the B-G431B-ESC1, and give it its own CAN ID.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="printout">
+        <div class="sprockets" aria-hidden="true"></div>
+        <div class="print-body">
+          <div class="pl pl--muted">**** CAN IDs (suggested) ****</div>
+          <div class="pl"><span class="ln">0010</span><span>L hip pitch ..... 1</span></div>
+          <div class="pl"><span class="ln">0020</span><span>L hip roll ...... 2</span></div>
+          <div class="pl"><span class="ln">0030</span><span>L hip yaw ....... 3</span></div>
+          <div class="pl"><span class="ln">0040</span><span>L knee .......... 4</span></div>
+          <div class="pl"><span class="ln">0050</span><span>L ankle A, B .... 5, 6</span></div>
+          <div class="pl"><span class="ln">0060</span><span>R leg ........... 7–12</span></div>
+          <div class="pl"><span class="ln">0070</span><span>Waist yaw ....... 13</span></div>
+          <div class="pl pl--muted">**** Label every unit ****</div>
+        </div>
+        <div class="sprockets sprockets--right" aria-hidden="true"></div>
+      </div>
+    </div>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 4 — Actuator shell parts</span><span>STL/legs/actuator/</span></div>
+      <div class="art-fig-body"><img src="../assets/img/openg1/fig_actuator_parts.webp" alt="Six printed actuator parts in a row: housing rear, middle and front in orange, the motor shell in grey-blue, and the output shaft rear and front in green" loading="lazy"></div>
+      <figcaption>From left: housing rear, middle (with the pin ring) and front, motor shell, output shaft rear and front. The housing is 70 mm across, with 12 through-holes that also bolt it into the link pockets.</figcaption>
+    </figure>
+    <div class="art-callout"><span>Check before buying motors</span>The repository calls this actuator 6512-style, after the larger Berkeley Humanoid Lite size, but the zip in <code>legs/actuator/</code> is named for a 5010 motor. Check that your motor fits the motor shell before you buy thirteen of them.</div>
+  </section>
+
+  <!-- ============ § 07 ============ -->
+  <section class="section container" id="bench">
+    <header class="section-head">
+      <span class="sec-num">§ 07</span>
+      <h2>Bench-test and centre</h2>
+      <span class="page-num">— 07 / 16 —</span>
+    </header>
+    <div class="art-prose">
+      <p>Every joint goes together at the G1’s zero angle. Test each actuator on the bench before it goes into a link, and put every arm servo at the middle of its travel before any horn goes on.</p>
+      <h3>Actuators</h3>
+      <ol class="steps">
+        <li>Power each actuator from a bench supply with the current limit turned down, never from the battery.</li>
+        <li>Calibrate the encoder and set the zero position.</li>
+        <li>Check that it turns smoothly, responds to torque commands, and has no more backlash than the others.</li>
+        <li>Label it with its CAN ID and joint name.</li>
+      </ol>
+      <h3>Arm servos</h3>
+      <ol class="steps">
+        <li>Wire the PCA9685 to the compute board’s I²C pins and give the servos their own supply (§ 12). Plug in each servo once.</li>
+        <li>Run the script below. Every channel goes to 1500 µs, the middle of the travel, and stays there.</li>
+        <li>Mark each servo with its joint name so it goes into the right cartridge.</li>
+        <li><strong>Snip the plastic mounting ears off the micro servos.</strong> The cartridges clamp the body instead. The standard servos keep their ears.</li>
+      </ol>
+    </div>
+    <div class="art-code-head"><span>centre_all.py</span><span>Raspberry Pi · PCA9685 at 0x40</span></div>
+<pre class="art-code"><span class="c"># Puts every servo channel at the middle of its travel (1500 µs).</span>
+<span class="c"># pip install adafruit-circuitpython-servokit</span>
+from adafruit_servokit import ServoKit
+
+kit = ServoKit(channels=16)            <span class="c"># PCA9685 at 0x40, 50 Hz</span>
+for ch in range(16):
+    kit.servo[ch].set_pulse_width_range(500, 2500)
+    kit.servo[ch].angle = 90            <span class="c"># 90 of 180 = 1500 µs</span>
+print("all channels centred")</pre>
+    <div class="art-callout"><span>Check</span>If a joint can’t reach its range in § 16, re-centre that servo and move its horn by one spline tooth rather than trimming the end stops in software.</div>
+  </section>
+
+  <!-- ============ § 08 ============ -->
+  <section class="section container" id="joint">
+    <header class="section-head">
+      <span class="sec-num">§ 08</span>
+      <h2>How the joints go together</h2>
+      <span class="page-num">— 08 / 16 —</span>
+    </header>
+    <div class="art-two" style="margin-top:28px">
+      <div>
+        <div class="art-prose" style="margin-top:0">
+          <h3>Leg and waist: actuator in the parent</h3>
+          <p>The parent link is the actuator’s housing and the child link bolts to its output. The hip-yaw joint is the documented example (<code>STL/legs/HIP_YAW.md</code>):</p>
+          <ol class="steps">
+            <li>Melt M3 inserts into the pocket floor (12 on a 32 mm radius) and into the child’s mounting face (6 on a 17.3 mm radius).</li>
+            <li>Screw the output shaft front to the child link before you close up the actuator.</li>
+            <li>Build the rest of the actuator on top of it.</li>
+            <li>Drop it into the pocket and bolt up through the housing with M3 × 35 into the floor inserts. At least 6 of the 12.</li>
+            <li>Run the wires out through the hole in the pocket floor.</li>
+          </ol>
+          <p>The other leg pockets take the same housing. Check each one’s insert pattern against your actuator before you build it in.</p>
+        </div>
+      </div>
+      <div>
+        <div class="art-prose" style="margin-top:0">
+          <h3>Arms: servo in a cartridge</h3>
+          <p>Each servo sits in a printed cartridge that slides into the link and screws in with M3 inserts. The plastic cross horn from the servo’s bag screws into a horn-shaped pocket on the driven part.</p>
+          <ol class="steps">
+            <li>Slide the cartridge into its link and drop the servo in.</li>
+            <li>Lay the servo lead in the cartridge’s cable channel and out of the exit slot.</li>
+            <li>Close it with its cap or ring.</li>
+            <li>Screw the horn into its pocket with 4 × M2 × 6 self-tappers, flat face into the pocket.</li>
+            <li>With the servo centred, push the driven part onto the spline at the joint’s zero angle and fit the centre screw.</li>
+            <li>On yoke joints, fit the idler pin through the far ear into the bearing.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 5 — Horn pockets</span><span>Grey = old pocket · red = current</span></div>
+      <div class="art-fig-body"><img src="../assets/img/openg1/fig_horns.webp" alt="Three outline drawings of horn pockets: the standard horn plate, the elbow disc pocket and the micro horn plate" loading="lazy"></div>
+      <figcaption>The pockets have a round hub, because real horns do. The elbow disc’s face is visible, so its arms stop at a 21 mm radius: snip anything longer. On the wrist pitch and yaw plates, snip arm tips longer than 12.5 mm.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ § 09 ============ -->
+  <section class="section container" id="pelvis">
+    <header class="section-head">
+      <span class="sec-num">§ 09</span>
+      <h2>Pelvis and waist</h2>
+      <span class="page-num">— 09 / 16 —</span>
+    </header>
+    <div class="split" style="margin-top:28px">
+      <div class="split-copy">
+        <div class="art-prose" style="margin-top:0">
+          <p>The pelvis is the base of the robot. It is split in two halves on the centre plane and holds three actuators: both hip pitch actuators in the sides and the waist yaw actuator in the middle, pointing up.</p>
+          <ol class="steps">
+            <li>Melt the inserts into both halves.</li>
+            <li>Bolt each hip-pitch stator into its pelvis half.</li>
+            <li>Join the halves on the two 4 mm dowels.</li>
+            <li>Drop the waist stator carrier into the bottom of the waist pocket.</li>
+            <li>Build the waist and hip-pitch actuators into their pockets.</li>
+            <li>Bolt the waist yaw link to the waist output. Its riser carries the torso later.</li>
+          </ol>
+        </div>
+      </div>
+      <figure class="art-fig" style="margin-top:0;flex:1 1 300px">
+        <div class="art-fig-head"><span>Fig. 6 — Waist, cut open</span><span>Pelvis grey</span></div>
+        <div class="art-fig-body"><img class="narrow" src="../assets/img/openg1/fig_waist.webp" alt="Cutaway of the pelvis and waist: the actuator housing in orange, its output in green, the stator carrier in gold, and the blue waist yaw link rising to the torso plate" loading="lazy"></div>
+        <figcaption>Gold stator carrier at the bottom, orange housing, green output, blue-grey waist yaw link rising to the blue torso plate.</figcaption>
+      </figure>
+    </div>
+    <div class="art-callout"><span>Waist</span>Only waist yaw is driven. The G1’s waist roll and pitch are locked: their lugs were removed from the waist yaw link. Use <code>pelvis_*_half_waist.stl</code>; the <code>_integrated</code> halves are the version without the waist pocket.</div>
+  </section>
+
+  <!-- ============ § 10 ============ -->
+  <section class="section container" id="legs">
+    <header class="section-head">
+      <span class="sec-num">§ 10</span>
+      <h2>Legs</h2>
+      <span class="page-num">— 10 / 16 —</span>
+    </header>
+    <div class="split" style="margin-top:28px">
+      <div class="split-copy">
+        <div class="art-prose" style="margin-top:0">
+          <p>Each leg hangs from the pelvis joint by joint. Every link holds the actuator for the joint below it. Build the left leg from the top down, then the right.</p>
+          <ol class="steps">
+            <li><strong>Hip pitch link.</strong> Bolt it to the hip pitch output in its pelvis half, leg pointing straight down. Build the <em>hip roll</em> actuator into its pocket.</li>
+            <li><strong>Hip roll link.</strong> Bolt it to the hip roll output.</li>
+            <li><strong>Thigh</strong> (hip_yaw_link). Screw the <em>hip yaw</em> output shaft to the top of the thigh, build the actuator on it, then lower the hip roll link over it and bolt up through the housing with M3 × 35 (§ 08).</li>
+            <li>Build the <em>knee</em> actuator into the bottom of the thigh.</li>
+            <li><strong>Shin</strong> (knee_link). Bolt it to the knee output with the leg straight.</li>
+            <li>Build the two <em>ankle</em> actuators into the shin (§ 11).</li>
+          </ol>
+        </div>
+      </div>
+      <div class="printout">
+        <div class="sprockets" aria-hidden="true"></div>
+        <div class="print-body">
+          <div class="pl pl--muted">**** One leg, top down ****</div>
+          <div class="pl"><span class="ln">0010</span><span>pelvis ....... hip pitch</span></div>
+          <div class="pl"><span class="ln">0020</span><span>hip pitch link .. hip roll</span></div>
+          <div class="pl"><span class="ln">0030</span><span>hip roll link ... hip yaw</span></div>
+          <div class="pl"><span class="ln">0040</span><span>thigh ........ knee</span></div>
+          <div class="pl"><span class="ln">0050</span><span>shin ......... 2 ankles</span></div>
+          <div class="pl"><span class="ln">0060</span><span>cross ........ passive</span></div>
+          <div class="pl"><span class="ln">0070</span><span>foot ......... rod ears</span></div>
+          <div class="pl pl--muted">**** 6 actuators per leg ****</div>
+        </div>
+        <div class="sprockets sprockets--right" aria-hidden="true"></div>
+      </div>
+    </div>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 7 — Left leg, pulled apart</span><span>Three-quarter · side</span></div>
+      <div class="art-fig-body"><img class="mid" src="../assets/img/openg1/fig_leg.webp" alt="The left leg pulled apart down its chain: pelvis half, hip pitch link, hip roll link, thigh, shin, ankle cross and foot" loading="lazy"></div>
+      <figcaption>Pelvis half, hip pitch link, hip roll link, thigh, shin, ankle cross and foot. The round pockets are where the actuators go: the hip roll in the hip pitch link, the knee at the bottom of the thigh, and the two ankle actuators in the shin.</figcaption>
+    </figure>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 8 — Hip yaw pocket</span><span>Black = hip roll link · red = thigh</span></div>
+      <div class="art-fig-body"><img src="../assets/img/openg1/fig_hip_yaw.webp" alt="Renders and cross-sections of the hip yaw pocket in the bottom of the hip roll link and the output mount on top of the thigh" loading="lazy"></div>
+      <figcaption>The Ø70.5 × 32.5 mm pocket opens downwards on the yaw axis, with 12 insert holes in its floor. The thigh’s top face has 6 inserts for the output shaft and a Ø13 recess under the output hub.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ § 11 ============ -->
+  <section class="section container" id="ankles">
+    <header class="section-head">
+      <span class="sec-num">§ 11</span>
+      <h2>Ankles</h2>
+      <span class="page-num">— 11 / 16 —</span>
+    </header>
+    <div class="art-prose">
+      <p>The ankle copies the real G1: the foot has no motor. Two actuators sit in the shin, one above the other, and each turns a crank. Two rods run from the cranks down to the ears at the back of the foot, so the foot pitches when both cranks turn together and rolls when they turn opposite ways.</p>
+      <ol class="steps">
+        <li>Use <code>*_knee_link_ankle.stl</code> for the shin. It has the two actuator pockets, at about 60 mm and 145 mm below the knee axis.</li>
+        <li>Build an actuator into each pocket and fit an <code>ankle_crank.stl</code> to each output.</li>
+        <li>Scale <code>feet/*_ankle_pitch_link.STL</code> ×1000 and print it. Fit it into the bottom of the shin and the foot onto it. Both should swing freely.</li>
+        <li>With both actuators at zero and the foot flat and square to the shin, make up the two rods so neither pushes the foot, and fit them.</li>
+        <li>Test by hand: turn both cranks the same way and the foot should pitch; turn them opposite ways and it should roll.</li>
+      </ol>
+    </div>
+    <div class="art-callout"><span>Not finished</span>The ankle is the least finished part of the design. <code>ankle_crank.stl</code> isn’t placed in the assembly yet, rod lengths, ball links and pivot hardware aren’t set, and the cross and foot are still stock G1 parts. If you want a first robot sooner, use <code>*_knee_link_integrated.stl</code>: a shin without ankle actuators, 4 fewer actuators in total.</div>
+  </section>
+
+  <!-- ============ § 12 ============ -->
+  <section class="section container" id="torso">
+    <header class="section-head">
+      <span class="sec-num">§ 12</span>
+      <h2>Torso and electronics</h2>
+      <span class="page-num">— 12 / 16 —</span>
+    </header>
+    <div class="art-prose">
+      <p>The G1 torso is one 150 × 215 × 320 mm piece, too big for most printers. Here it is hollowed to a 3 mm skin and split into ten printed parts on a frame of 2020 aluminium extrusion. The shoulder blocks hold the two shoulder-pitch servos, and the frame carries two trays: the compute board on one, the drivers on the other.</p>
+      <h3>Build the frame</h3>
+      <ol class="steps">
+        <li>Screw the four 164 mm posts to the bottom plate with corner brackets and T-nuts.</li>
+        <li>Add the side rails and crossbars (the 140 mm, 170 mm and four 63 mm lengths).</li>
+        <li>Screw the compute tray and driver tray to the frame.</li>
+        <li>Fit the shoulder-pitch servos into the shoulder blocks, then bolt the blocks and the top panel onto the crossbars.</li>
+        <li>Leave the front and back panels off until the wiring is done.</li>
+      </ol>
+    </div>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 9 — Torso frame</span><span>Six views</span></div>
+      <div class="art-fig-body"><img src="../assets/img/openg1/fig_torso.webp" alt="Six views of the torso: assembled from front and back, front panel off, the frame with shoulder blocks and trays, the frame with plate and trays alone, and from below" loading="lazy"></div>
+      <figcaption>Orange shoulder blocks, white top panel, grey 2020 frame, blue bottom plate, purple and green trays.</figcaption>
+    </figure>
+
+    <div class="art-two" style="margin-top:28px">
+      <div>
+        <div class="art-prose"><h3>Buses</h3><p>Two kinds of bus: CAN for the actuators and I²C for the servo driver.</p></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Bus</th><th>Devices</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tag tag--can">CAN 1</span></td><td>left leg, IDs 1–6, and waist, ID 13</td></tr>
+              <tr><td><span class="tag tag--can">CAN 2</span></td><td>right leg, IDs 7–12</td></tr>
+              <tr><td><span class="tag tag--arm">PCA 0–6</span></td><td>left shoulder pitch, roll, yaw, elbow, wrist roll, pitch, yaw</td></tr>
+              <tr><td><span class="tag tag--arm">PCA 7–13</span></td><td>right arm, same order</td></tr>
+              <tr><td><span class="tag tag--arm">PCA 14–15</span></td><td>spare</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="art-prose"><p>This split is a suggestion. One bus can carry all thirteen at 1 Mbps; two keep each leg’s cable short and its traffic separate.</p></div>
+      </div>
+      <div>
+        <div class="art-prose"><h3>Power</h3>
+          <p>The battery and power distribution aren’t fixed in the design files yet. Whatever you choose has to cover three loads:</p>
+          <ul>
+            <li><em>Actuators:</em> the B-G431B-ESC1 runs from a 3S–6S LiPo, so pick the battery voltage to suit your motors.</li>
+            <li><em>Servos:</em> the DS3235 is rated 35 kg·cm at 7.4 V, but MG90S and MG92B are 6 V servos. Either run every servo from a 6 V regulator and accept some lost torque on the big ones, or use two rails: 7.4 V for the standard servos and the HV shoulder-yaw servos, 6 V for the wrists.</li>
+            <li><em>Compute:</em> a 5 V supply for the Pi 5 (5 A), or the supply your Jetson needs, plus the D455 over USB.</li>
+          </ul>
+          <p>Put a main switch and a fuse on the battery, and a separate emergency stop for the actuators.</p>
+        </div>
+      </div>
+    </div>
+    <div class="art-prose">
+      <h3>Fitting it</h3>
+      <ol class="steps">
+        <li>Fix the compute board to the compute tray and the CAN interface, PCA9685 and power boards to the driver tray.</li>
+        <li>Bring the leg and waist cables up through the holes in the bottom plate, and each arm’s servo leads in through the opening at its shoulder.</li>
+        <li>Plug the servos in by the channel map and the actuators onto their buses.</li>
+        <li>Run the D455 cable down through the neck hole in the top panel.</li>
+        <li>Fit the back and front panels last.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ § 13 ============ -->
+  <section class="section container" id="arms">
+    <header class="section-head">
+      <span class="sec-num">§ 13</span>
+      <h2>Arms</h2>
+      <span class="page-num">— 13 / 16 —</span>
+    </header>
+    <div class="split" style="margin-top:28px">
+      <div class="split-copy">
+        <div class="art-prose" style="margin-top:0">
+          <p>Each arm has seven servos, laid out as on the G1. Shoulder pitch lives in the torso. Then, going out: shoulder roll in the pitch link, shoulder yaw at the top of the upper arm, elbow in the upper-arm lobe, wrist roll at the end of the forearm, and wrist pitch and yaw in the two lobes of the wrist pitch link. The full steps for each joint are in <a href="https://github.com/OpenG1Humanoid/humanoid/blob/main/STL/arms/README.md"><code>STL/arms/README.md</code></a>, and in § 02 if you click a joint.</p>
+          <ol class="steps">
+            <li><strong>Shoulder pitch link.</strong> Build the <em>shoulder roll</em> cartridge in from the back (a yoke joint: horn plate in the front ear, 6803 in the back cap).</li>
+            <li><strong>Shoulder roll link.</strong> Slide its yoke over and screw the drive ear to the horn plate; fit the idler pin through the other ear.</li>
+            <li><strong>Upper arm.</strong> Build the <em>shoulder yaw</em> servo into the top and the <em>elbow</em> servo into the lobe. Offer it up to the roll link and fit 2 × M3 × 50 down from the yoke floor.</li>
+            <li><strong>Forearm.</strong> Screw the horn into the elbow disc and push the forearm onto the elbow spline. Build the <em>wrist roll</em> cartridge into its end.</li>
+            <li><strong>Wrist roll link</strong> onto the wrist roll plate (4 × M3 × 6 from inside the cup).</li>
+            <li><strong>Wrist pitch link.</strong> Build <em>wrist pitch</em> and <em>wrist yaw</em> into its two lobes, then fit it to the wrist roll link and the hand to it.</li>
+          </ol>
+        </div>
+      </div>
+      <figure class="art-fig" style="margin-top:0;flex:1 1 300px">
+        <div class="art-fig-head"><span>Fig. 10 — Shoulder yaw</span><span>Pulled apart along its axis</span></div>
+        <div class="art-fig-body"><img class="narrow" src="../assets/img/openg1/fig_shoulder_yaw.webp" alt="The shoulder roll link above, the green keyed horn plate, the orange cartridge sitting ring-up in the top of the upper arm, and the upper arm below" loading="lazy"></div>
+        <figcaption>The cartridge drops ring-up into the top of the upper arm and screws down from the top. The green horn plate sits in a 6805 in the ring; its hex key goes up into the roll link.</figcaption>
+      </figure>
+    </div>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 11 — Left arm, cut open</span><span>Side · three-quarter</span></div>
+      <div class="art-fig-body"><img src="../assets/img/openg1/fig_arm_cut.webp" alt="The left arm with its links cut in half, showing the orange servo cartridges, blue caps, green horn plates and pink idler pins inside" loading="lazy"></div>
+      <figcaption>Links cut in half on the arm’s centre plane; cartridges, caps, horn plates and idler pins left whole. From the top: shoulder roll in the pitch link, shoulder yaw in the top of the upper arm, elbow in the lobe, wrist roll at the end of the forearm, wrist pitch and yaw at the hand.</figcaption>
+    </figure>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 12 — Shoulder roll link, original and solid</span><span>Top: G1 · bottom: OpenG1</span></div>
+      <div class="art-fig-body"><img src="../assets/img/openg1/fig_shoulder_roll.webp" alt="Three views of the shoulder roll link before and after: the empty ring under the yoke floor is filled solid and the side walls are thickened inwards" loading="lazy"></div>
+      <figcaption>The G1 roll link has an empty ring under the yoke floor, the weak point in plastic. Here it is filled solid and the side walls are thickened inward by up to 4 mm. The outside shape is unchanged.</figcaption>
+    </figure>
+    <div class="art-callout"><span>Cables</span>Each servo lead leaves its cartridge through a channel to the exit slot, then runs through a 6 mm channel in the link towards the torso. The shoulder-yaw lead comes out of the side of the upper arm through an 11.5 × 6.5 mm channel that passes a whole servo plug. Across each joint the wires run outside with a service loop. Fit plugs after routing.</div>
+  </section>
+
+  <!-- ============ § 14 ============ -->
+  <section class="section container" id="head">
+    <header class="section-head">
+      <span class="sec-num">§ 14</span>
+      <h2>Head</h2>
+      <span class="page-num">— 14 / 16 —</span>
+    </header>
+    <div class="art-prose">
+      <p>The head is a dome built round an Intel RealSense D455, on the G1’s own neck collar, with five removable panels and two brows.</p>
+      <ol class="steps">
+        <li>Print <code>frame_mm.stl</code> stood up. It is 227 × 254 × 160 mm, and fits a 220 mm bed only with about a 208 × 209 mm footprint, 227 mm tall.</li>
+        <li>Fit the D455 into the frame.</li>
+        <li>Screw the head to the top panel from inside the torso and run the camera cable down the neck hole.</li>
+        <li>Fit the five panels and the two brows.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ § 15 ============ -->
+  <section class="section container" id="final">
+    <header class="section-head">
+      <span class="sec-num">§ 15</span>
+      <h2>Final assembly</h2>
+      <span class="page-num">— 15 / 16 —</span>
+    </header>
+    <div class="split" style="margin-top:28px">
+      <div class="split-copy">
+        <div class="art-prose" style="margin-top:0">
+          <ol class="steps">
+            <li><strong>Torso onto the waist.</strong> Lower the torso onto the waist yaw link’s riser and fit six M4 × 14 from inside, into the M4 inserts.</li>
+            <li><strong>Head</strong> onto the top panel, if you haven’t already (§ 14).</li>
+            <li><strong>Electronics and panels</strong> (§ 12). Leave the front panel off until the first power-up has gone well.</li>
+            <li><strong>Arms onto the torso.</strong> Fit each shoulder pitch horn hub to its servo, slide the pitch link’s hex socket on, and fit 2 × M3 × 8 radially. Arms hanging at zero.</li>
+            <li><strong>Legs</strong> are already on the pelvis (§ 10).</li>
+          </ol>
+        </div>
+      </div>
+      <div class="printout">
+        <div class="sprockets" aria-hidden="true"></div>
+        <div class="print-body">
+          <div class="pl pl--muted">**** Five joins ****</div>
+          <div class="pl"><span class="ln">0010</span><span>waist ....... torso -> riser</span></div>
+          <div class="pl"><span class="ln">0020</span><span>L shoulder .. arm -> servo</span></div>
+          <div class="pl"><span class="ln">0030</span><span>R shoulder .. arm -> servo</span></div>
+          <div class="pl"><span class="ln">0040</span><span>L hip ....... leg -> pelvis</span></div>
+          <div class="pl"><span class="ln">0050</span><span>R hip ....... leg -> pelvis</span></div>
+          <div class="pl"><span class="ln">0060</span><span>head ........ top panel</span></div>
+          <div class="pl pl--muted">**** All at zero ****</div>
+        </div>
+        <div class="sprockets sprockets--right" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ § 16 ============ -->
+  <section class="section container" id="test">
+    <header class="section-head">
+      <span class="sec-num">§ 16</span>
+      <h2>First power-up</h2>
+      <span class="page-num">— 16 / 16 —</span>
+    </header>
+    <div class="art-prose">
+      <ol class="steps">
+        <li><strong>Hang the robot</strong> from a gantry or stand with a safety line, feet clear of the floor. Never power up a new build standing, and keep your hands clear of the hips and knees: every actuator is a pinch hazard.</li>
+        <li>Power the actuators from a current-limited bench supply for the first test, not the battery.</li>
+        <li>Command the zero pose. The robot should match Fig. 1: legs straight, arms down, elbows bent 90°.</li>
+        <li>Move one joint at a time by a small amount and check it turns the way the G1 does. A joint that turns the wrong way gets its sign flipped in software.</li>
+        <li>Stay well inside the ranges below until you have checked each one by hand.</li>
+      </ol>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Joint (G1 name)</th><th class="r">Range (°)</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>waist_yaw</td><td class="r">−150 … 150</td><td>roll and pitch locked</td></tr>
+          <tr><td>hip_pitch</td><td class="r">−154 … 166</td><td></td></tr>
+          <tr><td>hip_roll</td><td class="r">−30 … 170</td><td>left; right is mirrored</td></tr>
+          <tr><td>hip_yaw</td><td class="r">−158 … 158</td><td></td></tr>
+          <tr><td>knee</td><td class="r">−5 … 166</td><td></td></tr>
+          <tr><td>ankle pitch / roll</td><td class="r">−50 … 30 / ±15</td><td>mixed from the two ankle actuators</td></tr>
+          <tr><td>shoulder_pitch</td><td class="r">−177 … 153</td><td></td></tr>
+          <tr><td>shoulder_roll</td><td class="r">−91 … 129</td><td>left; right is mirrored</td></tr>
+          <tr><td>shoulder_yaw</td><td class="r">−150 … 150</td><td>checked clear at 0, ±60, ±150</td></tr>
+          <tr><td>elbow</td><td class="r">−60 … 120</td><td>0 is a 90° bend</td></tr>
+          <tr><td>wrist_roll</td><td class="r">−113 … 113</td><td></td></tr>
+          <tr><td>wrist_pitch / wrist_yaw</td><td class="r">±92</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="art-callout"><span>About these ranges</span>They are the G1 limits used by the sliders in <code>robot_assembly.scad</code>. The arm links were swept ±1 rad with no collisions beyond the stock G1’s own, and the shoulder roll clearance was worked out over −95 … 133°. The rest haven’t been checked against the printed parts, and the actuator cables will limit some joints before the parts do.</div>
+    <div class="art-prose">
+      <h3>Status</h3>
+      <p>OpenG1 is designed and checked in CAD: the arm and hip-yaw parts are watertight single shells, the arm actuator parts don’t overlap their links, and the walls round every arm pocket are at least 0.7 mm. It <em>has not been printed yet</em>, and the ankles are unfinished. Shoulder yaw is the weakest joint, and the shoulder pitch hub assumes where the torso servo’s horn sits, so check both first. The simulator still uses the G1’s own parameters for the legs and waist. If you build one, send us photos and what didn’t fit.</p>
+    </div>
+  </section>
+</main>
+
+<!-- ============ Footer ============ -->
+<footer class="site-footer container">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="brand">
+        <img class="brand-mark" src="../assets/logo-mark.png" width="52" height="52" alt="OpenG1 logo">
+        <span class="brand-name">OpenG1</span>
+      </div>
+      <p>An open-source, 3D-printable humanoid robot based on the Unitree G1. Not affiliated with Unitree.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Project">
+      <h3>Project</h3>
+      <ul>
+        <li><a href="../index.html#robot">The robot</a></li>
+        <li><a href="../index.html#status">Roadmap</a></li>
+        <li><a href="../index.html#follow">Updates</a></li>
+        <li><a href="#">FAQ</a></li>
+      </ul>
+    </nav>
+    <nav class="footer-nav" aria-label="Learn">
+      <h3>Learn</h3>
+      <ul>
+        <li><a href="../development.html">Development log</a></li>
+        <li><a href="../guides.html">Build guides</a></li>
+        <li><a href="#parts">Bill of materials</a></li>
+        <li><a href="#test">Safety</a></li>
+      </ul>
+    </nav>
+    <nav class="footer-nav" aria-label="Community">
+      <h3>Community</h3>
+      <ul>
+        <li><a href="../team.html">Team</a></li>
+        <li><a href="../team.html#collaborators">Collaborators</a></li>
+        <li><a href="https://github.com/OpenG1Humanoid">GitHub</a></li>
+        <li><a href="#">Contact</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <dl class="title-block title-block--footer">
+    <div class="wide"><dt>Project</dt><dd class="caps">OpenG1 build guide</dd></div>
+    <div><dt>Sheet</dt><dd>G-06</dd></div>
+    <div><dt>Size</dt><dd>A2</dd></div>
+    <div><dt>Scale</dt><dd>1 : 1</dd></div>
+    <div><dt>Date</dt><dd>01.12.26</dd></div>
+    <div><dt>Rev</dt><dd class="accent">R0</dd></div>
+  </dl>
+
+  <div class="footer-bottom">
+    <span>© OpenG1 project contributors</span>
+    <div class="scale" aria-hidden="true">
+      <div class="scale-bar"><span></span><span></span><span></span><span></span></div>
+      <div class="scale-labels"><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span></div>
+    </div>
+  </div>
+</footer>
+
+<dialog class="jd" id="jd" aria-labelledby="jdTitle">
+  <div class="jd-head"><span id="jdKicker">Joint</span><button class="x" id="jdClose" aria-label="Close">×</button></div>
+  <div class="jd-scroll">
+    <div class="jd-two">
+      <figure><div class="part-fig" id="jdHost"></div><figcaption id="jdHostCap">Lives in</figcaption></figure>
+      <figure><div class="part-fig" id="jdDriven"></div><figcaption id="jdDrivenCap">Drives</figcaption></figure>
+    </div>
+    <div class="jd-body">
+      <div class="jd-info">
+        <h3 id="jdTitle">Joint</h3>
+        <dl class="specs" id="jdSpecs"></dl>
+        <ol class="jd-steps" id="jdSteps"></ol>
+        <p class="jd-note" id="jdNote"></p>
+      </div>
+    </div>
+  </div>
+  <div class="jd-ctrl">
+    <div class="nav"><button id="jdPrev" aria-label="Previous joint">← Prev</button><button id="jdNext" aria-label="Next joint">Next →</button></div>
+  </div>
+</dialog>
+<script src="../assets/img/openg1/openg1-data.js"></script>
+<script>
+{
+  const D = window.OG1, IMG = '../assets/img/openg1/';
+  const ORDER = ['waist', 'hip_pitch', 'hip_roll', 'hip_yaw', 'knee', 'ankle', 'shoulder_pitch', 'shoulder_roll', 'shoulder_yaw', 'elbow', 'wrist_roll', 'wrist_pitch', 'wrist_yaw'];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const partById = Object.fromEntries(D.parts.map(p => [p.id, p]));
+  const kindCls = k => k === 'servo' ? 'act' : k;
+
+  /* ---- hero hotspots + joint list ---- */
+  const stage = document.getElementById('heroStage');
+  D.hero.points.forEach(p => {
+    const b = document.createElement('button');
+    const info = D.info[p.joint], lab = p.side === 'centre' ? info.title : (p.side === 'left' ? 'Left ' : 'Right ') + info.title.toLowerCase();
+    b.className = 'hs'; b.style.left = p.x + '%'; b.style.top = p.y + '%'; b.dataset.joint = p.joint;
+    b.setAttribute('aria-label', lab);
+    b.innerHTML = '<span class="tip">' + esc(lab) + '</span>';
+    b.addEventListener('click', () => open(p.joint, p.side));
+    stage.appendChild(b);
+  });
+  document.getElementById('jointList').innerHTML = ORDER.map(j =>
+    '<li><button data-j="' + j + '"><span>' + esc(D.info[j].title) + '</span><span>' + (D.info[j].kind === 'leg' ? 'actuator' : 'servo') + '</span></button></li>').join('');
+  document.getElementById('jointList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(b.dataset.j, 'left'); });
+
+  /* ---- parts gallery ---- */
+  const numbered = p => { let ns = 0, nk = 0, nb = 0; return p.marks.map(m => Object.assign({}, m, {n: m.kind === 'servo' ? ++ns : m.kind === 'socket' ? ++nk : ++nb})); };
+  const figHtml = (p, hl, clickable) => '<img src="' + IMG + esc(p.img) + '" alt="' + esc(p.name) + '" loading="lazy">' +
+    numbered(p).map(m => '<' + (clickable ? 'button' : 'span') + ' class="mk mk--' + kindCls(m.kind) + (hl && m.joint === hl ? ' hl' : '') + '" style="left:' + m.x + '%;top:' + m.y + '%"' +
+      (clickable ? (m.joint ? ' data-j="' + m.joint + '"' : ' tabindex="-1"') + ' aria-label="' + esc(m.label) + '"' : ' aria-hidden="true"') + '>' + m.n + '</' + (clickable ? 'button' : 'span') + '>').join('');
+  document.getElementById('partGrid').innerHTML = D.parts.map(p => {
+    const marks = numbered(p);
+    const li = m => '<li><span class="mk mk--' + kindCls(m.kind) + '">' + m.n + '</span>' + (m.joint ? '<button data-j="' + m.joint + '">' + esc(m.label) + '</button>' : '<span>' + esc(m.label) + '</span>') + '</li>';
+    return '<article class="part"><div class="part-head"><span>' + esc(p.name) + '</span><span>' + (p.mirrored ? 'left · right as well' : 'one off') + '</span></div>' +
+      '<div class="part-fig">' + figHtml(p, null, true) + '</div>' +
+      (marks.length ? '<ul class="part-list">' + marks.map(li).join('') + '</ul>' : '') +
+      (D.partNotes[p.id] ? '<p class="part-note">' + esc(D.partNotes[p.id]) + '</p>' : '') + '</article>';
+  }).join('');
+  document.getElementById('partGrid').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) open(b.dataset.j, 'left'); });
+
+  /* ---- joint pop-up ---- */
+  const dlg = document.getElementById('jd');
+  let cur = null;
+  function open(j, side) {
+    cur = j; const info = D.info[j], host = partById[info.host], drv = partById[info.driven];
+    document.getElementById('jdKicker').textContent = 'Joint ' + String(ORDER.indexOf(j) + 1).padStart(2, '0') + ' / ' + ORDER.length + (side === 'right' ? ' · right side (mirror of the left)' : '');
+    document.getElementById('jdTitle').textContent = info.title;
+    document.getElementById('jdHost').innerHTML = figHtml(host, j, false);
+    document.getElementById('jdDriven').innerHTML = figHtml(drv, j, false);
+    document.getElementById('jdHostCap').textContent = 'Lives in: ' + host.name;
+    document.getElementById('jdDrivenCap').textContent = 'Drives: ' + drv.name;
+    document.getElementById('jdSpecs').innerHTML = [[info.kind === 'leg' ? 'Actuator' : 'Servo', info.act], ['Lives in', info.hostname], ['Drives', info.drives], ['Held by', info.mount], ['Range', info.range]]
+      .map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('');
+    document.getElementById('jdSteps').innerHTML = info.steps.map((s, i) => '<li><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(s) + '</span></li>').join('');
+    document.getElementById('jdNote').textContent = info.note || '';
+    if (!dlg.open) dlg.showModal();
+  }
+  document.getElementById('jdClose').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  const step = d => open(ORDER[(ORDER.indexOf(cur) + d + ORDER.length) % ORDER.length], 'left');
+  document.getElementById('jdPrev').addEventListener('click', () => step(-1));
+  document.getElementById('jdNext').addEventListener('click', () => step(1));
+  dlg.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { step(1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); }
+  });
+}
+</script>
+
+</body>
+</html>
