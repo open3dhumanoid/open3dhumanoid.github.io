@@ -129,7 +129,8 @@
     /* ---------- OpenG1 additions ---------- */
     .mk--act { background: #2d4696; }
     .tag--arm { color: #0a8f7c; } .tag--can { color: #2f4f9f; }
-    .jd-two { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--ink); }
+    .jd-two { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--ink); }
+    .jd-two .part-fig img { opacity: .9; }
     .jd-two figure { margin: 0; min-width: 0; }
     .jd-two figure + figure { border-left: 1px solid var(--ink); }
     .jd-two .part-fig { aspect-ratio: 520 / 440; }
@@ -137,9 +138,8 @@
     .jd-two .mk { pointer-events: none; }
     .jd-two .mk.hl { outline: 3px solid var(--ink); outline-offset: 2px; animation: hl 1.2s ease-in-out infinite alternate; }
     @keyframes hl { from { transform: scale(1); } to { transform: scale(1.35); } }
-    @media (max-width: 760px) { .jd-two { grid-template-columns: 1fr; } .jd-two figure + figure { border-left: 0; border-top: 1px solid var(--ink); } }
+    @media (max-width: 760px) { .jd-two { display: none; } }
     @media (prefers-reduced-motion: reduce) { .jd-two .mk.hl { animation: none; } }
-    .jd-body { grid-template-columns: minmax(0, 1fr); }
     .jd-scroll { max-height: calc(100dvh - 140px); overflow-y: auto; }
     .jd-info .specs dd { text-align: right; }
     .jd-ctrl .nav { margin-left: auto; }
@@ -277,14 +277,19 @@
       </div>
       <div class="explore-side">
         <div class="art-prose" style="margin-top:0">
-          <p>Each marker is one actuator or servo. Click one to see which part it lives in, which part it turns, what holds it, and the steps to fit it. The shin has two markers because both ankle actuators sit in it.</p>
+          <p>Each marker is one actuator or servo. Click one to watch it go together: the actuator or servo goes into its part, the screws go in, and the part it drives goes on at the zero angle. The steps under the animation light up as they play; click a step to jump to it. The shin has two markers because both ankle actuators sit in it.</p>
         </div>
         <ul class="joint-list" id="jointList" aria-label="Joints"></ul>
         <dl class="legend">
+          <div><i style="background:#e88028"></i><dt>Actuator housing</dt></div>
+          <div><i style="background:#46b45a"></i><dt>Actuator output</dt></div>
+          <div><i style="background:#2d3746"></i><dt>Servo</dt></div>
           <div><i style="background:#f28c26"></i><dt>Servo cartridge</dt></div>
           <div><i style="background:#3399e6"></i><dt>Cap</dt></div>
           <div><i style="background:#4dcc4d"></i><dt>Horn plate</dt></div>
           <div><i style="background:#cc3399"></i><dt>Idler pin</dt></div>
+          <div><i style="background:#c8321a"></i><dt>Screws</dt></div>
+          <div><i style="background:#c4ccd8"></i><dt>Driven part</dt></div>
         </dl>
       </div>
     </div>
@@ -324,10 +329,11 @@
           <tr><td><span class="tag tag--arms">ARM</span> Micro 23 × 12 HV coreless servo, 5 kg·cm or more (e.g. SERVOMY SDS1901)</td><td class="r">2</td><td>shoulder yaw</td></tr>
           <tr><td><span class="tag tag--arms">ARM</span> Micro 23 × 12 servo, metal gear (MG90S / MG92B)</td><td class="r">6</td><td>wrist roll, pitch, yaw</td></tr>
           <tr><td>6803-2RS bearing, 17 × 26 × 5</td><td class="r">6</td><td>shoulder roll, wrist pitch and wrist yaw idlers</td></tr>
-          <tr><td>6805-2RS bearing, 25 × 37 × 7</td><td class="r">4</td><td>shoulder yaw, wrist roll</td></tr>
+          <tr><td>6805-2RS bearing, 25 × 37 × 7</td><td class="r">4</td><td>shoulder yaw (cartridge ring), wrist roll (cap)</td></tr>
         </tbody>
       </table>
     </div>
+    <div class="art-callout"><span>Keep the ears</span>Every servo keeps its mounting ears. The micro cartridges have a slot at each end that the ears slide down, so the servo goes in ears and all and its case top still seats on the same face. The slots take a normal 23 × 12 ear, up to 33 mm tip to tip with the tab about 4.3 mm below the case top (MG90S, MG92B, SG90). A servo with a big rubber grommet where the lead leaves the case may need it trimmed to fit the cable channel.</div>
     <div class="art-callout"><span>Torque</span>The printed arm with its hand weighs about 1 kg. Shoulder pitch and roll need about 18 kg·cm with the arm held out straight, the elbow 5–6 kg·cm, the wrists about 1.5 kg·cm. Shoulder yaw needs about 5 kg·cm with the upper arm horizontal and the elbow at 90°, which is why an MG90S (2.2 kg·cm) won’t do there.</div>
 
     <div class="art-prose"><h3>Printed parts</h3><p>Every file is in <code>STL/</code>, in millimetres, except the stock reference meshes in <code>legs/feet/</code> (metres, scale ×1000). Arm actuator parts are saved lying flat, ready to print. Links stay in their G1 frame, so orient them in the slicer.</p></div>
@@ -343,7 +349,7 @@
           <tr><td>Head</td><td><code>head/</code>: <code>frame_mm</code>, <code>panel_0…4_mm</code>, <code>brow_left_mm</code>, <code>brow_right_mm</code></td><td class="r">8</td></tr>
           <tr><td>Arm links, per side</td><td><code>arms/&lt;side&gt;/links/</code>: shoulder pitch, shoulder roll, shoulder yaw (upper arm), elbow (forearm), wrist roll, wrist pitch, wrist yaw (hand)</td><td class="r">14</td></tr>
           <tr><td>Arm actuator parts, per side</td><td><code>arms/&lt;side&gt;/actuators/&lt;joint&gt;/</code>: 6 cartridges, 5 caps, 5 horn plates, 3 idler pins, 1 shoulder-pitch horn hub</td><td class="r">40</td></tr>
-          <tr><td>Fit tests</td><td><code>arms/fit_tests/horn_pocket_test_std</code>, <code>horn_pocket_test_micro</code></td><td class="r">2</td></tr>
+          <tr><td>Fit tests</td><td><code>arms/fit_tests/horn_pocket_test_std</code>, <code>horn_pocket_test_micro</code>, <code>micro_servo_ear_test</code></td><td class="r">3</td></tr>
         </tbody>
       </table>
     </div>
@@ -356,9 +362,9 @@
             <li>2020 extrusion, slot 6: 4 × 164, 1 × 140, 1 × 170, 4 × 63 mm (1.22 m)</li>
             <li>12 × 2020 inside corner brackets</li>
             <li>~60 × M5 drop-in T-nuts, ~60 × M5 countersunk and cap screws, 8–35 mm</li>
-            <li>~200 × M3 heat-set inserts (Ø4.0 mm holes): 42 per arm, 18 per leg for hip yaw, the rest for the other actuators and joins</li>
-            <li>~230 × M3 screws, 6–50 mm, including 12 × M3 × 35 per hip yaw, 2 × M3 × 30 and 2 × M3 × 50 per shoulder yaw</li>
-            <li>~60 × M2 × 6 self-tappers (4 per servo horn)</li>
+            <li>~200 × M3 heat-set inserts (Ø4.0 mm holes): 39 per arm, 18 per leg for hip yaw, the rest for the other actuators and joins</li>
+            <li>~230 × M3 screws, 6–50 mm, including 12 × M3 × 35 per hip yaw, and per arm: 10 × M3 × 10, 1 × M3 × 12, 6 × M3 × 8, 12 × M3 × 6, 2 × M3 × 30, 2 × M3 × 50 (socket head), 4 × M3 × 10 and 3 × M3 × 8 (countersunk)</li>
+            <li>~60 × M2 × 6 self-tappers (4 per servo horn), plus 2 × M2 × 12 self-tappers per arm (wrist flanges)</li>
             <li>6 × M4 heat-set inserts + 6 × M4 × 14 (waist riser to torso plate)</li>
             <li>2 × 4 mm dowel pins (pelvis halves)</li>
           </ul>
@@ -391,11 +397,12 @@
       <div class="split-copy">
         <div class="art-prose" style="margin-top:0">
           <ol class="steps">
-            <li><strong>Print the fit tests first.</strong> <code>horn_pocket_test_std.stl</code> and <code>horn_pocket_test_micro.stl</code> check that your servos’ cross horns drop into the horn pockets. If a horn is tight or very loose, change <code>HORN</code> in <code>tools/arm_fixes/jobs.py</code> and re-run it before printing the arm parts.</li>
+            <li><strong>Print the fit tests first.</strong> <code>horn_pocket_test_std.stl</code> and <code>horn_pocket_test_micro.stl</code> check that your servos’ cross horns drop into the horn pockets. If a horn is tight or very loose, change <code>HORN</code> in <code>tools/arm_fixes/jobs.py</code> and re-run it before printing the arm parts. In <code>micro_servo_ear_test.stl</code>, drop a micro servo in from the open side with its ears on: the case top should touch the plate and the ears should sit free in the slots. If they catch, change <code>EAR_OUT</code>, <code>EAR_TOP</code> and <code>EAR_BOT</code> in <code>tools/arm_fixes/ear_slots.py</code>.</li>
             <li><strong>Print one actuator</strong> and build it (§ 06) before printing all thirteen. It tells you whether your printer holds the bearing and pin fits.</li>
             <li><strong>Print everything else</strong> with a 0.4 mm nozzle and at least 4 walls (1.6 mm). Bearing seats are bore = OD + 0.10 mm, a light press fit; insert holes are Ø4.0 mm; cartridges have 0.25 mm clearance per side.</li>
             <li><strong>Shoulder roll link:</strong> 5 walls and at least 30 % infill, lying on its side with an ear on the bed, so each layer runs from ear to base. Don’t stand it on its base. It needs supports either way.</li>
-            <li><strong>Upper arm:</strong> solid floors, at least 6 top layers. The servo pocket floor is only about 2 mm over the elbow cavity.</li>
+            <li><strong>Upper arm:</strong> solid floors, at least 6 top layers. The shoulder-yaw pocket floor is only about 2 mm over the elbow cavity.</li>
+            <li><strong>Wrist pitch link:</strong> at least 4 walls. The wall between each ear slot and its M2 pilot hole is about 0.9 mm.</li>
           </ol>
         </div>
       </div>
@@ -491,7 +498,8 @@
         <li>Wire the PCA9685 to the compute board’s I²C pins and give the servos their own supply (§ 12). Plug in each servo once.</li>
         <li>Run the script below. Every channel goes to 1500 µs, the middle of the travel, and stays there.</li>
         <li>Mark each servo with its joint name so it goes into the right cartridge.</li>
-        <li><strong>Snip the plastic mounting ears off the micro servos.</strong> The cartridges clamp the body instead. The standard servos keep their ears.</li>
+        <li><strong>Leave the mounting ears on every servo.</strong> Earlier versions of this guide said to snip them off the micro servos; the cartridges now have slots for them (§ 04).</li>
+        <li>Snip the horns where § 08 says: arms longer than 21 mm on the elbow horn, and arm tips longer than 12.5 mm on the wrist pitch and wrist yaw horns.</li>
       </ol>
     </div>
     <div class="art-code-head"><span>centre_all.py</span><span>Raspberry Pi · PCA9685 at 0x40</span></div>
@@ -514,6 +522,9 @@ print("all channels centred")</pre>
       <h2>How the joints go together</h2>
       <span class="page-num">— 08 / 16 —</span>
     </header>
+    <div class="art-prose">
+      <p>There are three ways a joint goes together, set out below. For any single joint, click it in <a href="#explore">§ 02</a> or <a href="#partlist">§ 03</a> to watch it assembled step by step, with the screws for that joint.</p>
+    </div>
     <div class="art-two" style="margin-top:28px">
       <div>
         <div class="art-prose" style="margin-top:0">
@@ -526,21 +537,22 @@ print("all channels centred")</pre>
             <li>Drop it into the pocket and bolt up through the housing with M3 × 35 into the floor inserts. At least 6 of the 12.</li>
             <li>Run the wires out through the hole in the pocket floor.</li>
           </ol>
-          <p>The other leg pockets take the same housing. Check each one’s insert pattern against your actuator before you build it in.</p>
+          <p>The other leg pockets take the same housing, output face flush with the mouth of the pocket. On every leg joint except hip yaw the pocket is deep enough for the motor shell behind the housing. Check each pocket’s insert pattern against your actuator before you build it in.</p>
         </div>
       </div>
       <div>
         <div class="art-prose" style="margin-top:0">
           <h3>Arms: servo in a cartridge</h3>
-          <p>Each servo sits in a printed cartridge that slides into the link and screws in with M3 inserts. The plastic cross horn from the servo’s bag screws into a horn-shaped pocket on the driven part.</p>
+          <p>Each servo sits in a printed cartridge that slides into the link and screws in with M3 inserts. The plastic cross horn from the servo’s bag screws into a horn-shaped pocket on the driven part. Shoulder roll, wrist pitch and wrist yaw are <em>yoke</em> joints, loaded from the back; wrist roll is loaded from the front; the elbow horn goes straight into the forearm.</p>
           <ol class="steps">
-            <li>Slide the cartridge into its link and drop the servo in.</li>
-            <li>Lay the servo lead in the cartridge’s cable channel and out of the exit slot.</li>
+            <li>Slide the cartridge into its link and drop the servo in, ears in their slots.</li>
+            <li>Lay the servo lead in the cartridge’s cable channel and out of the exit slot. On yoke joints it runs round the bearing, so it never lies on anything that turns.</li>
             <li>Close it with its cap or ring.</li>
-            <li>Screw the horn into its pocket with 4 × M2 × 6 self-tappers, flat face into the pocket.</li>
+            <li>Screw the horn into its pocket with 4 × M2 × 6 self-tappers, flat face into the pocket, hub boss towards the servo.</li>
             <li>With the servo centred, push the driven part onto the spline at the joint’s zero angle and fit the centre screw.</li>
             <li>On yoke joints, fit the idler pin through the far ear into the bearing.</li>
           </ol>
+          <p>Shoulder yaw is the exception: its cartridge drops ring-up into the top of the upper arm and the horn plate keys up into the roll link (§ 13).</p>
         </div>
       </div>
     </div>
@@ -727,12 +739,15 @@ print("all channels centred")</pre>
         <div class="art-prose" style="margin-top:0">
           <p>Each arm has seven servos, laid out as on the G1. Shoulder pitch lives in the torso. Then, going out: shoulder roll in the pitch link, shoulder yaw at the top of the upper arm, elbow in the upper-arm lobe, wrist roll at the end of the forearm, and wrist pitch and yaw in the two lobes of the wrist pitch link. The full steps for each joint are in <a href="https://github.com/OpenG1Humanoid/humanoid/blob/main/STL/arms/README.md"><code>STL/arms/README.md</code></a>, and in § 02 if you click a joint.</p>
           <ol class="steps">
-            <li><strong>Shoulder pitch link.</strong> Build the <em>shoulder roll</em> cartridge in from the back (a yoke joint: horn plate in the front ear, 6803 in the back cap).</li>
-            <li><strong>Shoulder roll link.</strong> Slide its yoke over and screw the drive ear to the horn plate; fit the idler pin through the other ear.</li>
-            <li><strong>Upper arm.</strong> Build the <em>shoulder yaw</em> servo into the top and the <em>elbow</em> servo into the lobe. Offer it up to the roll link and fit 2 × M3 × 50 down from the yoke floor.</li>
-            <li><strong>Forearm.</strong> Screw the horn into the elbow disc and push the forearm onto the elbow spline. Build the <em>wrist roll</em> cartridge into its end.</li>
+            <li><strong>Inserts.</strong> Press all 39 M3 inserts for the arm first: link flanges, horn plates (4 each), the shoulder-roll idler ear (3), the upper-arm pocket floor (2) and the end of the shoulder-yaw key (2). Leave the small hole by the long end of each wrist servo empty: it is the pilot for an M2 self-tapper.</li>
+            <li><strong>Shoulder pitch link.</strong> Build the <em>shoulder roll</em> cartridge in from the back: servo in spline first, lead round the bearing, 6803 in the cap, cap and flange on with 4 × M3 × 10. Screw the horn into the horn plate and push it onto the spline.</li>
+            <li><strong>Shoulder roll link.</strong> Slide its yoke over and screw the drive ear to the horn plate (4 × M3 × 8); fit the idler pin through the other ear (3 × M3 × 8 countersunk).</li>
+            <li><strong>Upper arm, top.</strong> Servo into the shoulder-yaw cartridge, spline towards the big ring. Lower the cartridge in ring up, lead along the floor groove and the plug out through the side channel, and fit 2 × M3 × 30 down through the lugs. Press the 6805 into the ring and push the horn plate through it onto the spline.</li>
+            <li><strong>Upper arm, lobe.</strong> Build the <em>elbow</em> cartridge into the lobe and close it with the countersunk retaining ring (4 × M3 × 10).</li>
+            <li><strong>Upper arm onto the roll link.</strong> Offer it up so the hex key goes into the socket under the roll link, then fit 2 × M3 × 50 down from the yoke floor into the key.</li>
+            <li><strong>Forearm.</strong> Screw the horn into the elbow disc and push the forearm onto the elbow spline at a 90° bend; fit the centre screw through the disc. Build the <em>wrist roll</em> cartridge into its end: servo bottom first, 6805 and horn plate in the cap, cap down with the M3 × 12 tapped straight into the forearm by the long end of the servo.</li>
             <li><strong>Wrist roll link</strong> onto the wrist roll plate (4 × M3 × 6 from inside the cup).</li>
-            <li><strong>Wrist pitch link.</strong> Build <em>wrist pitch</em> and <em>wrist yaw</em> into its two lobes, then fit it to the wrist roll link and the hand to it.</li>
+            <li><strong>Wrist pitch link.</strong> Build <em>wrist pitch</em> and <em>wrist yaw</em> into its two lobes from the back, each cap down with an M3 × 10 and the M2 × 12 self-tapper. Fit it to the wrist roll link, then the hand to it; the idler pins press in (a drop of CA if loose).</li>
           </ol>
         </div>
       </div>
@@ -847,7 +862,7 @@ print("all channels centred")</pre>
     <div class="art-callout"><span>About these ranges</span>They are the G1 limits used by the sliders in <code>robot_assembly.scad</code>. The arm links were swept ±1 rad with no collisions beyond the stock G1’s own, and the shoulder roll clearance was worked out over −95 … 133°. The rest haven’t been checked against the printed parts, and the actuator cables will limit some joints before the parts do.</div>
     <div class="art-prose">
       <h3>Status</h3>
-      <p>OpenG1 is designed and checked in CAD: the arm and hip-yaw parts are watertight single shells, the arm actuator parts don’t overlap their links, and the walls round every arm pocket are at least 0.7 mm. It <em>has not been printed yet</em>, and the ankles are unfinished. Shoulder yaw is the weakest joint, and the shoulder pitch hub assumes where the torso servo’s horn sits, so check both first. The simulator still uses the G1’s own parameters for the legs and waist. If you build one, send us photos and what didn’t fit.</p>
+      <p>OpenG1 is designed and checked in CAD: the arm and hip-yaw parts are watertight single shells, the arm actuator parts don’t overlap their links, and the walls round every arm pocket are at least 0.7 mm. It <em>has not been printed yet</em>, and the ankles are unfinished. Shoulder yaw is the weakest joint, and the shoulder pitch hub assumes where the torso servo’s horn sits, so check both first. The simulator still uses the G1’s own parameters for the legs and waist. The assembly animations in § 02 are rendered from the design files at the zero pose. The servo bodies, horns and screws in them are drawn to typical sizes, and the ankle cranks are placed where they look to go, so go by the text where the two differ. If you build one, send us photos and what didn’t fit.</p>
     </div>
   </section>
 </main>
@@ -896,8 +911,8 @@ print("all channels centred")</pre>
     <div><dt>Sheet</dt><dd>G-06</dd></div>
     <div><dt>Size</dt><dd>A2</dd></div>
     <div><dt>Scale</dt><dd>1 : 1</dd></div>
-    <div><dt>Date</dt><dd>01.12.26</dd></div>
-    <div><dt>Rev</dt><dd class="accent">R0</dd></div>
+    <div><dt>Date</dt><dd>15.12.26</dd></div>
+    <div><dt>Rev</dt><dd class="accent">R1</dd></div>
   </dl>
 
   <div class="footer-bottom">
@@ -912,20 +927,24 @@ print("all channels centred")</pre>
 <dialog class="jd" id="jd" aria-labelledby="jdTitle">
   <div class="jd-head"><span id="jdKicker">Joint</span><button class="x" id="jdClose" aria-label="Close">×</button></div>
   <div class="jd-scroll">
-    <div class="jd-two">
-      <figure><div class="part-fig" id="jdHost"></div><figcaption id="jdHostCap">Lives in</figcaption></figure>
-      <figure><div class="part-fig" id="jdDriven"></div><figcaption id="jdDrivenCap">Drives</figcaption></figure>
-    </div>
-    <div class="jd-body">
-      <div class="jd-info">
-        <h3 id="jdTitle">Joint</h3>
-        <dl class="specs" id="jdSpecs"></dl>
-        <ol class="jd-steps" id="jdSteps"></ol>
-        <p class="jd-note" id="jdNote"></p>
-      </div>
+  <div class="jd-body">
+    <div class="jd-stage"><div class="jd-load" id="jdLoad">Loading frames…</div><div class="jd-sprite" id="jdSprite" role="img" aria-label="Assembly animation"></div></div>
+    <div class="jd-info">
+      <h3 id="jdTitle">Joint</h3>
+      <dl class="specs" id="jdSpecs"></dl>
+      <ol class="jd-steps" id="jdSteps"></ol>
+      <p class="jd-note" id="jdNote"></p>
     </div>
   </div>
+  <div class="jd-two">
+    <figure><div class="part-fig" id="jdHost"></div><figcaption id="jdHostCap">Lives in</figcaption></figure>
+    <figure><div class="part-fig" id="jdDriven"></div><figcaption id="jdDrivenCap">Drives</figcaption></figure>
+  </div>
+  </div>
   <div class="jd-ctrl">
+    <button class="solid" id="jdPlay" aria-label="Pause">Pause</button>
+    <input type="range" id="jdScrub" min="0" max="47" value="0" aria-label="Animation frame">
+    <span class="fr" id="jdFrame">01/48</span>
     <div class="nav"><button id="jdPrev" aria-label="Previous joint">← Prev</button><button id="jdNext" aria-label="Next joint">Next →</button></div>
   </div>
 </dialog>
@@ -968,11 +987,29 @@ print("all channels centred")</pre>
   }).join('');
   document.getElementById('partGrid').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) open(b.dataset.j, 'left'); });
 
-  /* ---- joint pop-up ---- */
-  const dlg = document.getElementById('jd');
-  let cur = null;
+  /* ---- pop-up player ---- */
+  const dlg = document.getElementById('jd'), spr = document.getElementById('jdSprite'), load = document.getElementById('jdLoad');
+  const scrub = document.getElementById('jdScrub'), frameLab = document.getElementById('jdFrame'), playB = document.getElementById('jdPlay');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur = null, frame = 0, playing = false, timer = null, hold = 0;
+  const cache = {};
+  function draw() {
+    const a = D.anims[cur]; const c = frame % a.cols, r = Math.floor(frame / a.cols);
+    spr.style.backgroundPosition = (a.cols > 1 ? c / (a.cols - 1) * 100 : 0) + '% ' + (a.rows > 1 ? r / (a.rows - 1) * 100 : 0) + '%';
+    scrub.value = frame; frameLab.textContent = String(frame + 1).padStart(2, '0') + '/' + a.frames;
+    document.querySelectorAll('#jdSteps li').forEach(li => li.classList.toggle('on', frame >= +li.dataset.f0 && frame <= +li.dataset.f1));
+  }
+  function tick() {
+    const a = D.anims[cur];
+    if (frame >= a.frames - 1) { if (++hold < 14) return; hold = 0; frame = 0; } else frame++;
+    draw();
+  }
+  function setPlay(on) {
+    playing = on; clearInterval(timer); if (on) timer = setInterval(tick, 1000 / 10);
+    playB.textContent = on ? 'Pause' : 'Play'; playB.setAttribute('aria-label', on ? 'Pause' : 'Play');
+  }
   function open(j, side) {
-    cur = j; const info = D.info[j], host = partById[info.host], drv = partById[info.driven];
+    cur = j; const info = D.info[j], a = D.anims[j], host = partById[info.host], drv = partById[info.driven];
     document.getElementById('jdKicker').textContent = 'Joint ' + String(ORDER.indexOf(j) + 1).padStart(2, '0') + ' / ' + ORDER.length + (side === 'right' ? ' · right side (mirror of the left)' : '');
     document.getElementById('jdTitle').textContent = info.title;
     document.getElementById('jdHost').innerHTML = figHtml(host, j, false);
@@ -981,18 +1018,30 @@ print("all channels centred")</pre>
     document.getElementById('jdDrivenCap').textContent = 'Drives: ' + drv.name;
     document.getElementById('jdSpecs').innerHTML = [[info.kind === 'leg' ? 'Actuator' : 'Servo', info.act], ['Lives in', info.hostname], ['Drives', info.drives], ['Held by', info.mount], ['Range', info.range]]
       .map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('');
-    document.getElementById('jdSteps').innerHTML = info.steps.map((s, i) => '<li><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(s) + '</span></li>').join('');
+    document.getElementById('jdSteps').innerHTML = info.steps.map((s, i) => '<li data-f0="' + s.f0 + '" data-f1="' + s.f1 + '"><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(s.text) + '</span></li>').join('');
     document.getElementById('jdNote').textContent = info.note || '';
+    scrub.max = a.frames - 1; frame = 0; hold = 0;
+    spr.style.backgroundSize = (a.cols * 100) + '% ' + (a.rows * 100) + '%';
+    const url = IMG + a.sheet; load.hidden = false; load.textContent = 'Loading frames…'; spr.style.backgroundImage = 'none';
+    const show = () => { load.hidden = true; spr.style.backgroundImage = 'url("' + url + '")'; draw(); setPlay(!reduce); };
+    if (cache[url]) show(); else { const im = new Image(); im.onload = () => { cache[url] = true; if (cur === j) show(); }; im.onerror = () => { load.textContent = 'Could not load the frames.'; }; im.src = url; }
+    draw();
     if (!dlg.open) dlg.showModal();
   }
+  playB.addEventListener('click', () => setPlay(!playing));
+  scrub.addEventListener('input', () => { setPlay(false); frame = +scrub.value; draw(); });
+  document.getElementById('jdSteps').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; setPlay(false); frame = +li.dataset.f1; draw(); });
   document.getElementById('jdClose').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', () => setPlay(false));
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   const step = d => open(ORDER[(ORDER.indexOf(cur) + d + ORDER.length) % ORDER.length], 'left');
   document.getElementById('jdPrev').addEventListener('click', () => step(-1));
   document.getElementById('jdNext').addEventListener('click', () => step(1));
   dlg.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight') { step(1); e.preventDefault(); }
-    if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); }
+    if (e.target === scrub) return;
+    if (e.key === 'ArrowRight') { setPlay(false); frame = Math.min(frame + 1, D.anims[cur].frames - 1); draw(); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { setPlay(false); frame = Math.max(frame - 1, 0); draw(); e.preventDefault(); }
+    if (e.key === ' ') { setPlay(!playing); e.preventDefault(); }
   });
 }
 </script>
