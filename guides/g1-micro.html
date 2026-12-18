@@ -155,7 +155,7 @@
 
 <main>
   <section class="page-intro container">
-    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><a href="../guides.html" style="color:inherit">Build guides</a> / G1 micro · status: v2 after the first print</p>
+    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><a href="../guides.html" style="color:inherit">Build guides</a> / G1 micro · status: reprint set 3, pockets sized to the real servos</p>
     <h1 class="page-title">Build the G1 micro</h1>
     <p class="lede">The G1 micro is the Unitree G1’s own parts shrunk to 45 cm and edited so 21 micro servos fit inside, with the OpenG1 dome head on top. It walks with straight-ish legs, holds poses with its arms, and costs a fraction of the full robot. This guide takes you from a pile of prints to a robot that stands.</p>
     <dl class="specs art-specs">
@@ -163,9 +163,9 @@
       <div><dt>Joints</dt><dd>21 servos: 6 per leg, 1 waist, 4 per arm (no wrists)</dd></div>
       <div><dt>Servos</dt><dd>15 × MG92B (legs, waist, shoulder pitch) · 6 × MG90S (arms)</dd></div>
       <div><dt>Controller</dt><dd>Arduino Pro Mini 5 V + Adafruit PCA9685, inside the torso</dd></div>
-      <div><dt>Plastic</dt><dd>~390 g PLA, 45 printed pieces</dd></div>
-      <div><dt>Total mass</dt><dd>~830 g with servos and electronics (estimate)</dd></div>
-      <div><dt>Files</dt><dd><code>g1_micro.zip</code>: STLs, OpenSCAD assembly, MuJoCo model</dd></div>
+      <div><dt>Plastic</dt><dd>~435 g PLA, 47 printed pieces</dd></div>
+      <div><dt>Total mass</dt><dd>~880 g with servos and electronics (estimate)</dd></div>
+      <div><dt>Files</dt><dd><a href="https://github.com/OpenG1Humanoid/G1_micro"><code>OpenG1Humanoid/G1_micro</code></a>: STLs, OpenSCAD assembly, MuJoCo model</dd></div>
     </dl>
   </section>
 
@@ -291,7 +291,7 @@
     </header>
     <div class="art-prose">
       <h3>Servos</h3>
-      <p>Every pocket is the same 23 × 12 mm micro-servo size. The PCA9685 drives <em>PWM</em> servos, so use these:</p>
+      <p>Every pocket is cut for its own servo, from the TowerPro datasheets. The PCA9685 drives <em>PWM</em> servos, so use these:</p>
     </div>
     <div class="table-wrap">
       <table class="data-table">
@@ -302,9 +302,22 @@
         </tbody>
       </table>
     </div>
-    <div class="art-callout"><span>Stronger option</span>The design was sized for Feetech bus servos (STS3032 on the legs, 4.5 kg·cm; SCS0009 on the arms). They fit the same pockets, are stronger and report their position, which helps the robot get up. They need a serial bus instead of the PCA9685: drive them from the Pro Mini’s serial port through a small half-duplex adapter.</div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Pocket</th><th class="r">MG92B (15)</th><th class="r">MG90S (6)</th></tr></thead>
+        <tbody>
+          <tr><td>Servo, bottom to spline top</td><td class="r">35.0 mm</td><td class="r">32.5 mm</td></tr>
+          <tr><td>Servo case</td><td class="r">23.0 × 12.2 mm</td><td class="r">23.0 × 12.4 mm</td></tr>
+          <tr><td>Pocket depth below the spline top</td><td class="r">35.4 mm</td><td class="r">32.9 mm</td></tr>
+          <tr><td>Pocket length × width</td><td class="r">23.6 × 12.6 mm</td><td class="r">23.6 × 12.8 mm</td></tr>
+          <tr><td>Ear slot, below the spline top</td><td class="r" colspan="2">9.3 – 16.2 mm, 33.6 mm long (both)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="art-callout"><span>Don’t swap them</span>The two servos share the same top end, but the MG92B is 2.5 mm taller. An MG90S in an MG92B pocket sits low and its spline misses the joint axis; an MG92B won’t go into an MG90S pocket at all.</div>
+    <div class="art-callout"><span>Stronger option</span>Feetech bus servos (STS3032 on the legs, 4.5 kg·cm; SCS0009 on the arms) are stronger and report their position, which helps the robot get up. They need a serial bus instead of the PCA9685: drive them from the Pro Mini’s serial port through a small half-duplex adapter. Measure yours against <code>SERVO_TYPES</code> in <code>generator/design.py</code> first: the pockets are now cut to the TowerPro sizes.</div>
 
-    <div class="art-prose"><h3>Printed parts</h3><p>45 pieces. Files are in <code>STL/print/</code>, named <code>&lt;part&gt;_&lt;piece&gt;.stl</code>. Every part except the pelvis, torso and head comes as a left and a right.</p></div>
+    <div class="art-prose"><h3>Printed parts</h3><p>47 pieces. Files are in <code>STL/print/</code>, named <code>&lt;part&gt;_&lt;piece&gt;.stl</code>. Every part except the pelvis, torso and head comes as a left and a right.</p></div>
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>G1 part</th><th>Pieces</th><th class="r">Qty</th><th>Holds servos</th></tr></thead>
@@ -337,7 +350,7 @@
             <li>8 × M2 ball links, 4 × M2 ball studs (or M2 × 10 screws)</li>
             <li>4 × M2 × 12 screws (ankle cross pins)</li>
             <li>4 × M2 × 8 screws (torso cover)</li>
-            <li>Thin foam: pads under MG90S servos, board tape</li>
+            <li>Double-sided foam tape (boards), a small switch on the battery lead</li>
           </ul>
         </div>
       </div>
@@ -369,7 +382,7 @@
       <div class="split-copy">
         <div class="art-prose" style="margin-top:0">
           <ol class="steps">
-            <li><strong>Print the fit test first.</strong> <code>STL/print/fit_test/</code> has a servo pocket for each servo and a horn socket. Your servo should slide in without force and the trimmed horn should press into the socket. If either is tight, adjust <code>CL</code> or <code>SV</code> in <code>generator/design.py</code> and regenerate before printing the rest.</li>
+            <li><strong>Print the fit tests first.</strong> <code>STL/print/fit_test/</code> has a pocket for each servo (<code>servo_pocket_MG92B_body</code> + <code>_lid</code>, <code>servo_pocket_MG90S_body</code> + <code>_lid</code>) and a horn socket. They are cut exactly like the robot’s pockets. Check three things: the servo drops in, the lid closes with its 2 × M2 screws, and the lead lies in the slot. If all three are true, every pocket of that type fits. If not, change that servo’s sizes in <code>SERVO_TYPES</code> in <code>generator/design.py</code> and regenerate before printing the rest.</li>
             <li><strong>Print everything else</strong> in PLA: 4 walls (0.4 mm nozzle), 15 % infill, 0.2 mm layers. The pieces are laid on their largest flat face, which is usually the lid split face.</li>
             <li><strong>Supports:</strong> the outsides are the curved G1 surface, so most bodies need supports under overhangs. Keep supports out of the servo pockets if your slicer allows (support blockers).</li>
             <li><strong>Check each pocket</strong> with a servo before you clean up the outside. A pocket that’s a little tight can be eased with a file; the lid screws pull the lid down onto it.</li>
@@ -385,12 +398,18 @@
           <div class="pl"><span class="ln">0030</span><span>Infill ........ 15 %</span></div>
           <div class="pl"><span class="ln">0040</span><span>Layer ......... 0.2 mm</span></div>
           <div class="pl"><span class="ln">0050</span><span>Supports ...... yes, outside only</span></div>
-          <div class="pl"><span class="ln">0060</span><span>Plastic ....... ~390 g total</span></div>
+          <div class="pl"><span class="ln">0060</span><span>Plastic ....... ~435 g total</span></div>
           <div class="pl pl--muted">**** Fit test first ****</div>
         </div>
         <div class="sprockets sprockets--right" aria-hidden="true"></div>
       </div>
     </div>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 3 — The two fit-test pockets</span><span>MG92B · MG90S, lid off</span></div>
+      <div class="art-fig-body"><img src="../assets/img/g1micro/servo_pockets.png" alt="The MG92B and MG90S fit-test pockets with their lids off, a blue servo in each and its orange lead leaving through the slot at the spline end" loading="lazy"></div>
+      <figcaption>Each servo sits on the pocket floor, so its spline comes out on the joint axis. The ears drop into a slot, and the lead (orange) leaves through a slot at the spline end, where these servos’ leads come out.</figcaption>
+    </figure>
+    <div class="art-callout"><span>Reprinting</span>Built from an earlier print? Reprint every part that holds a servo: pelvis (body and 3 lids), hip pitch links, thighs, calves, shoulder blocks and upper arms, each with their lids. Keep the torso and cover, head and brows, hip roll links, feet and ankle crosses. Keep the shoulder roll links from the second set, but reprint first-print ones: the new roll servo touches them. First-print forearms fit, but stop the elbow at −45°. <code>REPRINT.md</code> in the repository has the full list.</div>
   </section>
 
   <!-- ============ § 06 ============ -->
@@ -443,17 +462,17 @@ void loop() {}</pre>
         <div class="art-prose" style="margin-top:0">
           <p>All 21 joints are built the same way. Each servo lives in one G1 part, its <em>host</em>, and turns the next part through a horn socket. Learn it once on the first hip and the rest is repetition.</p>
           <ol class="steps">
-            <li>Put a foam pad in the pocket if your servo is shorter than 31 mm (MG90S is about 28.5 mm). MG92B needs none.</li>
-            <li>Drop the servo in, lead first through the cable slot, spline towards the horn socket.</li>
+            <li>Drop the servo into its pocket, spline end towards the cable slot, so it rests on the pocket floor with its ears in the ear slot.</li>
+            <li>Lay the lead in the slot at the spline end, out to open air.</li>
             <li>Fit the orange lid and drive its 2 × M2 × 8 screws.</li>
             <li>Screw the trimmed horn into the socket on the driven part with 2 small self-tappers.</li>
-            <li>Push the driven part onto the spline <em>at the joint’s zero angle</em> (the pose in Fig. 1), with the servo still centred.</li>
+            <li>Push the driven part onto the spline <em>at the joint’s zero angle</em> (the pose in Fig. 1), with the servo still centred, on whichever spline tooth lines the horn up with its socket. Trim the last few degrees in software.</li>
             <li>Drive the horn centre screw through the access hole in the driven part.</li>
           </ol>
         </div>
       </div>
       <figure class="art-fig" style="margin-top:0;flex:1 1 380px">
-        <div class="art-fig-head"><span>Fig. 3 — Lids off</span><span>21 lids</span></div>
+        <div class="art-fig-head"><span>Fig. 4 — Lids off</span><span>21 lids</span></div>
         <div class="art-fig-body"><img class="narrow" src="../assets/img/g1micro/lids.png" alt="The robot with every servo lid pulled off and shown in orange" loading="lazy"></div>
         <figcaption>Every orange piece is a lid. The G1 shell is split along the servo’s middle, so the lid is part of the G1 surface when it’s closed.</figcaption>
       </figure>
@@ -468,15 +487,15 @@ void loop() {}</pre>
       <span class="page-num">— 08 / 14 —</span>
     </header>
     <div class="art-prose">
-      <p>The pelvis holds three servos: both hip pitch servos and the waist servo, which stands up out of the pelvis and turns the whole torso. The two hip pitch servos sit on the same axis, so the G1 pelvis is split down the middle and widened by 5 mm each side to leave a wall between them.</p>
+      <p>The pelvis holds three servos: both hip pitch servos and the waist servo, which stands up out of the pelvis and turns the whole torso. The two hip pitch servos sit back to back on the same axis, so the G1 pelvis is split down the middle and widened by 9 mm each side to leave a wall between them. The legs sit 9 mm further out to match.</p>
       <ol class="steps">
         <li>Fit the <em>left hip pitch</em> servo under lid1 and the <em>right hip pitch</em> servo under lid3, splines facing outwards towards the legs.</li>
-        <li>Fit the <em>waist</em> servo under lid2, spline facing up.</li>
+        <li>Fit the <em>waist</em> servo under lid2, spline facing up. It sits a quarter turn round in its pocket, case running across the body; its lead runs up beside the case to the top of the pelvis, next to the torso’s cable holes.</li>
         <li>Close all three lids (6 × M2 × 8). Leave the three leads hanging out of the top; they go up into the torso.</li>
       </ol>
     </div>
     <figure class="art-fig">
-      <div class="art-fig-head"><span>Fig. 4 — Pelvis, lids off</span><span>Front · back</span></div>
+      <div class="art-fig-head"><span>Fig. 5 — Pelvis, lids off</span><span>Front · back</span></div>
       <div class="art-fig-body"><img class="mid" src="../assets/img/g1micro/pelvis.png" alt="The pelvis with its three lids pulled off, showing two hip pitch servos and the upright waist servo in blue" loading="lazy"></div>
       <figcaption>Servos in blue, lids in orange, spline in white. The upright servo at the top is the waist.</figcaption>
     </figure>
@@ -520,7 +539,7 @@ void loop() {}</pre>
       </div>
     </div>
     <figure class="art-fig">
-      <div class="art-fig-head"><span>Fig. 5 — Left leg, lids off</span><span>Outside · back</span></div>
+      <div class="art-fig-head"><span>Fig. 6 — Left leg, lids off</span><span>Outside · back</span></div>
       <div class="art-fig-body"><img class="mid" src="../assets/img/g1micro/leg.png" alt="The left leg from the outside and from behind, with lids pulled off and servos shown in blue" loading="lazy"></div>
       <figcaption>From the back you can see the hip roll servo at the top, the hip yaw and knee servos in the thigh, and the two crank servos in the calf with the push rods running down to the heel.</figcaption>
     </figure>
@@ -547,7 +566,7 @@ void loop() {}</pre>
         </div>
       </div>
       <figure class="art-fig" style="margin-top:0;flex:1 1 320px">
-        <div class="art-fig-head"><span>Fig. 6 — Ankle</span><span>Both calves</span></div>
+        <div class="art-fig-head"><span>Fig. 7 — Ankle</span><span>Both calves</span></div>
         <div class="art-fig-body"><img class="narrow" src="../assets/img/g1micro/ankle.png" alt="Close-up of the two calves, showing the crank servos, push rods and the foot" loading="lazy"></div>
         <figcaption>Range: pitch −45° to +30°, roll ±15°. Pitch and roll are mixed in software from the two cranks.</figcaption>
       </figure>
@@ -564,7 +583,7 @@ void loop() {}</pre>
     <div class="split" style="margin-top:28px">
       <div class="split-copy">
         <div class="art-prose" style="margin-top:0">
-          <p>Each arm has four servos in two blocks. The shoulder block holds pitch and roll; the upper arm holds yaw and elbow. In both, the two joint axes cross inside the part, so the G1 shoulder block is stretched 27 mm outwards and the upper arm 13 mm longer to give each servo its own pocket. There are no wrists: the hand is part of the forearm.</p>
+          <p>Each arm has four servos in two blocks. The shoulder block holds pitch and roll; the upper arm holds yaw and elbow. In both, the two joint axes cross inside the part, so the G1 shoulder block is stretched 30.5 mm outwards and the upper arm 15 mm longer to give each servo its own pocket. The arms sit 30.5 mm further out, so they now clear the hips hanging straight down. There are no wrists: the hand is part of the forearm.</p>
           <ol class="steps">
             <li><strong>Shoulder pitch link.</strong> Fit the <em>shoulder pitch</em> servo under lid1 (its horn goes into the torso later) and the <em>shoulder roll</em> servo under lid2. These two use MG92B and MG90S respectively.</li>
             <li><strong>Upper arm</strong> (shoulder_yaw_link). Fit the <em>shoulder yaw</em> servo under lid1 and the <em>elbow</em> servo under lid2.</li>
@@ -574,7 +593,7 @@ void loop() {}</pre>
         </div>
       </div>
       <figure class="art-fig" style="margin-top:0;flex:1 1 380px">
-        <div class="art-fig-head"><span>Fig. 7 — Left arm, lids off</span><span>4 servos</span></div>
+        <div class="art-fig-head"><span>Fig. 8 — Left arm, lids off</span><span>4 servos</span></div>
         <div class="art-fig-body"><img src="../assets/img/g1micro/arm.png" alt="The left arm with lids pulled off, showing servos in the shoulder block and upper arm" loading="lazy"></div>
         <figcaption>The two servos in the shoulder block are the reason for the bulge at the G1 micro’s shoulders.</figcaption>
       </figure>
@@ -592,7 +611,7 @@ void loop() {}</pre>
       <p>The torso is the G1 torso as a 2 mm shell, in two pieces: the <em>back</em> and a <em>front cover</em> that comes off forward with 4 × M2 × 8 screws. Inside, the G1’s side recesses for the arms make it only about 52 mm wide, so the 62.5 mm servo driver stands upright against the back wall.</p>
     </div>
     <figure class="art-fig">
-      <div class="art-fig-head"><span>Fig. 8 — Where everything fits</span><span>Back piece · inside of the cover</span></div>
+      <div class="art-fig-head"><span>Fig. 9 — Where everything fits</span><span>Back piece · inside of the cover</span></div>
       <div class="art-fig-body"><img class="mid" src="../assets/img/g1micro/torso_bay.png" alt="Left: the torso back piece with the cover off, showing the servo driver, plugs, battery and regulator as coloured blocks. Right: the inside of the cover with the Pro Mini and IMU." loading="lazy"></div>
       <figcaption>Back piece: blue PCA9685 upright on the back wall, black servo plugs beside it, yellow 2S 300 mAh LiPo across the middle, red 6 V UBEC in front. Cover: green Pro Mini above, purple MPU-6050 below. Blocks are datasheet sizes.</figcaption>
     </figure>
@@ -665,7 +684,7 @@ void loop() {}</pre>
       <div class="split-copy">
         <div class="art-prose" style="margin-top:0">
           <ol class="steps">
-            <li><strong>Torso onto pelvis.</strong> Screw the waist horn into the socket under the torso, push it onto the waist servo facing forward, and fit the centre screw.</li>
+            <li><strong>Torso onto pelvis.</strong> Screw the waist horn into the socket under the torso, push it onto the waist servo facing forward, and fit the centre screw. The waist and hip pitch servos sit turned in their pockets, so push their horns on at the spline tooth that lines the cross up with its socket.</li>
             <li><strong>Arms onto torso.</strong> Each shoulder pitch servo’s horn goes into the socket on the side of the torso, arm hanging at zero. Fit the centre screws.</li>
             <li><strong>Legs onto pelvis</strong> if you haven’t already (§ 09, step 6).</li>
             <li><strong>Route the cables</strong> (§ 12) and close the cover.</li>
@@ -716,21 +735,21 @@ void loop() {}</pre>
           <tr><td>ankle pitch / roll</td><td class="r">−45 … 30 / ±15</td><td>mixed from the two cranks</td></tr>
           <tr><td>waist_yaw</td><td class="r">−90 … 90</td><td></td></tr>
           <tr><td>shoulder_pitch</td><td class="r">−175 … 120</td><td></td></tr>
-          <tr><td>shoulder_roll</td><td class="r">−20 … 120</td><td>left; at least 8° for arms straight down</td></tr>
+          <tr><td>shoulder_roll</td><td class="r">−20 … 120</td><td>left; arms hang straight down at 0</td></tr>
           <tr><td>shoulder_yaw</td><td class="r">−120 … 120</td><td></td></tr>
-          <tr><td>elbow</td><td class="r">−60 … 120</td><td>0 is a 90° bend</td></tr>
+          <tr><td>elbow</td><td class="r">−50 … 120</td><td>0 is a 90° bend; further than −50 pinches the shoulder yaw lead</td></tr>
         </tbody>
       </table>
     </div>
     <figure class="art-fig">
-      <div class="art-fig-head"><span>Fig. 9 — Poses checked for collisions</span><span>Wave · T-pose · squat · step</span></div>
+      <div class="art-fig-head"><span>Fig. 10 — Poses checked for collisions</span><span>Wave · T-pose · squat · step</span></div>
       <div class="art-fig-body"><img src="../assets/img/g1micro/poses.png" alt="Four poses of the G1 micro: waving, T-pose, squat and taking a step" loading="lazy"></div>
       <figcaption>From left: wave, T-pose, squat, step. Every pair of parts was checked for overlap in each.</figcaption>
     </figure>
     <div class="art-callout"><span>Limits to know</span>Arms straight up need about 50° of shoulder roll to clear the dome head. With MG92Bs, a 20° single-leg knee bend is close to stall, so keep the knees fairly straight when walking. Forearms printed from the first version fit, but stop the elbow at −45°. Expect minutes per battery charge, not hours.</div>
     <div class="art-prose">
       <h3>Status</h3>
-      <p>The first version has been printed and assembly showed servos overlapping in the pelvis, shoulder block and upper arm. This version fixes them and is checked in CAD: watertight parts, no servo touching another servo or a neighbouring part anywhere in the joint ranges, collision checks in ten poses, and a fit check of the torso bay. <em>This version has not been printed yet.</em> The MuJoCo model in <code>sim/g1_micro.xml</code> is Unitree’s G1 model scaled to 0.35 with micro-servo masses and torque limits. If you build one, send us photos and what didn’t fit.</p>
+      <p>The first version has been printed and partly assembled. That showed servos overlapping in the pelvis, shoulder block and upper arm, pockets 1–3.4 mm too shallow for the real servos, and cable slots at the wrong end of the case. This version sizes every pocket to the TowerPro datasheet servo, moves the cable slots to the spline end and widens the pelvis to fit both hip servos at full length. It is checked in CAD: watertight parts, 0.2–0.5 mm of play round every servo, every cable slot reaching open air, no servo touching another servo or a neighbouring part anywhere in the joint ranges, collision checks in ten poses, and a fit check of the torso bay. <em>This version has not been printed yet</em>, and the servo sizes are datasheet sizes, not measured, which is why the fit tests come first. The MuJoCo model in <code>sim/g1_micro.xml</code> is Unitree’s G1 model scaled to 0.35 with micro-servo masses and torque limits. If you build one, send us photos and what didn’t fit.</p>
     </div>
   </section>
 </main>
