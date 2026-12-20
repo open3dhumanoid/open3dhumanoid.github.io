@@ -43,12 +43,16 @@ PREVIEW = os.path.join(OUT, "preview")
 # Parts not placed by robot_assembly.scad: (path in repo, frame name, style).
 # Frames: "pelvis", "torso", "head" (see frames() below).
 EXTRA_PIECES = [
-    ("STL/head/cameras/frame_event_mm.stl", "head", "head"),
-    ("STL/head/cameras/insert_pi_stereo.stl", "head", "camera"),
-    ("STL/head/cameras/insert_pi_single.stl", "head", "camera"),
-    ("STL/head/cameras/insert_event_evk4.stl", "head", "camera"),
-    ("STL/head/cameras/insert_event_dvx_mini.stl", "head", "camera"),
+    ("STL/head/cameras/pi_stereo/frame_mm.stl", "head", "head"),
+    ("STL/head/cameras/pi_single/frame_mm.stl", "head", "head"),
+    ("STL/head/cameras/event_evk4/frame_mm.stl", "head", "head"),
 ]
+
+# Every other STL in the repo gets a "loose" piece (in its own, usually print, orientation) so the
+# build guide can show a thumbnail of it; loose pieces are never drawn on the robot. Files whose
+# name matches a placed piece (e.g. torso_frame/print/front_panel.stl) reuse that piece instead.
+# Reference meshes (metres, not printed) are skipped:
+LOOSE_SKIP = re.compile(r"^STL/(legs/stock/|torso/|torso_waist_parts_unmodified/|head/head_link|legs/feet/.*_ankle_roll_link)")
 
 # Simple boxes for bought parts that have no STL, so the preview shows them.
 # id: (frame, [xmin, ymin, zmin], [xmax, ymax, zmax], style). Head frame, mm.
@@ -202,14 +206,14 @@ def _dedupe(nf):
     return nf[np.sort(keep)]
 
 
-def build_piece(pid, mesh, matrix, style):
+def build_piece(pid, mesh, matrix, style, budget=None):
     mesh = mesh.copy()
     mesh.apply_transform(matrix)
     mesh.merge_vertices()
     v = np.asarray(mesh.vertices, dtype=np.float32)
     f = np.asarray(mesh.faces, dtype=np.int64)
     diag = float(np.linalg.norm(mesh.bounds[1] - mesh.bounds[0]))
-    tgt = target_faces(diag, len(f))
+    tgt = target_faces(diag, len(f)) if budget is None else min(len(f), budget(diag))
     if pymeshlab is not None and tgt < len(f):
         ms = pymeshlab.MeshSet()
         ms.add_mesh(pymeshlab.Mesh(v.astype(np.float64), f.astype(np.int32)))
@@ -273,8 +277,24 @@ def main():
     fr = frames()
     for bid, (frame, lo, hi, style) in BOXES.items():
         index[bid] = build_piece(bid, box_mesh(lo, hi), fr[frame], style)
+
+    placed_by_name = {}
+    for pid in index:
+        placed_by_name.setdefault(os.path.basename(pid), pid)
+    alias = {}
+    for path, _ in tree["files"]:
+        if not path.lower().endswith(".stl") or path in index or LOOSE_SKIP.match(path):
+            continue
+        if os.path.basename(path) in placed_by_name:
+            alias[path] = placed_by_name[os.path.basename(path)]
+            continue
+        mesh = trimesh.load(os.path.join(repo, path), force="mesh")
+        info = build_piece(path, mesh, np.eye(4), style_for(path), budget=lambda d: int(np.clip(d * 10, 400, 4000)))
+        info["loose"] = True
+        index[path] = info
+        print(f"  loose {path}: {info['tris']} tris")
     with open(os.path.join(PREVIEW, "index.json"), "w") as fh:
-        json.dump({"sha": tree["sha"], "pieces": index}, fh, indent=1)
+        json.dump({"sha": tree["sha"], "pieces": index, "alias": alias}, fh, indent=1)
     total = sum(os.path.getsize(os.path.join(PREVIEW, x)) for x in os.listdir(PREVIEW))
     print(f"{len(index)} pieces, {sum(p['tris'] for p in index.values())} tris, {total / 1e6:.2f} MB")
 

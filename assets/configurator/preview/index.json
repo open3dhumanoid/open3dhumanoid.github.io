@@ -1,5 +1,5 @@
 {
- "sha": "bb24ee201146c231cb5197fcf0283b98c11051e6",
+ "sha": "b716b3280af73fe81069258ca32d96ae47371e0d",
  "pieces": {
   "STL/arms/left/actuators/elbow/left_elbow_cap.stl": {
    "file": "arms_left_actuators_elbow_left_elbow_cap.bin",
@@ -987,88 +987,54 @@
     ]
    ]
   },
-  "STL/head/cameras/frame_event_mm.stl": {
-   "file": "head_cameras_frame_event_mm.bin",
+  "STL/head/cameras/event_evk4/frame_mm.stl": {
+   "file": "head_cameras_event_evk4_frame_mm.bin",
    "tris": 6014,
    "style": "head",
    "bounds": [
     [
      -131.89999389648438,
-     -126.80000305175781,
-     1118.0999755859375
+     -126.9000015258789,
+     1118.0
     ],
     [
-     95.0999984741211,
-     126.69999694824219,
-     1278.199951171875
+     95.0,
+     126.9000015258789,
+     1277.9000244140625
     ]
    ]
   },
-  "STL/head/cameras/insert_event_dvx_mini.stl": {
-   "file": "head_cameras_insert_event_dvx_mini.bin",
-   "tris": 2298,
-   "style": "camera",
+  "STL/head/cameras/pi_single/frame_mm.stl": {
+   "file": "head_cameras_pi_single_frame_mm.bin",
+   "tris": 6014,
+   "style": "head",
    "bounds": [
     [
-     34.0,
-     -62.20000076293945,
-     1170.800048828125
+     -131.89999389648438,
+     -126.9000015258789,
+     1117.9000244140625
     ],
     [
-     94.80000305175781,
-     62.20000076293945,
-     1209.5999755859375
+     95.0,
+     126.9000015258789,
+     1278.0999755859375
     ]
    ]
   },
-  "STL/head/cameras/insert_event_evk4.stl": {
-   "file": "head_cameras_insert_event_evk4.bin",
-   "tris": 2298,
-   "style": "camera",
+  "STL/head/cameras/pi_stereo/frame_mm.stl": {
+   "file": "head_cameras_pi_stereo_frame_mm.bin",
+   "tris": 6014,
+   "style": "head",
    "bounds": [
     [
-     34.0,
-     -62.20000076293945,
-     1170.800048828125
+     -131.89999389648438,
+     -126.9000015258789,
+     1117.9000244140625
     ],
     [
-     94.80000305175781,
-     62.20000076293945,
-     1209.5999755859375
-    ]
-   ]
-  },
-  "STL/head/cameras/insert_pi_single.stl": {
-   "file": "head_cameras_insert_pi_single.bin",
-   "tris": 2124,
-   "style": "camera",
-   "bounds": [
-    [
-     68.80000305175781,
-     -62.20000076293945,
-     1170.800048828125
-    ],
-    [
-     94.80000305175781,
-     62.20000076293945,
-     1209.5999755859375
-    ]
-   ]
-  },
-  "STL/head/cameras/insert_pi_stereo.stl": {
-   "file": "head_cameras_insert_pi_stereo.bin",
-   "tris": 2124,
-   "style": "camera",
-   "bounds": [
-    [
-     68.80000305175781,
-     -62.20000076293945,
-     1170.800048828125
-    ],
-    [
-     94.80000305175781,
-     62.099998474121094,
-     1209.5999755859375
+     95.0,
+     126.9000015258789,
+     1277.9000244140625
     ]
    ]
   },
@@ -1700,6 +1666,372 @@
      1209.5
     ]
    ]
+  },
+  "STL/arms/left/actuators/elbow/left_elbow_horn_clamp.stl": {
+   "file": "arms_left_actuators_elbow_left_elbow_horn_clamp.bin",
+   "tris": 600,
+   "style": "actuator",
+   "bounds": [
+    [
+     -21.200000762939453,
+     -21.200000762939453,
+     0.0
+    ],
+    [
+     21.200000762939453,
+     21.200000762939453,
+     2.200000047683716
+    ]
+   ],
+   "loose": true
+  },
+  "STL/arms/left/actuators/elbow/left_elbow_horn_hub.stl": {
+   "file": "arms_left_actuators_elbow_left_elbow_horn_hub.bin",
+   "tris": 602,
+   "style": "actuator",
+   "bounds": [
+    [
+     -21.200000762939453,
+     -21.200000762939453,
+     -0.0
+    ],
+    [
+     21.200000762939453,
+     21.299999237060547,
+     6.0
+    ]
+   ],
+   "loose": true
+  },
+  "STL/arms/left/actuators/shoulder_pitch/left_shoulder_pitch_horn_clamp.stl": {
+   "file": "arms_left_actuators_shoulder_pitch_left_shoulder_pitch_horn_clamp.bin",
+   "tris": 562,
+   "style": "actuator",
+   "bounds": [
+    [
+     -19.899999618530273,
+     -19.899999618530273,
+     0.0
+    ],
+    [
+     19.899999618530273,
+     19.899999618530273,
+     2.0
+    ]
+   ],
+   "loose": true
+  },
+  "STL/arms/left/actuators/shoulder_yaw/left_shoulder_yaw_horn_clamp.stl": {
+   "file": "arms_left_actuators_shoulder_yaw_left_shoulder_yaw_horn_clamp.bin",
+   "tris": 400,
+   "style": "actuator",
+   "bounds": [
+    [
+     -13.600000381469727,
+     -13.600000381469727,
+     -0.0
+    ],
+    [
+     13.600000381469727,
+     13.600000381469727,
+     1.600000023841858
+    ]
+   ],
+   "loose": true
+  },
+  "STL/arms/left/actuators/shoulder_yaw/left_shoulder_yaw_horn_cup.stl": {
+   "file": "arms_left_actuators_shoulder_yaw_left_shoulder_yaw_horn_cup.bin",
+   "tris": 400,
+   "style": "actuator",
+   "bounds": [
+    [
+     -10.199999809265137,
+     -10.199999809265137,
+     -0.0
+    ],
+    [
+     10.199999809265137,
+     10.199999809265137,
+     2.200000047683716
+    ]
+   ],
+   "loose": true
+  },
+  "STL/arms/right/actuators/elbow/right_elbow_horn_clamp.stl": {
+   "file": "arms_right_actuators_elbow_right_elbow_horn_clamp.bin",
+   "tris": 600,
+   "style": "actuator",
+   "bounds": [
+    [
+     -21.200000762939453,
+     -21.200000762939453,
+     0.0
+    ],
+    [
+     21.200000762939453,
+     21.200000762939453,
+     2.200000047683716
+    ]
+   ],
+   "loose": true
+  },
+  "STL/arms/right/actuators/elbow/right_elbow_horn_hub.stl": {
+   "file": "arms_right_actuators_elbow_right_elbow_horn_hub.bin",
+   "tris": 602,
+   "style": "actuator",
+   "bounds": [
+    [
+     -21.200000762939453,
+     -21.200000762939453,
+     -0.0
+    ],
+    [
+     21.200000762939453,
+     21.200000762939453,
+     6.0
+    ]
+   ],
+   "loose": true
+  },
+  "STL/arms/right/actuators/shoulder_pitch/right_shoulder_pitch_horn_clamp.stl": {
+   "file": "arms_right_actuators_shoulder_pitch_right_shoulder_pitch_horn_clamp.bin",
+   "tris": 562,
+   "style": "actuator",
+   "bounds": [
+    [
+     -19.899999618530273,
+     -19.899999618530273,
+     0.0
+    ],
+    [
+     19.899999618530273,
+     19.899999618530273,
+     2.0
+    ]
+   ],
+   "loose": true
+  },
+  "STL/arms/right/actuators/shoulder_yaw/right_shoulder_yaw_horn_clamp.stl": {
+   "file": "arms_right_actuators_shoulder_yaw_right_shoulder_yaw_horn_clamp.bin",
+   "tris": 400,
+   "style": "actuator",
+   "bounds": [
+    [
+     -13.600000381469727,
+     -13.600000381469727,
+     -0.0
+    ],
+    [
+     13.600000381469727,
+     13.600000381469727,
+     1.600000023841858
+    ]
+   ],
+   "loose": true
+  },
+  "STL/arms/right/actuators/shoulder_yaw/right_shoulder_yaw_horn_cup.stl": {
+   "file": "arms_right_actuators_shoulder_yaw_right_shoulder_yaw_horn_cup.bin",
+   "tris": 400,
+   "style": "actuator",
+   "bounds": [
+    [
+     -10.199999809265137,
+     -10.199999809265137,
+     -0.0
+    ],
+    [
+     10.199999809265137,
+     10.199999809265137,
+     2.200000047683716
+    ]
+   ],
+   "loose": true
+  },
+  "STL/head/cameras/pi_single/fit_test_pi_camera.stl": {
+   "file": "head_cameras_pi_single_fit_test_pi_camera.bin",
+   "tris": 544,
+   "style": "head",
+   "bounds": [
+    [
+     77.5,
+     -19.0,
+     379.20001220703125
+    ],
+    [
+     95.0,
+     19.0,
+     414.1000061035156
+    ]
+   ],
+   "loose": true
+  },
+  "STL/head/cameras/pi_stereo/fit_test_pi_camera.stl": {
+   "file": "head_cameras_pi_stereo_fit_test_pi_camera.bin",
+   "tris": 544,
+   "style": "head",
+   "bounds": [
+    [
+     77.5,
+     -19.0,
+     379.20001220703125
+    ],
+    [
+     95.0,
+     19.0,
+     414.1000061035156
+    ]
+   ],
+   "loose": true
+  },
+  "STL/legs/actuator/Housing_-_Bambu_-_Housing_Front.stl": {
+   "file": "legs_actuator_Housing_-_Bambu_-_Housing_Front.bin",
+   "tris": 990,
+   "style": "actuator",
+   "bounds": [
+    [
+     -35.0,
+     -35.0,
+     -5.0
+    ],
+    [
+     35.0,
+     35.0,
+     0.10000000149011612
+    ]
+   ],
+   "loose": true
+  },
+  "STL/legs/actuator/Housing_-_Bambu_-_Housing_Middle.stl": {
+   "file": "legs_actuator_Housing_-_Bambu_-_Housing_Middle.bin",
+   "tris": 1008,
+   "style": "actuator",
+   "bounds": [
+    [
+     -35.0,
+     -35.0,
+     -24.0
+    ],
+    [
+     35.0,
+     35.0,
+     -5.0
+    ]
+   ],
+   "loose": true
+  },
+  "STL/legs/actuator/Housing_-_Bambu_-_Housing_Rear.stl": {
+   "file": "legs_actuator_Housing_-_Bambu_-_Housing_Rear.bin",
+   "tris": 990,
+   "style": "actuator",
+   "bounds": [
+    [
+     -35.0,
+     -35.0,
+     -29.0
+    ],
+    [
+     35.0,
+     35.099998474121094,
+     -24.0
+    ]
+   ],
+   "loose": true
+  },
+  "STL/legs/actuator/Motor_Shell_-_Motor_Shell.stl": {
+   "file": "legs_actuator_Motor_Shell_-_Motor_Shell.bin",
+   "tris": 1040,
+   "style": "actuator",
+   "bounds": [
+    [
+     -34.900001525878906,
+     -35.0,
+     -32.099998474121094
+    ],
+    [
+     35.0,
+     34.900001525878906,
+     0.0
+    ]
+   ],
+   "loose": true
+  },
+  "STL/legs/actuator/Output_-_Bambu_-_Output_Shaft_Front.stl": {
+   "file": "legs_actuator_Output_-_Bambu_-_Output_Shaft_Front.bin",
+   "tris": 740,
+   "style": "actuator",
+   "bounds": [
+    [
+     -25.200000762939453,
+     -24.799999237060547,
+     -22.0
+    ],
+    [
+     24.799999237060547,
+     24.899999618530273,
+     0.20000000298023224
+    ]
+   ],
+   "loose": true
+  },
+  "STL/legs/actuator/Output_-_Bambu_-_Output_Shaft_Rear.stl": {
+   "file": "legs_actuator_Output_-_Bambu_-_Output_Shaft_Rear.bin",
+   "tris": 712,
+   "style": "actuator",
+   "bounds": [
+    [
+     -25.0,
+     -24.899999618530273,
+     -29.0
+    ],
+    [
+     25.100000381469727,
+     25.100000381469727,
+     -20.5
+    ]
+   ],
+   "loose": true
+  },
+  "STL/legs/ankle_crank.stl": {
+   "file": "legs_ankle_crank.bin",
+   "tris": 872,
+   "style": "link",
+   "bounds": [
+    [
+     -52.099998474121094,
+     -22.399999618530273,
+     2.0
+    ],
+    [
+     22.399999618530273,
+     22.399999618530273,
+     10.0
+    ]
+   ],
+   "loose": true
   }
+ },
+ "alias": {
+  "STL/arms/left/actuators/elbow/left_elbow_link.stl": "STL/arms/left/links/left_elbow_link.stl",
+  "STL/arms/left/actuators/shoulder_roll/left_shoulder_roll_link.stl": "STL/arms/left/links/left_shoulder_roll_link.stl",
+  "STL/arms/left/actuators/shoulder_yaw/left_shoulder_yaw_link.stl": "STL/arms/left/links/left_shoulder_yaw_link.stl",
+  "STL/arms/left/actuators/wrist_pitch/left_wrist_pitch_link.stl": "STL/arms/left/links/left_wrist_pitch_link.stl",
+  "STL/arms/left/actuators/wrist_roll/left_wrist_roll_link.stl": "STL/arms/left/links/left_wrist_roll_link.stl",
+  "STL/arms/left/actuators/wrist_yaw/left_wrist_yaw_link.stl": "STL/arms/left/links/left_wrist_yaw_link.stl",
+  "STL/arms/right/actuators/elbow/right_elbow_link.stl": "STL/arms/right/links/right_elbow_link.stl",
+  "STL/arms/right/actuators/shoulder_roll/right_shoulder_roll_link.stl": "STL/arms/right/links/right_shoulder_roll_link.stl",
+  "STL/arms/right/actuators/shoulder_yaw/right_shoulder_yaw_link.stl": "STL/arms/right/links/right_shoulder_yaw_link.stl",
+  "STL/arms/right/actuators/wrist_pitch/right_wrist_pitch_link.stl": "STL/arms/right/links/right_wrist_pitch_link.stl",
+  "STL/arms/right/actuators/wrist_roll/right_wrist_roll_link.stl": "STL/arms/right/links/right_wrist_roll_link.stl",
+  "STL/arms/right/actuators/wrist_yaw/right_wrist_yaw_link.stl": "STL/arms/right/links/right_wrist_yaw_link.stl",
+  "STL/torso_frame/print/back_panel.stl": "STL/torso_frame/back_panel.stl",
+  "STL/torso_frame/print/bottom_plate.stl": "STL/torso_frame/bottom_plate.stl",
+  "STL/torso_frame/print/compute_tray.stl": "STL/torso_frame/compute_tray.stl",
+  "STL/torso_frame/print/driver_tray.stl": "STL/torso_frame/driver_tray.stl",
+  "STL/torso_frame/print/front_panel.stl": "STL/torso_frame/front_panel.stl",
+  "STL/torso_frame/print/hatch_L.stl": "STL/torso_frame/hatch_L.stl",
+  "STL/torso_frame/print/hatch_R.stl": "STL/torso_frame/hatch_R.stl",
+  "STL/torso_frame/print/shoulder_block_L.stl": "STL/torso_frame/shoulder_block_L.stl",
+  "STL/torso_frame/print/shoulder_block_R.stl": "STL/torso_frame/shoulder_block_R.stl",
+  "STL/torso_frame/print/top_panel.stl": "STL/torso_frame/top_panel.stl"
  }
 }

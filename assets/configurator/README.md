@@ -13,9 +13,10 @@ Everything runs in the browser on GitHub Pages: no server, no build step for the
 |---|---|
 | `options.js` | **The only file you normally edit.** Rows of options, the bundles of files each option adds, hardware, print notes and assembly steps. |
 | `configurator.js` | Draws the option rows, works out the files, writes the zip. |
-| `guide.js` | Builds `BUILD_GUIDE.md` / `BUILD_GUIDE.html` for a configuration (also used for the on-page preview). |
-| `viewer.js` | The 3D preview (three.js). |
-| `preview/` | Low-poly copies of every part, already placed on the standing robot. Generated. |
+| `guide.js` | Builds `BUILD_GUIDE.md` and the illustrated `BUILD_GUIDE.html` for a configuration (also used for the on-page preview). |
+| `icons.js` | Line-drawn hardware icons for the guide's shopping list (screws drawn from their size, bearings, servos, inserts, cameras…). |
+| `viewer.js` | The 3D preview (three.js). It also draws the guide's pictures off screen. |
+| `preview/` | Low-poly copies of every part, placed on the standing robot, plus "loose" copies of parts that aren't on the robot (used for thumbnails). Generated. |
 | `repo-tree.json` | Every file in the parts repo with its size, at the commit the previews were built from. Generated. |
 | `vendor/` | three.js (trimmed bundle) and client-zip, with their licences. |
 
@@ -33,6 +34,9 @@ Open `options.js`; the comment at the top explains every field. Typical cases:
   `showIf: { robot: ['openg1'] }`. All bundles currently come from the one repo in `REPO`; parts that
   live in another repo would need `configurator.js` to load a second file list.
 - `disabled: true, note: 'coming soon'` shows an option greyed out.
+- **Pictures in the guide:** `figures` adds pictures from the repo to a section; `picture.with` and
+  `picture.dir` control the rendered picture of that section on the robot. A hardware item can set
+  `icon` (see `icons.js`) if the automatic guess from its name is wrong.
 
 Files are glob patterns against the parts repo (`*`, `**`, `{a,b}`). Missing files are skipped, so you can
 list a README before it exists.
@@ -56,8 +60,11 @@ are listed in `EXTRA_PIECES` at the top of the script.
 1. The page asks the GitHub API for the latest commit on `REPO.ref` and its file list. If the API can't
    be reached (it allows 60 requests an hour per visitor), it uses `repo-tree.json` and downloads from
    that commit instead, so the files always match each other.
-2. It picks the files for the chosen bundles, adds the READMEs and the pictures they link to, and writes
-   `BUILD_GUIDE.md`, `BUILD_GUIDE.html` and `config.json` (the choices, commit and file list).
+2. It picks the files for the chosen bundles, adds the READMEs and the pictures they link to, draws the
+   guide's pictures with the 3D viewer (the robot from both sides, each section highlighted, a thumbnail
+   of every part to print) into `guide/`, and writes `BUILD_GUIDE.md`, `BUILD_GUIDE.html` and
+   `config.json` (the choices, commit and file list). The HTML guide has tick boxes on every step and
+   part, remembered by the browser, with a progress bar.
 3. Files are fetched from `raw.githubusercontent.com` and streamed into the zip. In Chrome and Edge the
    zip is written straight to disk; other browsers build it in memory first (the full robot is about
    500 MB). Any file that fails is listed in `DOWNLOAD_REPORT.txt` inside the zip.

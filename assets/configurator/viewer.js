@@ -11,7 +11,7 @@ const STYLES = {
   link:     { fill: 0xf6f0dc, edge: 0x1e1c17 },
   torso:    { fill: 0xf1e8cc, edge: 0x1e1c17 },
   actuator: { fill: 0xe9b39d, edge: 0x7a2610 },
-  head:     { fill: 0x4a4639, edge: 0x1e1c17 },
+  head:     { fill: 0x5f5a4a, edge: 0x1e1c17 },
   camera:   { fill: 0x8ea3d6, edge: 0x1f3570 }
 };
 const GHOST = 0x5a5240;
@@ -80,7 +80,9 @@ export function createViewer(host, { base, onProgress } = {}) {
   controls.addEventListener('start', () => { controls.autoRotate = false; });
   camera.position.set(2300, 1250, 2900);
 
-  const pieces = new Map(); // id -> { fillMat, edgeMat, mesh, edges, on, t }
+  const pieces = new Map(); // id -> { fillMat, edgeMat, mesh, edges, on, t }  (placed on the robot)
+  const loose = new Map();  // id -> { geom, edgeGeom, style }  (only drawn in thumbnails)
+  let index = null;
   let active = new Set();
   let visible = false;
   let raf = 0;
@@ -145,22 +147,26 @@ export function createViewer(host, { base, onProgress } = {}) {
     kick();
   }
 
+  async function fetchGeom(info) {
+    const g = decode(await (await fetch(base + info.file)).arrayBuffer());
+    return { geom: g, edgeGeom: new EdgesGeometry(g, 32), style: info.style in STYLES ? info.style : 'link' };
+  }
+
   async function load() {
-    const index = await (await fetch(base + 'index.json')).json();
-    const ids = Object.keys(index.pieces);
+    index = await (await fetch(base + 'index.json')).json();
+    const ids = Object.keys(index.pieces).filter((id) => !index.pieces[id].loose);
     let done = 0;
     await Promise.all(ids.map(async (id) => {
       const info = index.pieces[id];
       try {
-        const buf = await (await fetch(base + info.file)).arrayBuffer();
-        const g = decode(buf);
-        const st = STYLES[info.style] || STYLES.link;
+        const { geom, edgeGeom, style } = await fetchGeom(info);
+        const st = STYLES[style];
         const fillMat = new MeshLambertMaterial({ color: st.fill, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
         const edgeMat = new LineBasicMaterial({ color: st.edge, transparent: true });
-        const mesh = new Mesh(g, fillMat);
-        const edges = new LineSegments(new EdgesGeometry(g, 32), edgeMat);
+        const mesh = new Mesh(geom, fillMat);
+        const edges = new LineSegments(edgeGeom, edgeMat);
         robot.add(mesh, edges);
-        const p = { id, style: info.style in STYLES ? info.style : 'link', fillMat, edgeMat, mesh, edges, t: 0, target: 0 };
+        const p = { id, style, geom, edgeGeom, fillMat, edgeMat, mesh, edges, t: 0, target: 0 };
         pieces.set(id, p);
         setPieceTarget(p);
       } catch (err) {
@@ -172,11 +178,106 @@ export function createViewer(host, { base, onProgress } = {}) {
     fit();
   }
 
+  /* ---- pictures for the build guide, drawn off screen so the live view isn't disturbed */
+  let snap = null;
+  function snapCtx() {
+    if (snap) return snap;
+    const c = document.createElement('canvas');
+    const r = new WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.outputColorSpace = SRGBColorSpace;
+    r.setPixelRatio(1);
+    const sc = new Scene();
+    sc.add(new HemisphereLight(0xfffaf0, 0x8a7d5c, 2.2));
+    const light = new DirectionalLight(0xffffff, 1.5);
+    sc.add(light, light.target);
+    const g = new Group();
+    g.rotation.x = -Math.PI / 2;
+    sc.add(g);
+    const mats = {};
+    for (const [k, st] of Object.entries(STYLES)) {
+      mats[k] = {
+        fill: new MeshLambertMaterial({ color: st.fill, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+        edge: new LineBasicMaterial({ color: st.edge })
+      };
+    }
+    const ghost = new LineBasicMaterial({ color: GHOST, transparent: true, opacity: 0.16, depthWrite: false });
+    snap = { c, r, sc, g, light, mats, ghost, cam: new PerspectiveCamera(22, 1, 10, 20000) };
+    return snap;
+  }
+
+  async function ensureLoose(ids) {
+    await ready;
+    const need = ids.filter((id) => !pieces.has(id) && !loose.has(id) && index.pieces[id]);
+    await Promise.all(need.map(async (id) => {
+      try { loose.set(id, await fetchGeom(index.pieces[id])); } catch (e) { console.warn('thumbnail piece failed', id, e); }
+    }));
+  }
+
+  /* full: drawn solid; ghost: faint outlines for context; dir: view direction (x front, y up, z robot's right) */
+  async function picture({ full = [], ghost = [], size = [800, 1000], dir = [1, 0.45, 1.25], fov = 22, margin = 1.08 }) {
+    const S = snapCtx();
+    S.g.clear();
+    const shown = [];
+    for (const id of full) {
+      const p = pieces.get(id) || loose.get(id);
+      if (!p) continue;
+      const m = new Mesh(p.geom, S.mats[p.style].fill);
+      S.g.add(m, new LineSegments(p.edgeGeom, S.mats[p.style].edge));
+      shown.push(m);
+    }
+    if (!shown.length) return null;
+    for (const id of ghost) {
+      const p = pieces.get(id);
+      if (p && !full.includes(id)) S.g.add(new LineSegments(p.edgeGeom, S.ghost));
+    }
+    S.sc.updateMatrixWorld(true);
+    const box = new Box3();
+    shown.forEach((m) => box.expandByObject(m));
+    const c = box.getCenter(new Vector3());
+    const sz = box.getSize(new Vector3());
+    const [w, h] = size;
+    const cam = S.cam;
+    cam.fov = fov;
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    // distance that fits the box's bounding sphere in both directions
+    const rad = sz.length() / 2;
+    const v = (fov * Math.PI / 180) / 2;
+    const hz = Math.atan(Math.tan(v) * cam.aspect);
+    const dist = rad / Math.sin(Math.min(v, hz));
+    const d = new Vector3(...dir).normalize();
+    // start from the bounding sphere, then tighten until the box's corners just fit the frame
+    let dd = dist;
+    const corner = new Vector3();
+    for (let it = 0; it < 3; it++) {
+      cam.position.copy(c).addScaledVector(d, dd);
+      cam.lookAt(c);
+      cam.updateMatrixWorld();
+      let m = 0;
+      for (let k = 0; k < 8; k++) {
+        corner.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).project(cam);
+        m = Math.max(m, Math.abs(corner.x), Math.abs(corner.y));
+      }
+      dd *= m * margin;
+    }
+    cam.position.copy(c).addScaledVector(d, dd);
+    cam.lookAt(c);
+    S.light.position.copy(cam.position).add(new Vector3(-d.z, 1, d.x).multiplyScalar(dist * 0.5));
+    S.light.target.position.copy(c);
+    S.r.setSize(w, h, false);
+    S.r.render(S.sc, cam);
+    return new Promise((res) => S.c.toBlob(res, 'image/png'));
+  }
+
   const ready = load();
 
   return {
     ready,
     ids: () => [...pieces.keys()],
+    /* piece that shows a repo file: itself, or the placed piece it is a print copy of */
+    pieceFor: (path) => index && (index.pieces[path] ? path : index.alias?.[path]) || null,
+    ensureLoose,
+    picture,
     setActive(ids, { refit = false } = {}) {
       active = new Set(ids);
       for (const p of pieces.values()) setPieceTarget(p);

@@ -29,7 +29,15 @@
                (qty: a number or 'TBC'; add per: [bundleIds] to multiply it
                by how many of those bundles are chosen)
      print     markdown: print notes for this bundle
-     assemble  markdown: assembly steps for this bundle
+     assemble  markdown: assembly steps for this bundle (numbered lists
+               become step cards with tick boxes in the HTML guide)
+     figures   [{ src, caption }]: pictures from the repo shown with the
+               section (skipped if the file isn't in the repo)
+     picture   { with: [bundleIds], dir: [x, y, z] }: also highlight these
+               bundles' parts, and/or look from direction dir (x front,
+               y up, z robot's right)
+               (e.g. knee variants with the legs). Sections with assembly steps get a
+               picture of their parts on your robot automatically.
 
    CONNECTIONS are guide sections that only appear when all the bundles they
    `need` are in the download (e.g. fitting the arms to the torso). They can
@@ -80,8 +88,7 @@ export const ROWS = [
       { id: 'd455',      label: 'RealSense D455', sub: 'depth, stock head', default: true, bundles: ['cam_d455'] },
       { id: 'pi_stereo', label: 'Pi Camera 3 ×2', sub: 'stereo, 80 mm',     bundles: ['cam_pi_stereo'] },
       { id: 'pi_single', label: 'Pi Camera 3',    sub: 'single',            bundles: ['cam_pi_single'] },
-      { id: 'evk4',      label: 'Prophesee EVK4', sub: 'event, C-mount',    bundles: ['cam_evk4'] },
-      { id: 'dvx_mini',  label: 'DVXplorer Mini', sub: 'event, S-mount',    bundles: ['cam_dvx_mini'] }
+      { id: 'evk4',      label: 'Prophesee EVK4', sub: 'event camera',      bundles: ['cam_evk4'] }
     ]
   },
   {
@@ -127,6 +134,10 @@ export const BUNDLES = {
     title: 'General',
     order: 0,
     files: [],
+    figures: [
+      { src: 'Assets/robot_full.png', caption: 'The whole robot' },
+      { src: 'Assets/robot_exploded.png', caption: 'The whole robot, exploded' }
+    ],
     extras: { renders: ['Assets/**'] },
     print: `
 - 0.4 mm nozzle, 0.2 mm layers, **at least 4 walls** (the parts were designed around 1.6 mm walls).
@@ -153,6 +164,11 @@ export const BUNDLES = {
       reference: ['STL/legs/stock/**', 'STL/legs/feet/*_ankle_roll_link.STL']
     },
     docs: ['STL/legs/HIP_YAW.md', 'STL/legs/README.md'],
+    picture: { with: ['knee_ankle', 'knee_integrated', 'pelvis_waist', 'pelvis_integrated'] },
+    figures: [
+      { src: 'Assets/legs_front.png', caption: 'Legs from the front' },
+      { src: 'Assets/legs_exploded.png', caption: 'Legs, exploded' }
+    ],
     hardware: [
       { item: 'Printed cycloidal actuator (files in STL/legs/actuator)', qty: 'TBC', where: 'One per powered leg joint' },
       { item: 'M3 heat-set insert (hole Ø4.0)', qty: 36, where: 'Hip roll link pocket floor (12 per leg) and thigh top face (6 per leg)' },
@@ -205,6 +221,10 @@ See \`STL/legs/HIP_YAW.md\` for the hip yaw details.`
     order: 20,
     files: ['STL/legs/waist_yaw_link_integrated.stl', 'STL/legs/waist_stator_carrier.stl'],
     extras: { reference: ['STL/torso_waist_parts_unmodified/**'] },
+    figures: [
+      { src: 'Assets/waist_cutaway.png', caption: 'Waist joint, cut away' },
+      { src: 'Assets/waist_section.png', caption: 'Waist joint, section' }
+    ],
     hardware: [
       { item: 'Printed cycloidal actuator (files in STL/legs/actuator)', qty: 1, where: 'Waist yaw' }
     ],
@@ -227,6 +247,12 @@ See \`STL/legs/HIP_YAW.md\` for the hip yaw details.`
       reference: ['STL/torso/**']
     },
     docs: ['STL/torso_frame/README.md'],
+    figures: [
+      { src: 'Assets/torso_frame_preview.png', caption: 'Torso panels on the 2020 frame' },
+      { src: 'Assets/torso_frame_trays.png', caption: 'Frame with the compute and driver trays' },
+      { src: 'Assets/torso_inside.png', caption: 'Inside the torso' },
+      { src: 'Assets/shoulder_block_bolt_access.png', caption: 'Bolt shafts in the shoulder blocks' }
+    ],
     hardware: [
       { item: '2020 aluminium extrusion frame', qty: 'TBC', where: 'Torso frame the panels bolt onto' },
       { item: 'M5 socket head bolt', qty: 8, where: 'Shoulder blocks → 2020 top rails (4 per block)' }
@@ -263,6 +289,15 @@ Details: \`STL/torso_frame/README.md\`.`
       source: ['tools/arm_fixes/**']
     },
     docs: ['STL/arms/README.md'],
+    picture: { with: ['arm_left', 'arm_right'] },
+    figures: [
+      { src: 'Assets/01_both_arms.png', caption: 'Both arms' },
+      { src: 'Assets/04_exploded_joints.png', caption: 'Every joint, exploded' },
+      { src: 'Assets/03_actuators_only.png', caption: 'The servo cartridges on their own' },
+      { src: 'Assets/02_left_cutaway.png', caption: 'Left arm, cut away' },
+      { src: 'Assets/shoulder_yaw_6803.png', caption: 'Shoulder yaw on its 6803 bearing' },
+      { src: 'Assets/elbow_horn_hub.png', caption: 'Elbow horn hub' }
+    ],
     print: `
 - \`actuators/<joint>/\` parts are already oriented flat-face-down for printing. The link copies inside them (e.g. \`actuators/elbow/*_elbow_link.stl\`) are the ones to print.
 - \`links/*_shoulder_pitch_link.stl\` is only in the link frame: orient it in the slicer yourself.
@@ -309,11 +344,16 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
       reference: ['STL/head/head_link.STL']
     },
     docs: ['STL/head/README.md', 'STL/head/cameras/README.md'],
+    picture: { with: ['cam_d455', 'cam_pi_stereo', 'cam_pi_single', 'cam_evk4'], dir: [1, 0.35, 0.8] },
+    figures: [
+      { src: 'Assets/head_cameras_overview.png', caption: 'The camera heads' },
+      { src: 'Assets/head_camera_cable.png', caption: 'Camera cable route' }
+    ],
     hardware: [
       { item: 'Head panel and brow fixings', qty: 'TBC', where: 'See STL/head/README.md' }
     ],
     print: `
-- \`frame_mm\` (or the event-camera frame) is the dome, neck and camera cradle; \`panel_0..4_mm\` are the removable side panels and \`brow_left/right_mm\` the brows. They're in millimetres, in the head's own frame: orient them in the slicer.`,
+- The frame (\`frame_mm.stl\`, or your camera's version of it) is the dome, neck and camera cradle; \`panel_0..4_mm\` are the removable side panels and \`brow_left/right_mm\` the brows. They're in millimetres, in the head's own frame: orient them in the slicer. The panels and brows are the same for every camera.`,
     assemble: `
 1. Fit the camera to the frame (see your camera's section below).
 2. Fit the five side panels and the two brows.`
@@ -323,6 +363,7 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
     order: 51,
     files: ['STL/head/frame_mm.stl'],
     preview: ['STL/head/frame_mm.stl', 'box:d455'],
+    picture: { dir: [1, 0.2, 0.3] },
     hardware: [
       { item: 'Intel RealSense D455', qty: 1, where: 'Head cradle' },
       { item: '1/4-20 screw', qty: 1, where: 'D455 tripod mount → cradle boss' },
@@ -336,8 +377,24 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
   },
   cam_pi_stereo: piBundle('stereo'),
   cam_pi_single: piBundle('single'),
-  cam_evk4: eventBundle('evk4', 'Prophesee EVK4 HD', '30 × 30 × 36 mm, C/CS-mount'),
-  cam_dvx_mini: eventBundle('dvx_mini', 'iniVation DVXplorer Mini', '29 × 29 × 32 mm, S-mount')
+  cam_evk4: {
+    title: 'Camera: Prophesee EVK4 HD (event)',
+    order: 51,
+    files: ['STL/head/cameras/event_evk4/frame_mm.stl'],
+    picture: { dir: [1, 0.2, 0.3] },
+    figures: [{ src: 'Assets/head_camera_eyes_cut.png', caption: 'Cut through each camera eye' }],
+    hardware: [
+      { item: 'Prophesee EVK4 HD', qty: 1, where: 'Head (30 × 30 × 36 mm body)' },
+      { item: '1/4-20 screw, about 1/2" long, with a washer', qty: 1, where: 'Up through the cradle floor slot into the camera' },
+      { item: 'USB-C cable', qty: 1, where: 'Camera → torso, over the hub and down the neck' }
+    ],
+    print: `
+- This camera has its own head frame, \`cameras/event_evk4/frame_mm.stl\`: the stock frame with the D455 opening closed by a 3 mm face and a square eye for the EVK4 body. Print it the same way as the stock frame.`,
+    assemble: `
+1. Slide the EVK4 in from the front through its eye (30 × 30 mm, plus 0.25 mm clearance). The body sits on a platform in the cradle with its front flush with the face and the lens standing out in front.
+2. From under the head, put a 1/4-20 screw (about 1/2") with a washer up through the 27 mm slot in the cradle floor into the camera's tripod thread. The slot lets you find the thread, as Prophesee don't publish where it is.
+3. If the USB-C port is on the back of the body, there's 26 mm in front of the neck hub for a straight plug. Run the cable back over the hub and down the Ø18 neck bore.`
+  }
 };
 
 export const CONNECTIONS = [
@@ -418,45 +475,23 @@ function piBundle(kind) {
   return {
     title: stereo ? 'Camera: 2 × Raspberry Pi Camera Module 3 (stereo)' : 'Camera: Raspberry Pi Camera Module 3',
     order: 51,
-    files: ['STL/head/frame_mm.stl', `STL/head/cameras/insert_pi_${kind}.stl`, 'STL/head/cameras/fit_test_pi_camera.stl'],
-    preview: ['STL/head/frame_mm.stl', `STL/head/cameras/insert_pi_${kind}.stl`],
+    files: [`STL/head/cameras/pi_${kind}/frame_mm.stl`, `STL/head/cameras/pi_${kind}/fit_test_pi_camera.stl`],
+    picture: { dir: [1, 0.2, 0.3] },
+    preview: [`STL/head/cameras/pi_${kind}/frame_mm.stl`],
+    figures: [{ src: 'Assets/head_camera_eyes_cut.png', caption: 'Cut through each camera eye' }],
     hardware: [
-      { item: 'Raspberry Pi Camera Module 3', qty: n, where: 'Head insert' },
+      { item: 'Raspberry Pi Camera Module 3', qty: n, where: 'Head' },
       { item: 'Camera ribbon cable (long enough to reach the torso)', qty: n, where: 'Camera → torso, down the neck' },
       ...(stereo ? [{ item: 'Raspberry Pi 5 (two camera ports)', qty: 1, where: 'Runs both cameras' }] : []),
-      { item: 'M2×6 self-tapping', qty: 4 * n, where: 'Camera boards → standoffs' },
-      { item: 'M3 heat-set insert, short (M3×4, hole Ø4.0)', qty: 1, where: 'Insert screw column over the tripod boss' },
-      { item: 'M3×8 socket head', qty: 1, where: stereo ? 'Up through the boss into the insert (M3×10 also fine)' : 'Up through the boss into the insert (not longer: it would touch the board)' }
+      { item: 'M2×6 self-tapping', qty: 4 * n, where: 'Camera boards, from the front into the posts' }
     ],
     print: `
-- Print the insert **face down** (front plate on the bed): no supports needed. 4 walls.
-- Print \`cameras/fit_test_pi_camera.stl\` first: the lens should be centred in the aperture and the screws should line up with the board's holes.
-- This camera uses the standard head frame (\`frame_mm.stl\`).`,
+- This camera has its own head frame, \`cameras/pi_${kind}/frame_mm.stl\`: the stock frame with the D455 opening closed by a 3 mm face and ${stereo ? 'two eyes' : 'one eye'} for the camera board${stereo ? 's' : ''}. Print it the same way as the stock frame.
+- Print \`fit_test_pi_camera.stl\` first, face down: one eye and its socket on a small plate. The board should slide in, and the screws should line up with the posts.`,
     assemble: `
-1. Screw each camera board onto the four standoffs behind the front plate (M2×6 self-tapping), connector at the bottom. The standoffs are set for Camera Module 3 (lens 0.4 mm behind the plate; the Wide lens fits too). For a Camera Module 2, put a 2.5 mm spacer under each screw.${stereo ? '\n2. The two cameras are 80 mm apart, one under each brow. One Raspberry Pi 5 runs both.' : '\n2. The camera is on the centre line; the top edge of its board goes up through a slot in the insert\'s top wall.'}
-3. Press a short M3×4 heat-set into the column over the tripod boss from inside. Slide the insert into the cradle from the front, then screw an M3×8 up from under the head, through the boss's 1/4-20 hole, into the insert.
-4. Each ribbon goes straight down from the connector through the slots in the insert floor and the cradle floor, then in through the opening in the front of the neck and down the bore. Push the Pi end through first.${stereo ? '' : ' The ribbon comes down onto the top of the screw column, so fold it to one side into a slot.'}`
-  };
-}
-
-function eventBundle(id, name, size) {
-  return {
-    title: `Camera: ${name} (event)`,
-    order: 51,
-    files: ['STL/head/cameras/frame_event_mm.stl', `STL/head/cameras/insert_event_${id}.stl`],
-    hardware: [
-      { item: name, qty: 1, where: `Head insert (${size})` },
-      { item: 'Right-angle USB-C cable, plug pointing up', qty: 1, where: 'Camera → torso, over the hub and down the neck' },
-      { item: 'M3 heat-set insert, short (M3×4, hole Ø4.0)', qty: 4, where: '2 side screw points + 2 in the sleeve' },
-      { item: 'M3×8 socket head', qty: 2, where: 'Through the cradle side walls into the insert' },
-      { item: 'M3×8 screw or M3 grub screw', qty: 2, where: 'Camera clamp in the sleeve' }
-    ],
-    print: `
-- This camera needs the **event-camera frame** (\`cameras/frame_event_mm.stl\`) instead of \`frame_mm.stl\`: the tripod boss is cut off and there's a window through the back of the cradle for the camera body.
-- Print the insert **face down** (front plate on the bed): no supports needed. 4 walls.`,
-    assemble: `
-1. On the bench: slide the camera body into the insert's square sleeve from the back, lens forward. Two M3×4 heat-sets on the sleeve's left side take M3×8 screws (or grub screws) that clamp the body against the right-hand wall. Lenses up to 24 mm long sit flush; the aperture takes up to Ø32.
-2. Press an M3×4 heat-set into each side of the insert, slide it in from the front and fit an M3×8 through each side wall of the cradle.
-3. Use a right-angle USB-C plug pointing up, and run the cable back over the top of the hub and down the Ø18 neck bore.`
+1. Plug the ribbon into the camera before it goes in, and feed the ribbon ahead of the board: down through the slot in the floor of the socket, then through the cradle floor into the space under the cradle.${stereo ? '' : ' The single frame has an extra slot under the centre for it.'}
+2. Slide the board in through its eye, connector at the bottom (the eye is 25 × 24 mm plus 0.25 mm). The lens housing comes up to about 1 mm inside the face on a Camera Module 3, about flush on the Wide.
+3. Fix it with 4 × M2×6 self-tapping screws from the front, through the board's holes into the posts behind it.${stereo ? '\n4. Repeat for the second eye. The cameras are 80 mm apart, one under each brow; a Raspberry Pi 5 has two camera ports, so one Pi runs both.' : ''}
+${stereo ? 5 : 4}. Take the ribbon${stereo ? 's' : ''} through the opening in the front of the neck and down the bore into the torso. Feed the Pi end first: on the Pi 5 cable it is 13 mm wide.`
   };
 }

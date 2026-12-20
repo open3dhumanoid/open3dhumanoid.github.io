@@ -4,7 +4,7 @@
    What the options are and which files they add lives in options.js.
    ========================================================================== */
 import { REPO, ROWS, BUNDLES, ALWAYS, CONNECTIONS } from './options.js';
-import { buildGuide, guideHtmlDocument, mdToHtml, fmtBytes, shoppingList, GUIDE_CSS } from './guide.js';
+import { buildGuide, guideHtmlDocument, wireProgress, fmtBytes, shoppingList, GUIDE_CSS } from './guide.js';
 
 const HERE = new URL('./', import.meta.url).href;
 
@@ -97,6 +97,7 @@ function collect(tree, bundles, flags) {
       if (globs) for (const f of tree) if (matchAny(f.path, globs) && !matchAny(f.path, excl)) add(f, b.id, flag);
     }
     for (const d of b.docs || []) if (byPath.has(d)) add(byPath.get(d), b.id, 'doc');
+    for (const fig of b.figures || []) if (byPath.has(fig.src)) add(byPath.get(fig.src), b.id, 'image');
   }
   if (flags.has('assembly') && byPath.has('STL/robot_assembly.scad')) add(byPath.get('STL/robot_assembly.scad'), 'common', 'assembly');
   return { files: [...out.values()], byPath };
@@ -129,6 +130,47 @@ function previewIds(allIds, bundles) {
     for (const id of allIds) if ((id.startsWith('box:') ? globs.includes(id) : matchAny(id, globs) && !matchAny(id, excl))) on.add(id);
   }
   return on;
+}
+
+/* Pictures for the build guide, drawn by the 3D viewer: the whole configuration from two sides,
+   each section highlighted on the robot, and a thumbnail of every part in the print list. */
+const thumbCache = new Map(); // piece id -> Blob
+async function makePictures(viewer, bundles, files, onStep) {
+  const pics = { overview: [], sections: {}, parts: {} };
+  const blobs = new Map();
+  if (!viewer) return { pics, blobs };
+  await viewer.ready;
+  const all = [...previewIds(viewer.ids(), bundles)];
+  const steps = bundles.filter((b) => b.assemble);
+  const parts = files.filter((f) => f.kind === 'part' && /\.stl$/i.test(f.path));
+  const total = 2 + steps.length + parts.length;
+  let n = 0;
+  const tick = () => onStep && onStep(++n, total);
+  const put = (path, blob) => { if (blob) blobs.set(path, blob); return !!blob; };
+
+  if (put('guide/robot-front.png', await viewer.picture({ full: all, size: [760, 1000], margin: 1.06 }))) pics.overview.push({ path: 'guide/robot-front.png', caption: 'Your robot, front' });
+  tick();
+  if (put('guide/robot-back.png', await viewer.picture({ full: all, size: [760, 1000], dir: [-1, 0.45, -1.25], margin: 1.06 }))) pics.overview.push({ path: 'guide/robot-back.png', caption: 'Your robot, back' });
+  tick();
+  for (const b of steps) {
+    const group = bundles.filter((x) => x.id === b.id || (b.picture?.with || []).includes(x.id));
+    const ids = [...previewIds(viewer.ids(), group)];
+    const path = `guide/section-${b.id}.png`;
+    if (ids.length && put(path, await viewer.picture({ full: ids, ghost: all, size: [700, 820], dir: b.picture?.dir || [1, 0.55, 1.1], margin: 1.12 }))) pics.sections[b.id] = path;
+    tick();
+  }
+  const ids = parts.map((f) => viewer.pieceFor(f.path));
+  await viewer.ensureLoose(ids.filter(Boolean));
+  for (let i = 0; i < parts.length; i++) {
+    const id = ids[i];
+    if (id) {
+      if (!thumbCache.has(id)) thumbCache.set(id, await viewer.picture({ full: [id], size: [320, 320], dir: [1, 0.85, 1.3], fov: 18, margin: 1.1 }));
+      const path = 'guide/parts/' + parts[i].path.replace(/^STL\//, '').replace(/\//g, '__').replace(/\.stl$/i, '.png');
+      if (put(path, thumbCache.get(id))) pics.parts[parts[i].path] = path;
+    }
+    tick();
+  }
+  return { pics, blobs };
 }
 
 const activeConnections = (bundles) => CONNECTIONS.filter((c) => c.need.every((n) => bundles.some((b) => b.id === n)));
@@ -284,7 +326,7 @@ function init(el) {
       const lines = [
         ['$', `download ${name}.zip`],
         ['', `${files.length} files · ${stl} STL · ~${fmtBytes(bytes)} before zipping`],
-        ['', `BUILD_GUIDE.md + .html · ${shop} items to buy`],
+        ['', `Illustrated build guide · ${shop} items to buy`],
         ...bundles.filter((b) => b.id !== 'common' && (b.files || []).length).map((b) => ['+', b.title])
       ];
       for (const [p, t] of lines) {
@@ -300,41 +342,62 @@ function init(el) {
   }
 
   /* guide preview */
-  async function guideFor(t) {
+  async function guideFor(t, { src, onPictures } = {}) {
     const { bundles, flags } = resolve(state);
     const { files, byPath } = collect(t.files, bundles, flags);
-    return {
-      bundles, flags, files, byPath,
-      md: buildGuide({
-        config: configRows(state),
-        bundles,
-        files,
-        connections: activeConnections(bundles),
-        source: { owner: REPO.owner, name: REPO.name, sha: t.sha, url: `https://github.com/${REPO.owner}/${REPO.name}/tree/${t.sha}` },
-        date: new Date().toISOString().slice(0, 10)
-      })
-    };
+    const { pics, blobs } = await makePictures(viewer, bundles, files, onPictures);
+    const guide = buildGuide({
+      config: configRows(state),
+      bundles,
+      files,
+      connections: activeConnections(bundles),
+      source: { owner: REPO.owner, name: REPO.name, sha: t.sha, url: `https://github.com/${REPO.owner}/${REPO.name}/tree/${t.sha}` },
+      date: new Date().toISOString().slice(0, 10),
+      stats: {
+        files: files.length + blobs.size + 3,
+        stl: files.filter((f) => /\.stl$/i.test(f.path)).length,
+        bytes: files.reduce((a, f) => a + f.size, 0)
+      },
+      pics,
+      src: src ? (p) => src(p, blobs) : undefined
+    });
+    return { bundles, flags, files, byPath, blobs, ...guide };
   }
 
+  let previewUrls = [];
   guideBtn.addEventListener('click', async () => {
     if (!tree) return;
-    const { md } = await guideFor(tree);
-    const body = dialog.querySelector('[data-cfg-dialog-body]');
-    body.innerHTML = mdToHtml(md);
-    // links in the guide point inside the zip; on the page, send them to GitHub
-    body.querySelectorAll('a[href], img[src]').forEach((a) => {
-      const attr = a.tagName === 'A' ? 'href' : 'src';
-      const v = a.getAttribute(attr);
-      if (v.startsWith('#') || /^[a-z]+:/i.test(v)) return;
-      a.setAttribute(attr, `https://github.com/${REPO.owner}/${REPO.name}/blob/${tree.sha}/${v}`);
-      if (attr === 'href') a.target = '_blank';
-    });
-    body.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
-      e.preventDefault();
-      body.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
-    }));
-    dialog.showModal();
-    body.scrollTop = 0;
+    guideBtn.disabled = true;
+    previewUrls.forEach((u) => URL.revokeObjectURL(u));
+    previewUrls = [];
+    const urls = new Map();
+    // in the zip the guide's links are relative; on the page, pictures are blobs and files are on GitHub
+    const src = (p, blobs) => {
+      if (blobs.has(p)) {
+        if (!urls.has(p)) { const u = URL.createObjectURL(blobs.get(p)); urls.set(p, u); previewUrls.push(u); }
+        return urls.get(p);
+      }
+      return /\.(png|jpe?g|gif|webp)$/i.test(p) ? rawUrl(tree.sha, p) : `https://github.com/${REPO.owner}/${REPO.name}/blob/${tree.sha}/${p}`;
+    };
+    try {
+      const g = await guideFor(tree, { src, onPictures: (d, n) => setStatus(`Drawing the guide's pictures ${d}/${n}…`) });
+      setStatus('');
+      const body = dialog.querySelector('[data-cfg-dialog-body]');
+      body.innerHTML = g.html;
+      body.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
+      body.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+        e.preventDefault();
+        body.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+      }));
+      wireProgress(body, 'openg1-guide-' + zipName(state));
+      dialog.showModal();
+      body.scrollTop = 0;
+    } catch (err) {
+      console.error(err);
+      setStatus('Could not make the guide: ' + err.message, true);
+    } finally {
+      guideBtn.disabled = false;
+    }
   });
   dialog.querySelector('[data-cfg-close]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
@@ -395,7 +458,7 @@ function init(el) {
     let t;
     try { t = await liveTree(); } catch (e) { console.info('GitHub API unavailable, using the saved file list:', e.message); t = tree; }
 
-    const g = await guideFor(t);
+    const g = await guideFor(t, { onPictures: (d, n) => { setStatus(`Drawing the guide's pictures ${d}/${n}…`); } });
     // docs first, so their pictures can be added
     const docTexts = [];
     for (const f of g.files.filter((x) => x.kind === 'doc')) {
@@ -412,7 +475,8 @@ function init(el) {
       source: { repo: `${REPO.owner}/${REPO.name}`, commit: t.sha, ref: REPO.ref, fileList: t.live ? 'live' : 'saved snapshot' },
       configuration: Object.fromEntries(ROWS.filter((r) => rowVisible(state, r)).map((r) => [r.id, chosen(state, r)])),
       link: location.origin + location.pathname + location.search + '#download',
-      files: files.map((f) => ({ path: f.path, bytes: f.size, section: f.bundle, kind: f.kind }))
+      files: files.map((f) => ({ path: f.path, bytes: f.size, section: f.bundle, kind: f.kind })),
+      guidePictures: [...g.blobs.keys()]
     };
     const docMap = new Map(docTexts);
     const failed = [];
@@ -422,7 +486,8 @@ function init(el) {
     const prefix = name + '/';
     const meta = [
       { name: prefix + 'BUILD_GUIDE.md', input: g.md },
-      { name: prefix + 'BUILD_GUIDE.html', input: guideHtmlDocument(g.md, 'OpenG1 build guide — ' + name) },
+      { name: prefix + 'BUILD_GUIDE.html', input: guideHtmlDocument(g.html, 'OpenG1 build guide — ' + name, 'openg1-guide-' + name) },
+      ...[...g.blobs].map(([p, blob]) => ({ name: prefix + p, input: blob })),
       { name: prefix + 'config.json', input: JSON.stringify(config, null, 2) }
     ];
 
