@@ -1,0 +1,66 @@
+# Parts configurator (main page, § 03)
+
+The "Download the parts" section on `index.html`. Visitors pick options, see the robot update in 3D,
+and download one zip with the matching files from
+[OpenG1Humanoid/humanoid](https://github.com/OpenG1Humanoid/humanoid) plus a build guide written for
+that configuration.
+
+Everything runs in the browser on GitHub Pages: no server, no build step for the page itself.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `options.js` | **The only file you normally edit.** Rows of options, the bundles of files each option adds, hardware, print notes and assembly steps. |
+| `configurator.js` | Draws the option rows, works out the files, writes the zip. |
+| `guide.js` | Builds `BUILD_GUIDE.md` / `BUILD_GUIDE.html` for a configuration (also used for the on-page preview). |
+| `viewer.js` | The 3D preview (three.js). |
+| `preview/` | Low-poly copies of every part, already placed on the standing robot. Generated. |
+| `repo-tree.json` | Every file in the parts repo with its size, at the commit the previews were built from. Generated. |
+| `vendor/` | three.js (trimmed bundle) and client-zip, with their licences. |
+
+## Adding an option
+
+Open `options.js`; the comment at the top explains every field. Typical cases:
+
+- **A new camera:** add an option to the `camera` row (`bundles: ['cam_new']`) and a `cam_new` entry in
+  `BUNDLES` with its `files`, `hardware`, `print` and `assemble` text.
+- **A new section** (e.g. hands): add an option to the `sections` row and a bundle for it. If it needs
+  steps that only make sense with another section, add a `CONNECTIONS` entry.
+- **A new row** (e.g. "Arm servo type"): add it to `ROWS`, with `showIf: { sections: ['arms'] }` so it
+  only appears when arms are chosen.
+- **A different robot** (e.g. G1 micro): add a `robot` row at the top and make the other rows
+  `showIf: { robot: ['openg1'] }`. All bundles currently come from the one repo in `REPO`; parts that
+  live in another repo would need `configurator.js` to load a second file list.
+- `disabled: true, note: 'coming soon'` shows an option greyed out.
+
+Files are glob patterns against the parts repo (`*`, `**`, `{a,b}`). Missing files are skipped, so you can
+list a README before it exists.
+
+## After changing the parts repo
+
+When STLs are added, moved or changed in the parts repo, refresh the generated data:
+
+```
+pip install trimesh pymeshlab fast-simplification numpy
+git clone https://github.com/OpenG1Humanoid/humanoid ../humanoid
+python tools/build_configurator.py ../humanoid
+```
+
+That rewrites `preview/` and `repo-tree.json` (takes a few minutes). Commit both. Parts placed in
+`STL/robot_assembly.scad` get a preview automatically; parts it doesn't place (like the camera inserts)
+are listed in `EXTRA_PIECES` at the top of the script.
+
+## How a download works
+
+1. The page asks the GitHub API for the latest commit on `REPO.ref` and its file list. If the API can't
+   be reached (it allows 60 requests an hour per visitor), it uses `repo-tree.json` and downloads from
+   that commit instead, so the files always match each other.
+2. It picks the files for the chosen bundles, adds the READMEs and the pictures they link to, and writes
+   `BUILD_GUIDE.md`, `BUILD_GUIDE.html` and `config.json` (the choices, commit and file list).
+3. Files are fetched from `raw.githubusercontent.com` and streamed into the zip. In Chrome and Edge the
+   zip is written straight to disk; other browsers build it in memory first (the full robot is about
+   500 MB). Any file that fails is listed in `DOWNLOAD_REPORT.txt` inside the zip.
+
+The choices are kept in the page address (`?sections=legs,arms&camera=pi_stereo`), so a configuration can
+be shared with **Copy link**.

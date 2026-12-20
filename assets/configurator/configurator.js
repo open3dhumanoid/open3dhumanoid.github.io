@@ -1,0 +1,507 @@
+/* ==========================================================================
+   Parts configurator on the main page: pick options, see the robot, download
+   a zip of the matching files from the parts repo plus a build guide.
+   What the options are and which files they add lives in options.js.
+   ========================================================================== */
+import { REPO, ROWS, BUNDLES, ALWAYS, CONNECTIONS } from './options.js';
+import { buildGuide, guideHtmlDocument, mdToHtml, fmtBytes, shoppingList, GUIDE_CSS } from './guide.js';
+
+const HERE = new URL('./', import.meta.url).href;
+
+/* ---------------------------------------------------------------- globs */
+const globCache = new Map();
+function globRe(g) {
+  if (!globCache.has(g)) {
+    let re = '';
+    let depth = 0;
+    for (let i = 0; i < g.length; i++) {
+      const c = g[i];
+      if (c === '*' && g[i + 1] === '*') { re += g[i + 2] === '/' ? '(?:.*/)?' : '.*'; i += g[i + 2] === '/' ? 2 : 1; }
+      else if (c === '*') re += '[^/]*';
+      else if (c === '?') re += '[^/]';
+      else if (c === '{') { re += '(?:'; depth++; }
+      else if (c === '}' && depth) { re += ')'; depth--; }
+      else if (c === ',' && depth) re += '|';
+      else re += c.replace(/[.+^$()|[\]\\]/g, '\\$&');
+    }
+    globCache.set(g, new RegExp('^' + re + '$'));
+  }
+  return globCache.get(g);
+}
+const matchAny = (path, globs) => (globs || []).some((g) => globRe(g).test(path));
+
+/* ---------------------------------------------------------------- state */
+function defaults() {
+  const s = {};
+  for (const r of ROWS) {
+    const def = r.options.filter((o) => o.default && !o.disabled).map((o) => o.id);
+    s[r.id] = r.type === 'multi' ? new Set(def) : (def[0] || r.options.find((o) => !o.disabled)?.id);
+  }
+  return s;
+}
+
+function fromQuery(state) {
+  const q = new URLSearchParams(location.search);
+  let any = false;
+  for (const r of ROWS) {
+    if (!q.has(r.id)) continue;
+    any = true;
+    const vals = q.get(r.id).split(',').filter((v) => r.options.some((o) => o.id === v && !o.disabled));
+    if (r.type === 'multi') state[r.id] = new Set(vals);
+    else if (vals[0]) state[r.id] = vals[0];
+  }
+  return any;
+}
+
+// chosen option ids, in the order the options are listed
+const chosen = (state, row) => row.type === 'multi'
+  ? row.options.map((o) => o.id).filter((id) => state[row.id].has(id))
+  : [state[row.id]];
+
+function rowVisible(state, row) {
+  if (!row.showIf) return true;
+  return Object.entries(row.showIf).every(([rid, ids]) => {
+    const r = ROWS.find((x) => x.id === rid);
+    return r && rowVisible(state, r) && chosen(state, r).some((v) => ids.includes(v));
+  });
+}
+
+/* Which bundles and flags the current choices add up to. */
+function resolve(state) {
+  const ids = new Set(ALWAYS);
+  const flags = new Set();
+  for (const r of ROWS) {
+    if (!rowVisible(state, r)) continue;
+    for (const v of chosen(state, r)) {
+      const o = r.options.find((x) => x.id === v);
+      if (!o) continue;
+      (o.bundles || []).forEach((b) => ids.add(b));
+      (o.flags || []).forEach((f) => flags.add(f));
+    }
+  }
+  const bundles = [...ids].filter((id) => BUNDLES[id]).map((id) => ({ id, ...BUNDLES[id] }))
+    .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+  return { bundles, flags };
+}
+
+/* Files for a set of bundles, against a repo tree [{path,size}]. */
+function collect(tree, bundles, flags) {
+  const byPath = new Map(tree.map((f) => [f.path, f]));
+  const out = new Map();
+  const add = (f, bundle, kind) => { if (!out.has(f.path)) out.set(f.path, { path: f.path, size: f.size, bundle, kind }); };
+  for (const b of bundles) {
+    const excl = b.exclude || [];
+    for (const f of tree) if (matchAny(f.path, b.files) && !matchAny(f.path, excl)) add(f, b.id, 'part');
+    for (const flag of flags) {
+      const globs = b.extras?.[flag];
+      if (globs) for (const f of tree) if (matchAny(f.path, globs) && !matchAny(f.path, excl)) add(f, b.id, flag);
+    }
+    for (const d of b.docs || []) if (byPath.has(d)) add(byPath.get(d), b.id, 'doc');
+  }
+  if (flags.has('assembly') && byPath.has('STL/robot_assembly.scad')) add(byPath.get('STL/robot_assembly.scad'), 'common', 'assembly');
+  return { files: [...out.values()], byPath };
+}
+
+/* Pictures the included READMEs link to (relative paths), so they render offline. */
+function docImages(docTexts, byPath) {
+  const imgs = new Set();
+  for (const [path, text] of docTexts) {
+    const dir = path.split('/').slice(0, -1);
+    const refs = [...text.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g), ...text.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]);
+    for (const ref of refs) {
+      if (/^[a-z]+:/i.test(ref) || ref.startsWith('/')) continue;
+      const parts = [...dir];
+      for (const seg of ref.split('/')) {
+        if (seg === '..') parts.pop(); else if (seg !== '.') parts.push(seg);
+      }
+      const p = parts.join('/');
+      if (byPath.has(p)) imgs.add(p);
+    }
+  }
+  return [...imgs];
+}
+
+function previewIds(allIds, bundles) {
+  const on = new Set();
+  for (const b of bundles) {
+    const globs = b.preview || b.files;
+    const excl = b.exclude || [];
+    for (const id of allIds) if ((id.startsWith('box:') ? globs.includes(id) : matchAny(id, globs) && !matchAny(id, excl))) on.add(id);
+  }
+  return on;
+}
+
+const activeConnections = (bundles) => CONNECTIONS.filter((c) => c.need.every((n) => bundles.some((b) => b.id === n)));
+
+function zipName(state) {
+  const parts = [];
+  for (const r of ROWS) {
+    if (!rowVisible(state, r) || r.id === 'extras') continue;
+    const vals = chosen(state, r);
+    const def = r.options.filter((o) => o.default).map((o) => o.id);
+    if (r.type === 'multi') { if (vals.length) parts.push(vals.join('-')); }
+    else if (r.id === 'camera' || vals[0] !== def[0]) parts.push((r.id === 'camera' ? '' : r.id + '_') + vals[0]);
+  }
+  return `${REPO.zipPrefix}_${parts.join('_') || 'empty'}`.replace(/[^A-Za-z0-9_-]+/g, '-');
+}
+
+function configRows(state) {
+  const rows = [];
+  for (const r of ROWS) {
+    if (!rowVisible(state, r)) continue;
+    const labels = chosen(state, r).map((v) => r.options.find((o) => o.id === v)?.label).filter(Boolean);
+    rows.push({ row: r.label, value: labels.join(', ') || 'none' });
+  }
+  return rows;
+}
+
+/* ---------------------------------------------------------------- repo tree */
+async function snapshotTree() {
+  const t = await (await fetch(HERE + 'repo-tree.json')).json();
+  return { sha: t.sha, live: false, files: t.files.map(([path, size]) => ({ path, size })) };
+}
+
+async function liveTree() {
+  const api = `https://api.github.com/repos/${REPO.owner}/${REPO.name}`;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const br = await fetch(`${api}/commits/${encodeURIComponent(REPO.ref)}`, { signal: ctl.signal, headers: { Accept: 'application/vnd.github+json' } });
+    if (!br.ok) throw new Error('commit ' + br.status);
+    const c = await br.json();
+    const tr = await fetch(`${api}/git/trees/${c.commit.tree.sha}?recursive=1`, { signal: ctl.signal });
+    if (!tr.ok) throw new Error('tree ' + tr.status);
+    const t = await tr.json();
+    if (t.truncated) throw new Error('tree truncated');
+    return { sha: c.sha, live: true, files: t.tree.filter((x) => x.type === 'blob').map((x) => ({ path: x.path, size: x.size })) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const rawUrl = (sha, path) => `https://raw.githubusercontent.com/${REPO.owner}/${REPO.name}/${sha}/${path.split('/').map(encodeURIComponent).join('/')}`;
+
+/* ---------------------------------------------------------------- UI */
+function init(el) {
+  const css = document.createElement('style');
+  css.textContent = GUIDE_CSS;
+  document.head.append(css);
+  const state = defaults();
+  const fromUrl = fromQuery(state);
+  const grid = el.querySelector('[data-cfg-rows]');
+  const out = el.querySelector('[data-cfg-out]');
+  const btn = el.querySelector('[data-cfg-download]');
+  const guideBtn = el.querySelector('[data-cfg-guide]');
+  const linkBtn = el.querySelector('[data-cfg-link]');
+  const status = el.querySelector('[data-cfg-status]');
+  const bar = el.querySelector('[data-cfg-bar]');
+  const moreBtn = el.querySelector('[data-cfg-more]');
+  const view = el.querySelector('[data-cfg-view]');
+  const viewStatus = el.querySelector('[data-cfg-viewstatus]');
+  const dialog = el.querySelector('[data-cfg-dialog]');
+  let tree = null;
+  let viewer = null;
+  let busy = false;
+  let showAdvanced = ROWS.some((r) => r.advanced && fromUrl && new URLSearchParams(location.search).has(r.id));
+
+  /* rows */
+  function renderRows() {
+    grid.textContent = '';
+    for (const r of ROWS) {
+      if (r.advanced && !showAdvanced) continue;
+      const vis = rowVisible(state, r);
+      const row = document.createElement('div');
+      row.className = 'cfg-row' + (vis ? '' : ' is-off');
+      row.setAttribute('role', r.type === 'multi' ? 'group' : 'radiogroup');
+      row.setAttribute('aria-labelledby', `cfg-${r.id}-label`);
+      const lg = document.createElement('div');
+      lg.className = 'cfg-label';
+      lg.id = `cfg-${r.id}-label`;
+      lg.innerHTML = `<span>${r.label}</span><small>${!vis ? 'n/a' : r.type === 'multi' ? 'pick any' : 'pick one'}</small>`;
+      row.append(lg);
+      const opts = document.createElement('div');
+      opts.className = 'cfg-opts';
+      opts.style.setProperty('--n', r.options.length);
+      for (const o of r.options) {
+        const id = `cfg-${r.id}-${o.id}`;
+        const input = document.createElement('input');
+        input.type = r.type === 'multi' ? 'checkbox' : 'radio';
+        input.name = `cfg-${r.id}`;
+        input.id = id;
+        input.value = o.id;
+        input.disabled = !!o.disabled || !vis;
+        input.checked = r.type === 'multi' ? state[r.id].has(o.id) : state[r.id] === o.id;
+        input.addEventListener('change', () => {
+          if (r.type === 'multi') input.checked ? state[r.id].add(o.id) : state[r.id].delete(o.id);
+          else state[r.id] = o.id;
+          renderRows();
+          update(r.id === 'sections' || r.id === 'arms');
+          document.getElementById(id)?.focus();
+        });
+        const label = document.createElement('label');
+        label.htmlFor = id;
+        label.className = 'cfg-opt';
+        label.innerHTML = `<span class="cfg-tick" aria-hidden="true"></span><span class="cfg-name">${o.label}</span>` +
+          (o.sub || o.note ? `<small>${o.note || o.sub}</small>` : '');
+        opts.append(input, label);
+      }
+      row.append(opts);
+      grid.append(row);
+    }
+    if (moreBtn) {
+      const n = ROWS.filter((r) => r.advanced).length;
+      moreBtn.hidden = !n;
+      moreBtn.textContent = showAdvanced ? 'Fewer options' : `More options (${n})`;
+      moreBtn.setAttribute('aria-expanded', String(showAdvanced));
+    }
+  }
+
+  moreBtn?.addEventListener('click', () => { showAdvanced = !showAdvanced; renderRows(); });
+
+  /* summary + preview */
+  function update(refit) {
+    const { bundles, flags } = resolve(state);
+    const q = new URLSearchParams(location.search);
+    for (const r of ROWS) {
+      const def = defaults()[r.id];
+      const cur = chosen(state, r).join(',');
+      const d = r.options.map((o) => o.id).filter((id) => r.type === 'multi' ? def.has(id) : def === id).join(',');
+      if (cur !== d) q.set(r.id, cur); else q.delete(r.id);
+    }
+    const qs = q.toString().replace(/%2C/gi, ',');
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+
+    const hasParts = bundles.some((b) => b.id !== 'common' && (b.files || []).length);
+    btn.disabled = busy || !hasParts;
+    guideBtn.disabled = !hasParts;
+    const name = zipName(state);
+    if (tree) {
+      const { files } = collect(tree.files, bundles, flags);
+      const stl = files.filter((f) => /\.stl$/i.test(f.path)).length;
+      const bytes = files.reduce((a, f) => a + f.size, 0);
+      const shop = shoppingList(bundles, activeConnections(bundles)).length;
+      out.innerHTML = '';
+      const lines = [
+        ['$', `download ${name}.zip`],
+        ['', `${files.length} files · ${stl} STL · ~${fmtBytes(bytes)} before zipping`],
+        ['', `BUILD_GUIDE.md + .html · ${shop} items to buy`],
+        ...bundles.filter((b) => b.id !== 'common' && (b.files || []).length).map((b) => ['+', b.title])
+      ];
+      for (const [p, t] of lines) {
+        const d = document.createElement('div');
+        d.className = 'pl';
+        d.innerHTML = `<span class="ln">${p}</span><span></span>`;
+        d.lastChild.textContent = t;
+        out.append(d);
+      }
+      if (!hasParts) out.innerHTML = '<div class="pl"><span class="ln">!</span><span>Pick at least one section.</span></div>';
+    }
+    if (viewer) viewer.setActive(previewIds(viewer.ids(), bundles), { refit });
+  }
+
+  /* guide preview */
+  async function guideFor(t) {
+    const { bundles, flags } = resolve(state);
+    const { files, byPath } = collect(t.files, bundles, flags);
+    return {
+      bundles, flags, files, byPath,
+      md: buildGuide({
+        config: configRows(state),
+        bundles,
+        files,
+        connections: activeConnections(bundles),
+        source: { owner: REPO.owner, name: REPO.name, sha: t.sha, url: `https://github.com/${REPO.owner}/${REPO.name}/tree/${t.sha}` },
+        date: new Date().toISOString().slice(0, 10)
+      })
+    };
+  }
+
+  guideBtn.addEventListener('click', async () => {
+    if (!tree) return;
+    const { md } = await guideFor(tree);
+    const body = dialog.querySelector('[data-cfg-dialog-body]');
+    body.innerHTML = mdToHtml(md);
+    // links in the guide point inside the zip; on the page, send them to GitHub
+    body.querySelectorAll('a[href], img[src]').forEach((a) => {
+      const attr = a.tagName === 'A' ? 'href' : 'src';
+      const v = a.getAttribute(attr);
+      if (v.startsWith('#') || /^[a-z]+:/i.test(v)) return;
+      a.setAttribute(attr, `https://github.com/${REPO.owner}/${REPO.name}/blob/${tree.sha}/${v}`);
+      if (attr === 'href') a.target = '_blank';
+    });
+    body.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      body.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+    }));
+    dialog.showModal();
+    body.scrollTop = 0;
+  });
+  dialog.querySelector('[data-cfg-close]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+  linkBtn?.addEventListener('click', async () => {
+    const url = location.origin + location.pathname + location.search + '#download';
+    try { await navigator.clipboard.writeText(url); linkBtn.textContent = 'Link copied'; }
+    catch { prompt('Link to this configuration:', url); }
+    setTimeout(() => { linkBtn.textContent = 'Copy link'; }, 1800);
+  });
+
+  /* download */
+  btn.addEventListener('click', () => download().catch((err) => {
+    console.error(err);
+    if (err.name !== 'AbortError') setStatus('Download failed: ' + err.message, true);
+    finish();
+  }));
+
+  function setStatus(t, isErr) {
+    status.textContent = t;
+    status.classList.toggle('is-err', !!isErr);
+  }
+  function finish() {
+    busy = false;
+    btn.classList.remove('is-busy');
+    update(false);
+  }
+
+  async function download() {
+    busy = true;
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+    bar.hidden = false;
+    bar.value = 0;
+    const name = zipName(state);
+
+    // pick the save target first, while we still have the click's user activation
+    let writable = null;
+    if (window.showSaveFilePicker) {
+      try {
+        const h = await window.showSaveFilePicker({ suggestedName: name + '.zip', types: [{ description: 'Zip archive', accept: { 'application/zip': ['.zip'] } }] });
+        writable = await h.createWritable();
+      } catch (e) {
+        if (e.name === 'AbortError') { setStatus('Cancelled.'); bar.hidden = true; finish(); return; }
+      }
+    }
+
+    try {
+      await buildZip(name, writable);
+    } catch (e) {
+      if (writable) await writable.abort().catch(() => {});
+      throw e;
+    }
+  }
+
+  async function buildZip(name, writable) {
+    setStatus('Checking the parts repo for the latest files…');
+    let t;
+    try { t = await liveTree(); } catch (e) { console.info('GitHub API unavailable, using the saved file list:', e.message); t = tree; }
+
+    const g = await guideFor(t);
+    // docs first, so their pictures can be added
+    const docTexts = [];
+    for (const f of g.files.filter((x) => x.kind === 'doc')) {
+      const r = await fetch(rawUrl(t.sha, f.path));
+      if (r.ok) docTexts.push([f.path, await r.text()]);
+    }
+    const imgs = docImages(docTexts, g.byPath).filter((p) => !g.files.some((f) => f.path === p))
+      .map((p) => ({ path: p, size: g.byPath.get(p).size, bundle: 'common', kind: 'image' }));
+    const files = [...g.files, ...imgs];
+    const total = files.reduce((a, f) => a + f.size, 0);
+    const enc = new TextEncoder();
+    const config = {
+      generated: new Date().toISOString(),
+      source: { repo: `${REPO.owner}/${REPO.name}`, commit: t.sha, ref: REPO.ref, fileList: t.live ? 'live' : 'saved snapshot' },
+      configuration: Object.fromEntries(ROWS.filter((r) => rowVisible(state, r)).map((r) => [r.id, chosen(state, r)])),
+      link: location.origin + location.pathname + location.search + '#download',
+      files: files.map((f) => ({ path: f.path, bytes: f.size, section: f.bundle, kind: f.kind }))
+    };
+    const docMap = new Map(docTexts);
+    const failed = [];
+    let got = 0;
+
+    const { downloadZip } = await import('./vendor/client-zip.js');
+    const prefix = name + '/';
+    const meta = [
+      { name: prefix + 'BUILD_GUIDE.md', input: g.md },
+      { name: prefix + 'BUILD_GUIDE.html', input: guideHtmlDocument(g.md, 'OpenG1 build guide — ' + name) },
+      { name: prefix + 'config.json', input: JSON.stringify(config, null, 2) }
+    ];
+
+    async function* entries() {
+      yield* meta;
+      // keep a few downloads in flight while the zip writes the current one
+      const queue = files.map((f) => f);
+      const inflight = [];
+      const start = (f) => {
+        if (docMap.has(f.path)) return { f, p: Promise.resolve(enc.encode(docMap.get(f.path))) };
+        return { f, p: fetch(rawUrl(t.sha, f.path)).then((r) => { if (!r.ok) throw new Error(r.status); return r; }) };
+      };
+      while (queue.length || inflight.length) {
+        while (inflight.length < 4 && queue.length) inflight.push(start(queue.shift()));
+        const { f, p } = inflight.shift();
+        setStatus(`Downloading ${f.path.split('/').pop()}…`);
+        try {
+          const res = await p;
+          if (res instanceof Uint8Array) { got += res.length; bar.value = got / total; yield { name: prefix + f.path, input: res }; continue; }
+          const counted = res.body.pipeThrough(new TransformStream({
+            transform(chunk, c) { got += chunk.length; bar.value = Math.min(1, got / total); c.enqueue(chunk); }
+          }));
+          yield { name: prefix + f.path, input: counted, size: f.size };
+        } catch (e) {
+          failed.push(`${f.path} (${e.message})`);
+        }
+      }
+      if (failed.length) {
+        yield { name: prefix + 'DOWNLOAD_REPORT.txt', input: 'These files could not be downloaded and are missing from the zip:\n\n' + failed.join('\n') + '\n\nTry again, or get them from ' + `https://github.com/${REPO.owner}/${REPO.name}/tree/${t.sha}` + '\n' };
+      }
+    }
+
+    const zip = downloadZip(entries());
+    if (writable) {
+      await zip.body.pipeTo(writable);
+    } else {
+      const blob = await zip.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name + '.zip';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    bar.value = 1;
+    setStatus(failed.length ? `Saved ${name}.zip, but ${failed.length} file(s) failed: see DOWNLOAD_REPORT.txt inside.` : `Saved ${name}.zip (${fmtBytes(total)}). Open BUILD_GUIDE.html to start.`, failed.length > 0);
+    finish();
+  }
+
+  /* go */
+  renderRows();
+  snapshotTree().then((t) => {
+    tree = t;
+    el.querySelector('[data-cfg-sha]').textContent = t.sha.slice(0, 7);
+    update(false);
+  }).catch(() => setStatus('Could not load the file list.', true));
+  update(false);
+
+  // only load three.js and the meshes once the section is close to the screen
+  const io = new IntersectionObserver(async (e) => {
+    if (!e[0].isIntersecting) return;
+    io.disconnect();
+    try {
+      const { createViewer } = await import('./viewer.js');
+      viewer = createViewer(view, {
+        base: HERE + 'preview/',
+        onProgress: (d, n) => { viewStatus.textContent = d < n ? `Loading preview ${d}/${n}` : ''; }
+      });
+      await viewer.ready;
+      update(true);
+      el.querySelector('[data-cfg-fit]')?.addEventListener('click', () => viewer.fit());
+    } catch (err) {
+      console.error(err);
+      viewStatus.textContent = 'Preview needs WebGL, which this browser has turned off.';
+    }
+  }, { rootMargin: '400px' });
+  io.observe(view);
+}
+
+const root = document.querySelector('[data-cfg]');
+if (root) init(root);

@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech&amp;family=Share+Tech+Mono&amp;display=swap">
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
+  <script type="module" src="assets/configurator/configurator.js"></script>
+  <link rel="modulepreload" href="assets/configurator/options.js">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/favicon-180.png">
@@ -272,38 +274,71 @@
     </div>
   </section>
 
-  <!-- ============ § 03 — Status + line-printer roadmap ============ -->
-  <section class="section section--wide container" id="status">
-    <div class="split">
-      <div class="split-copy">
-        <span class="sec-num">§ 03</span>
-        <h2>Where it stands today</h2>
-        <p class="body-lg">OpenG1 is early. Parts are designed, printed and tested in the open, and anything unfinished is marked as such. Figures marked TBC will be filled in once they’ve been measured.</p>
-        <dl class="specs">
-          <div><dt>Height</dt><dd>1280 mm (target)</dd></div>
-          <div><dt>Degrees of freedom</dt><dd>TBC</dd></div>
-          <div><dt>Structure</dt><dd>3D printed</dd></div>
-          <div><dt>Licence</dt><dd>TBC</dd></div>
-        </dl>
+  <!-- ============ § 03 — Parts configurator (options live in assets/configurator/options.js) ============ -->
+  <section class="section section--wide container cfg" id="download" data-cfg>
+    <header class="section-head">
+      <span class="sec-num">§ 03</span>
+      <h2>Download the parts</h2>
+      <span class="page-num">— 03 / 04 —</span>
+    </header>
+    <div class="section-intro">
+      <p class="body-lg">Choose what you want to build. You get one zip with the matching STL files from the parts repository and a build guide written for that configuration: shopping list, print list and assembly steps.</p>
+      <span class="meta">Files from <a href="https://github.com/OpenG1Humanoid/humanoid">OpenG1Humanoid/humanoid</a> · <span data-cfg-sha>main</span></span>
+    </div>
+
+    <div class="cfg-layout">
+      <div class="cfg-panel">
+        <div class="cfg-grid" data-cfg-rows></div>
+        <button type="button" class="cfg-more" data-cfg-more aria-expanded="false" hidden>More options</button>
+
+        <div class="cfg-run">
+          <div class="cfg-run-label">Your download</div>
+          <div class="cfg-out print-body" data-cfg-out aria-live="polite">
+            <div class="pl"><span class="ln">$</span><span>Loading the file list…</span></div>
+          </div>
+        </div>
+
+        <div class="cfg-actions">
+          <button type="button" class="btn btn--solid" data-cfg-download disabled>Download zip
+            <svg class="arrow arrow--down" width="10" height="22" viewBox="0 0 10 22" aria-hidden="true"><path d="M5 0V20M1 15L5 20L9 15"/></svg>
+          </button>
+          <button type="button" class="btn btn--ghost" data-cfg-guide disabled>Preview build guide</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-cfg-link>Copy link</button>
+        </div>
+        <progress class="cfg-bar" data-cfg-bar max="1" value="0" hidden></progress>
+        <p class="cfg-status" data-cfg-status role="status" aria-live="polite"></p>
+        <noscript><p class="cfg-status">The configurator needs JavaScript. All the files are on <a href="https://github.com/OpenG1Humanoid/humanoid">GitHub</a>.</p></noscript>
       </div>
 
-      <div class="printout">
-        <div class="sprockets" aria-hidden="true"></div>
-        <div class="print-body">
-          <div class="pl pl--muted">**** Roadmap ****</div>
-          <div class="pl"><span class="ln">0010</span><span>Concept and kinematics  DONE</span></div>
-          <div class="pl"><span class="ln">0020</span><span class="accent">Leg and hip design     WIP</span></div>
-          <div class="pl"><span class="ln">0030</span><span class="accent">Torso and arm design   WIP</span></div>
-          <div class="pl"><span class="ln">0040</span><span>Head and sensors       PLAN</span></div>
-          <div class="pl"><span class="ln">0050</span><span>Electronics, wiring    PLAN</span></div>
-          <div class="pl"><span class="ln">0060</span><span>Firmware and control   PLAN</span></div>
-          <div class="pl"><span class="ln">0070</span><span>Standing and walking   PLAN</span></div>
-          <div class="pl"><span class="ln">0080</span><span class="accent">Public build guides   WIP</span></div>
-          <div class="pl pl--muted">**** End of listing ****</div>
+      <figure class="cfg-fig">
+        <div class="sheet cfg-sheet">
+          <svg class="reg reg--tl" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M11 0V22M0 11H22"/></svg>
+          <svg class="reg reg--tr" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M11 0V22M0 11H22"/></svg>
+          <svg class="reg reg--bl" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M11 0V22M0 11H22"/></svg>
+          <svg class="reg reg--br" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M11 0V22M0 11H22"/></svg>
+          <div class="cfg-view" data-cfg-view role="img" aria-label="3D preview of the robot with the selected sections">
+            <span class="cfg-viewstatus" data-cfg-viewstatus>Loading preview</span>
+            <button type="button" class="cfg-fit" data-cfg-fit title="Zoom to the selected parts">Fit</button>
+          </div>
+          <ul class="cfg-legend" aria-label="Legend">
+            <li><span class="sw sw--part"></span>Printed part</li>
+            <li><span class="sw sw--act"></span>Actuator part</li>
+            <li><span class="sw sw--head"></span>Head</li>
+            <li><span class="sw sw--cam"></span>Camera</li>
+            <li><span class="sw sw--ghost"></span>Not in download</li>
+          </ul>
         </div>
-        <div class="sprockets sprockets--right" aria-hidden="true"></div>
-      </div>
+        <figcaption><span>Fig. 2 — your configuration, zero pose</span><span>Drag to turn · scroll to zoom</span></figcaption>
+      </figure>
     </div>
+
+    <dialog class="cfg-dialog" data-cfg-dialog aria-label="Build guide preview">
+      <div class="cfg-dialog-head">
+        <span>Build guide — preview</span>
+        <button type="button" class="btn btn--ghost btn--sm" data-cfg-close>Close</button>
+      </div>
+      <div class="cfg-dialog-body guide" data-cfg-dialog-body></div>
+    </dialog>
   </section>
 
   <!-- ============ § 04 — Call to action ============ -->
@@ -351,7 +386,7 @@
       <h3>Project</h3>
       <ul>
         <li><a href="#robot">The robot</a></li>
-        <li><a href="#">Roadmap</a></li>
+        <li><a href="#download">Download parts</a></li>
         <li><a href="#follow">Updates</a></li>
         <li><a href="#">FAQ</a></li>
       </ul>

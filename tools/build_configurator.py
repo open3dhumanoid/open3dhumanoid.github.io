@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""
+Build the data the main page's parts configurator needs, from a local clone of
+github.com/OpenG1Humanoid/humanoid:
+
+  assets/configurator/repo-tree.json   every file in the parts repo with its size (fallback when the
+                                       GitHub API can't be reached; the page tries the live tree first)
+  assets/configurator/preview/*.bin    low-poly copy of every STL placed in robot_assembly.scad, already
+                                       moved to where it sits on the standing robot (zero pose, mm, z up)
+  assets/configurator/preview/index.json  piece id (= STL path in the repo) -> file, triangle count, style
+
+Run it again whenever parts are added, moved or changed in the humanoid repo:
+
+    pip install trimesh pymeshlab fast-simplification numpy
+    git clone https://github.com/OpenG1Humanoid/humanoid ../humanoid
+    python tools/build_configurator.py ../humanoid
+
+New STLs that robot_assembly.scad imports get a preview automatically. Parts that the assembly doesn't
+place (e.g. head camera inserts) are listed in EXTRA_PIECES below with the frame they sit in.
+"""
+import json
+import math
+import os
+import re
+import struct
+import subprocess
+import sys
+
+import numpy as np
+import trimesh
+
+try:  # best quality: MeshLab's quadric edge collapse
+    import pymeshlab
+except ImportError:
+    pymeshlab = None
+import fast_simplification  # fallback
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SITE = os.path.dirname(HERE)
+OUT = os.path.join(SITE, "assets", "configurator")
+PREVIEW = os.path.join(OUT, "preview")
+
+# Parts not placed by robot_assembly.scad: (path in repo, frame name, style).
+# Frames: "pelvis", "torso", "head" (see frames() below).
+EXTRA_PIECES = [
+    ("STL/head/cameras/frame_event_mm.stl", "head", "head"),
+    ("STL/head/cameras/insert_pi_stereo.stl", "head", "camera"),
+    ("STL/head/cameras/insert_pi_single.stl", "head", "camera"),
+    ("STL/head/cameras/insert_event_evk4.stl", "head", "camera"),
+    ("STL/head/cameras/insert_event_dvx_mini.stl", "head", "camera"),
+]
+
+# Simple boxes for bought parts that have no STL, so the preview shows them.
+# id: (frame, [xmin, ymin, zmin], [xmax, ymax, zmax], style). Head frame, mm.
+BOXES = {
+    # Intel RealSense D455 (124 x 26 x 29 mm) on the cradle's tripod boss (9.7 mm above the floor)
+    "box:d455": ("head", [68.8, -62.0, 387.5], [94.8, 62.0, 416.5], "camera"),
+}
+
+# How many triangles a piece keeps, from its bounding-box diagonal (mm)
+def target_faces(diag, n):
+    t = int(np.clip(diag * 16, 700, 9000))
+    return min(n, t)
+
+
+def style_for(path):
+    p = path.lower()
+    if "/head/" in p:
+        return "head"
+    if any(k in p for k in ("cartridge", "_cap", "hornplate", "hornhub", "horn_hub", "horn_cup",
+                            "horn_clamp", "idler_pin", "backcap", "/actuator")):
+        return "actuator"
+    if "torso_frame" in p:
+        return "torso"
+    return "link"
+
+
+# ---------------------------------------------------------------- scad parsing
+def mat(s):
+    rows = json.loads(s)
+    return np.array(rows, dtype=float)
+
+
+def T(x, y, z):
+    m = np.eye(4)
+    m[:3, 3] = [x, y, z]
+    return m
+
+
+def block(text, start):
+    """text[start] == '{'; return index after the matching '}'."""
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    raise ValueError("unbalanced braces")
+
+
+def parse_modules(src):
+    """Each generated joint module: module NAME(){ multmatrix(M) rotate(...) { body } }."""
+    mods = {}
+    for m in re.finditer(r"module\s+(\w+)\s*\(\)\s*\{", src):
+        name = m.group(1)
+        end = block(src, m.end() - 1)
+        body = src[m.end():end - 1]
+        fm = re.match(r"\s*multmatrix\((\[\[.*?\]\])\)", body, re.S)
+        if not fm:
+            continue  # link_col, torso_link, robot: handled by hand
+        frame = mat(fm.group(1))
+        imports = []
+        for im in re.finditer(r'(?:multmatrix\((\[\[[^()]*?\]\])\)\s*)?(?:scale\((\d+(?:\.\d+)?)\)\s*)?import\("([^"]+)"', body, re.S):
+            local = mat(im.group(1)) if im.group(1) else np.eye(4)
+            if im.group(2):
+                local = local @ np.diag([float(im.group(2))] * 3 + [1.0])
+            imports.append((im.group(3), local))
+        calls = re.findall(r"\b(\w+)\(\);", body)
+        mods[name] = (frame, imports, calls)
+    return mods
+
+
+def walk(mods, name, parent, out):
+    frame, imports, calls = mods[name]
+    world = parent @ frame
+    for path, local in imports:
+        out["STL/" + path] = world @ local
+    for c in calls:
+        if c in mods:
+            walk(mods, c, world, out)
+
+
+def frames():
+    pelvis = T(0, 0, 793)
+    torso = pelvis @ T(-3.9635, 0, 44)
+    head = torso @ T(3.9635, 0, -44)
+    return {"pelvis": pelvis, "torso": torso, "head": head}
+
+
+def placements(repo):
+    src = open(os.path.join(repo, "STL", "robot_assembly.scad")).read()
+    mods = parse_modules(src)
+    fr = frames()
+    out = {}
+    # robot(): pelvis parts and the waist yaw link sit in the pelvis frame
+    for p in re.findall(r'import\("(legs/(?:pelvis_[a-z_]+|waist_[a-z_]+)\.stl)"', src):
+        out["STL/" + p] = fr["pelvis"]
+    for leg in ("left_hip_pitch", "right_hip_pitch"):
+        walk(mods, leg, fr["pelvis"], out)
+    # torso_link(): torso frame panels, both arms, head
+    tl = re.search(r'for \(f=\[(.*?)\]\) import\(str\("torso_frame/"', src)
+    for f in re.findall(r'"(\w+)"', tl.group(1)):
+        out[f"STL/torso_frame/{f}.stl"] = fr["torso"]
+    for arm in ("left_shoulder_pitch_link", "right_shoulder_pitch_link"):
+        walk(mods, arm, fr["torso"], out)
+    for p in ["head/frame_mm.stl", "head/brow_left_mm.stl", "head/brow_right_mm.stl"] + \
+             [f"head/panel_{i}_mm.stl" for i in range(5)]:
+        out["STL/" + p] = fr["head"]
+    for path, frame, _ in EXTRA_PIECES:
+        out[path] = fr[frame]
+    return out
+
+
+# ---------------------------------------------------------------- mesh output
+def write_bin(path, verts, faces):
+    """Header: 'OG1P', u32 nverts, u32 ntris, f32 min[3], f32 max[3];
+    then i16 positions (quantised to the bbox), then u16 or u32 indices."""
+    lo = verts.min(0)
+    hi = verts.max(0)
+    span = np.maximum(hi - lo, 1e-6)
+    q = np.round((verts - lo) / span * 65535 - 32768).astype(np.int16)
+    idx = faces.astype(np.uint16 if len(verts) < 65536 else np.uint32)
+    with open(path, "wb") as fh:
+        fh.write(b"OG1P")
+        fh.write(struct.pack("<II6f", len(verts), len(faces), *lo, *hi))
+        fh.write(q.tobytes())
+        if len(q) % 2:
+            fh.write(b"\0\0")  # keep the index array 4-byte aligned
+        fh.write(idx.tobytes())
+
+
+def safe_name(pid):
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", pid.replace("STL/", "")).replace(".stl", "").replace(".STL", "")
+
+
+def cluster(v, f, cell):
+    """Vertex clustering: merge vertices in the same grid cell (for meshes the quadric pass stalls on)."""
+    key = np.floor((v - v.min(0)) / cell).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    nv = np.zeros((inv.max() + 1, 3))
+    np.add.at(nv, inv, v)
+    nv /= np.bincount(inv)[:, None]
+    return nv.astype(np.float32), _dedupe(inv[f])
+
+
+def _dedupe(nf):
+    nf = nf[(nf[:, 0] != nf[:, 1]) & (nf[:, 1] != nf[:, 2]) & (nf[:, 0] != nf[:, 2])]
+    _, keep = np.unique(np.sort(nf, 1), axis=0, return_index=True)
+    return nf[np.sort(keep)]
+
+
+def build_piece(pid, mesh, matrix, style):
+    mesh = mesh.copy()
+    mesh.apply_transform(matrix)
+    mesh.merge_vertices()
+    v = np.asarray(mesh.vertices, dtype=np.float32)
+    f = np.asarray(mesh.faces, dtype=np.int64)
+    diag = float(np.linalg.norm(mesh.bounds[1] - mesh.bounds[0]))
+    tgt = target_faces(diag, len(f))
+    if pymeshlab is not None and tgt < len(f):
+        ms = pymeshlab.MeshSet()
+        ms.add_mesh(pymeshlab.Mesh(v.astype(np.float64), f.astype(np.int32)))
+        ms.meshing_remove_duplicate_vertices()
+        ms.meshing_decimation_quadric_edge_collapse(targetfacenum=tgt, preservenormal=True, preservetopology=False,
+                                                    planarquadric=True, qualitythr=0.4, autoclean=True)
+        m = ms.current_mesh()
+        v, f = m.vertex_matrix().astype(np.float32), m.face_matrix().astype(np.int64)
+    for agg in (7, 9, 11):  # some meshes need more than one pass to reach the target
+        if len(f) <= tgt * 1.15:
+            break
+        v, f = fast_simplification.simplify(np.asarray(v, np.float32), np.asarray(f), target_reduction=1 - tgt / len(f), agg=agg)
+    cell = diag / 400
+    while len(f) > tgt * 1.3 and cell < diag / 20:
+        v2, f2 = cluster(np.asarray(v, float), np.asarray(f), cell)
+        if len(f2) < tgt * 0.5:
+            break
+        v, f = v2, f2
+        cell *= 1.4
+    name = safe_name(pid) + ".bin"
+    write_bin(os.path.join(PREVIEW, name), np.asarray(v, np.float32), np.asarray(f))
+    return {"file": name, "tris": int(len(f)), "style": style,
+            "bounds": np.round(np.array([np.min(v, 0), np.max(v, 0)]), 1).tolist()}
+
+
+def box_mesh(lo, hi):
+    return trimesh.creation.box(extents=np.subtract(hi, lo), transform=T(*((np.add(lo, hi)) / 2)))
+
+
+def repo_tree(repo):
+    files = subprocess.check_output(["git", "-C", repo, "ls-files"], text=True).split("\n")
+    sha = subprocess.check_output(["git", "-C", repo, "rev-parse", "HEAD"], text=True).strip()
+    tree = []
+    for p in files:
+        if p:
+            tree.append([p, os.path.getsize(os.path.join(repo, p))])
+    return {"sha": sha, "files": tree}
+
+
+def main():
+    repo = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(SITE, "..", "humanoid"))
+    os.makedirs(PREVIEW, exist_ok=True)
+    for old in os.listdir(PREVIEW):
+        os.remove(os.path.join(PREVIEW, old))
+
+    tree = repo_tree(repo)
+    with open(os.path.join(OUT, "repo-tree.json"), "w") as fh:
+        json.dump(tree, fh, separators=(",", ":"))
+    print(f"repo tree: {len(tree['files'])} files at {tree['sha'][:7]}")
+
+    styles = {p: s for p, _, s in EXTRA_PIECES}
+    index = {}
+    for pid, matrix in sorted(placements(repo).items()):
+        fp = os.path.join(repo, pid)
+        if not os.path.exists(fp):
+            print("  missing, skipped:", pid)
+            continue
+        mesh = trimesh.load(fp, force="mesh")
+        index[pid] = build_piece(pid, mesh, matrix, styles.get(pid, style_for(pid)))
+        print(f"  {pid}: {index[pid]['tris']} tris")
+    fr = frames()
+    for bid, (frame, lo, hi, style) in BOXES.items():
+        index[bid] = build_piece(bid, box_mesh(lo, hi), fr[frame], style)
+    with open(os.path.join(PREVIEW, "index.json"), "w") as fh:
+        json.dump({"sha": tree["sha"], "pieces": index}, fh, indent=1)
+    total = sum(os.path.getsize(os.path.join(PREVIEW, x)) for x in os.listdir(PREVIEW))
+    print(f"{len(index)} pieces, {sum(p['tris'] for p in index.values())} tris, {total / 1e6:.2f} MB")
+
+
+if __name__ == "__main__":
+    main()

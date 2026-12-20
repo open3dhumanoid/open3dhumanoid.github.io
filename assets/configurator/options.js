@@ -1,0 +1,462 @@
+/* ==========================================================================
+   OpenG1 parts configurator: what can be chosen, and what each choice adds.
+
+   Everything the download section shows comes from this file, so new options
+   only need an entry here:
+
+   ROWS are the lines of the selector (like the PyTorch "install" table).
+     type      "single" (one choice) or "multi" (any number)
+     showIf    { rowId: [optionIds] }: the row only shows (and only counts)
+               when one of those options is chosen in that row
+     advanced  true: hidden behind "More options"
+     options   id, label, sub (small second line), default, disabled + note,
+               bundles: the BUNDLES this choice adds,
+               flags:   extra file sets this choice switches on (see `extras`)
+
+   BUNDLES are sets of parts. Each one has:
+     title, order (position in the build guide)
+     files     glob patterns of repo paths to put in the zip
+               (`*` = within a folder, `**` = any depth, `{a,b}` = either)
+     exclude   patterns to leave out
+     preview   patterns for the 3D preview (defaults to `files`); a piece is
+               shown when its STL path matches. "box:..." ids are stand-in
+               boxes for bought parts (see tools/build_configurator.py)
+     extras    { flag: [patterns] }: added when that flag is switched on
+     docs      READMEs to include; images they link to come along too.
+               Missing files are skipped, so it's fine to list a README
+               before it exists in the repo.
+     hardware  [{ item, qty, where }] - merged into one shopping list
+               (qty: a number or 'TBC'; add per: [bundleIds] to multiply it
+               by how many of those bundles are chosen)
+     print     markdown: print notes for this bundle
+     assemble  markdown: assembly steps for this bundle
+
+   CONNECTIONS are guide sections that only appear when all the bundles they
+   `need` are in the download (e.g. fitting the arms to the torso). They can
+   have `hardware` too.
+
+   Paths are relative to the root of REPO. After adding or moving STLs in the
+   parts repo, run tools/build_configurator.py to refresh the preview meshes
+   and the offline file list.
+   ========================================================================== */
+
+export const REPO = {
+  owner: 'OpenG1Humanoid',
+  name: 'humanoid',
+  ref: 'main',            // branch, tag or commit to download from
+  zipPrefix: 'OpenG1'
+};
+
+export const ROWS = [
+  {
+    id: 'sections',
+    label: 'Sections',
+    type: 'multi',
+    options: [
+      { id: 'legs',  label: 'Legs',  sub: 'pelvis, hips, knees, ankles', default: true, bundles: ['legs', 'leg_actuator'] },
+      { id: 'waist', label: 'Waist', sub: 'waist yaw joint',             default: true, bundles: ['waist', 'leg_actuator'] },
+      { id: 'torso', label: 'Torso', sub: 'panels on a 2020 frame',      default: true, bundles: ['torso'] },
+      { id: 'arms',  label: 'Arms',  sub: 'servo cartridges',            default: true, bundles: ['arms_common'] },
+      { id: 'head',  label: 'Head',  sub: 'dome, panels, brows',         default: true, bundles: ['head'] }
+    ]
+  },
+  {
+    id: 'arms',
+    label: 'Which arms',
+    type: 'single',
+    showIf: { sections: ['arms'] },
+    options: [
+      { id: 'both',  label: 'Both arms', default: true, bundles: ['arm_left', 'arm_right'] },
+      { id: 'left',  label: 'Left only',  bundles: ['arm_left'] },
+      { id: 'right', label: 'Right only', bundles: ['arm_right'] }
+    ]
+  },
+  {
+    id: 'camera',
+    label: 'Head camera',
+    type: 'single',
+    showIf: { sections: ['head'] },
+    options: [
+      { id: 'd455',      label: 'RealSense D455', sub: 'depth, stock head', default: true, bundles: ['cam_d455'] },
+      { id: 'pi_stereo', label: 'Pi Camera 3 ×2', sub: 'stereo, 80 mm',     bundles: ['cam_pi_stereo'] },
+      { id: 'pi_single', label: 'Pi Camera 3',    sub: 'single',            bundles: ['cam_pi_single'] },
+      { id: 'evk4',      label: 'Prophesee EVK4', sub: 'event, C-mount',    bundles: ['cam_evk4'] },
+      { id: 'dvx_mini',  label: 'DVXplorer Mini', sub: 'event, S-mount',    bundles: ['cam_dvx_mini'] }
+    ]
+  },
+  {
+    id: 'knee',
+    label: 'Knee link',
+    type: 'single',
+    advanced: true,
+    showIf: { sections: ['legs'] },
+    options: [
+      { id: 'ankle',      label: 'Ankle', sub: '*_knee_link_ankle', default: true, bundles: ['knee_ankle'] },
+      { id: 'integrated', label: 'Integrated', sub: '*_knee_link_integrated', bundles: ['knee_integrated'] }
+    ]
+  },
+  {
+    id: 'pelvis',
+    label: 'Pelvis',
+    type: 'single',
+    advanced: true,
+    showIf: { sections: ['legs'] },
+    options: [
+      { id: 'waist',      label: 'Waist', sub: 'pelvis_*_waist', default: true, bundles: ['pelvis_waist'] },
+      { id: 'integrated', label: 'Integrated', sub: 'pelvis_*_integrated', bundles: ['pelvis_integrated'] }
+    ]
+  },
+  {
+    id: 'extras',
+    label: 'Extras',
+    type: 'multi',
+    options: [
+      { id: 'assembly',  label: 'OpenSCAD assembly', sub: '+ assembly-frame STLs', flags: ['assembly'] },
+      { id: 'source',    label: 'Generator scripts', sub: 'Python used to edit parts', flags: ['source'] },
+      { id: 'renders',   label: 'All renders',       sub: 'every picture in Assets/', flags: ['renders'] },
+      { id: 'reference', label: 'Stock G1 meshes',   sub: 'reference only, metres',   flags: ['reference'] }
+    ]
+  }
+];
+
+/* Always included, whatever is chosen. */
+export const ALWAYS = ['common'];
+
+export const BUNDLES = {
+  common: {
+    title: 'General',
+    order: 0,
+    files: [],
+    extras: { renders: ['Assets/**'] },
+    print: `
+- 0.4 mm nozzle, 0.2 mm layers, **at least 4 walls** (the parts were designed around 1.6 mm walls).
+- PLA or PETG. 15–20 % gyroid infill is plenty for panels; use more on joint parts (see each section).
+- M3 heat-set inserts go in **Ø4.0 mm** holes. Bearing seats are a light press fit (bore = OD + 0.10 mm).
+- STLs are in millimetres unless the guide says otherwise. A few stock reference meshes are in metres: scale them ×1000.
+- Check fits on your printer before the big prints: print the fit tests listed in each section first.`
+  },
+
+  /* ------------------------------------------------------------ legs */
+  legs: {
+    title: 'Legs and pelvis',
+    order: 10,
+    files: [
+      'STL/legs/{left,right}_hip_pitch_link_integrated.stl',
+      'STL/legs/{left,right}_hip_roll_link_integrated_yaw.stl',
+      'STL/legs/{left,right}_hip_yaw_link_knee_integrated_yaw.stl',
+      'STL/legs/{left,right}_ankle_roll_link_ears.stl',
+      'STL/legs/ankle_crank.stl',
+      'STL/legs/feet/*_ankle_pitch_link.STL'
+    ],
+    extras: {
+      source: ['STL/legs/hipyaw_generator.py'],
+      reference: ['STL/legs/stock/**', 'STL/legs/feet/*_ankle_roll_link.STL']
+    },
+    docs: ['STL/legs/HIP_YAW.md', 'STL/legs/README.md'],
+    hardware: [
+      { item: 'Printed cycloidal actuator (files in STL/legs/actuator)', qty: 'TBC', where: 'One per powered leg joint' },
+      { item: 'M3 heat-set insert (hole Ø4.0)', qty: 36, where: 'Hip roll link pocket floor (12 per leg) and thigh top face (6 per leg)' },
+      { item: 'M3×35 socket head', qty: 24, where: 'Hip yaw actuator into the hip roll link (12 per leg; at least 6 per leg)' }
+    ],
+    print: `
+- The leg links are in the assembly frame: lay each one on its flattest face in the slicer.
+- The right leg is the mirror of the left, so every link comes as a left and right file.
+- \`feet/*_ankle_pitch_link.STL\` are the stock G1 ankle links and are **in metres**: scale ×1000 before printing.
+- \`ankle_crank.stl\` isn't placed in \`robot_assembly.scad\` yet.`,
+    assemble: `
+1. **Hip yaw actuator.** Build the actuator, but fit its output shaft to the thigh (\`*_hip_yaw_link_knee_integrated_yaw\`) before closing the actuator up: the thigh's top face has 6 M3 inserts on a 17.3 mm radius that match the large holes in the output-shaft front. Then finish building the actuator on top.
+2. Put the assembled actuator in the Ø70.5 × 32.5 mm pocket under the hip roll link, output facing down towards the thigh. The pocket floor has 12 M3 inserts on a 32 mm radius: fit M3×35 bolts from the output side through the housing into them (at least 6).
+3. Run the motor wires through the Ø20 hole in the pocket floor and out of the Ø9 channel at the back of the link.
+4. Join hip pitch → hip roll → thigh → knee → ankle → foot, following the joint layout in \`robot_assembly.scad\` (left and right are mirrored).
+
+See \`STL/legs/HIP_YAW.md\` for the hip yaw details.`
+  },
+  leg_actuator: {
+    title: 'Printed cycloidal actuator',
+    order: 11,
+    files: ['STL/legs/actuator/**'],
+    print: `
+- \`STL/legs/actuator/\` holds the printed actuator housing (front, middle, rear), motor shell and output shaft (front, rear), plus the original design files in the zip. Print one set per actuator.`
+  },
+  knee_ankle: {
+    title: 'Knee links (ankle version)',
+    order: 12,
+    files: ['STL/legs/{left,right}_knee_link_ankle.stl']
+  },
+  knee_integrated: {
+    title: 'Knee links (integrated version)',
+    order: 12,
+    files: ['STL/legs/{left,right}_knee_link_integrated.stl']
+  },
+  pelvis_waist: {
+    title: 'Pelvis halves (waist version)',
+    order: 13,
+    files: ['STL/legs/pelvis_{left,right}_half_waist.stl']
+  },
+  pelvis_integrated: {
+    title: 'Pelvis halves (integrated version)',
+    order: 13,
+    files: ['STL/legs/pelvis_{left,right}_half_integrated.stl']
+  },
+
+  /* ------------------------------------------------------------ waist */
+  waist: {
+    title: 'Waist',
+    order: 20,
+    files: ['STL/legs/waist_yaw_link_integrated.stl', 'STL/legs/waist_stator_carrier.stl'],
+    extras: { reference: ['STL/torso_waist_parts_unmodified/**'] },
+    hardware: [
+      { item: 'Printed cycloidal actuator (files in STL/legs/actuator)', qty: 1, where: 'Waist yaw' }
+    ],
+    print: `
+- The waist yaw joint uses the same printed actuator as the legs.`,
+    assemble: `
+1. The waist joint is \`waist_stator_carrier\` plus \`waist_yaw_link_integrated\`, driven by one printed actuator. Both sit on the pelvis axis in \`robot_assembly.scad\`, and the torso stands on the waist yaw link.
+2. Use the \`waist\` pelvis halves with this joint (Pelvis row, under *More options*).`
+  },
+
+  /* ------------------------------------------------------------ torso */
+  torso: {
+    title: 'Torso',
+    order: 30,
+    files: ['STL/torso_frame/print/*.stl', 'STL/torso_frame/print/orientation.json', 'STL/torso_frame/checks.json'],
+    preview: ['STL/torso_frame/*.stl'],
+    extras: {
+      assembly: ['STL/torso_frame/*.stl'],
+      source: ['tools/torso_fixes/**'],
+      reference: ['STL/torso/**']
+    },
+    docs: ['STL/torso_frame/README.md'],
+    hardware: [
+      { item: '2020 aluminium extrusion frame', qty: 'TBC', where: 'Torso frame the panels bolt onto' },
+      { item: 'M5 socket head bolt', qty: 8, where: 'Shoulder blocks → 2020 top rails (4 per block)' }
+    ],
+    print: `
+\`STL/torso_frame/print/\` has every part already turned and sitting on the bed:
+
+| Part | Qty | Lies on | Supports |
+|---|---|---|---|
+| front_panel | 1 | top seam (upside down) | yes, ~36 cm² |
+| back_panel | 1 | top seam (upside down) | yes, ~24 cm² |
+| top_panel | 1 | front seam | yes, ~49 cm² (head socket) |
+| shoulder_block_L / _R | 1 each | inner face | yes, ~52 cm² (servo pocket roof) |
+| hatch_L / _R | 1 each | inside face | none |
+| bottom_plate | 1 | top face (upside down) | none |
+| compute_tray, driver_tray | 1 each | flat | none |
+
+Every part fits a 220 × 220 × 250 mm bed; the front and back panels need most of it. PLA or PETG, 3–4 walls, 15–20 % gyroid. Tree supports are easiest to clean off the curved panels.`,
+    assemble: `
+1. Build the 2020 aluminium frame.
+2. Put each shoulder block on the top rails, drop its 4 M5 bolts down the shafts in the dome and tighten them with a long 4 mm hex key (about 57 mm down).
+3. Fit the front, back and top panels, the bottom plate and the compute and driver trays. The panels slide off along their own axis, so they can come off again for wiring.
+
+Details: \`STL/torso_frame/README.md\`.`
+  },
+
+  /* ------------------------------------------------------------ arms */
+  arms_common: {
+    title: 'Arms',
+    order: 40,
+    files: [],
+    extras: {
+      assembly: ['STL/arms/arm_assembly.scad'],
+      source: ['tools/arm_fixes/**']
+    },
+    docs: ['STL/arms/README.md'],
+    print: `
+- \`actuators/<joint>/\` parts are already oriented flat-face-down for printing. The link copies inside them (e.g. \`actuators/elbow/*_elbow_link.stl\`) are the ones to print.
+- \`links/*_shoulder_pitch_link.stl\` is only in the link frame: orient it in the slicer yourself.
+- Print the shoulder roll link on its side (an ear facing the bed) with 5 walls and at least 30 % infill; don't stand it on its base.
+- Print the upper arm (\`*_shoulder_yaw_link\`) with solid floors (at least 6 top layers).
+- The shoulder-yaw holder prints ring-down and needs a support under the ear block at the spline end.
+- Print the horn pocket and micro-servo ear fit tests first if you have them (\`STL/arms/fit_tests/\`).`,
+    assemble: `
+Each arm has seven joints, laid out as on the G1:
+
+| Joint | Servo | Bearing |
+|---|---|---|
+| Shoulder pitch | Standard 40×20 (in the torso shoulder block) | |
+| Shoulder roll | Standard 40×20, 35 kg·cm (DS3235) | 6803 idler |
+| Shoulder yaw | Micro 23×12, TowerPro MG92B | 6803 |
+| Elbow | Standard 40×20 (DS3218 / DS3235) | |
+| Wrist roll | Micro 23×12 (MG90S / MG92B) | 6805 |
+| Wrist pitch | Micro 23×12 | 6803 idler |
+| Wrist yaw | Micro 23×12 | 6803 idler |
+
+Every joint uses the plastic 4-arm cross horn from the servo's bag, screwed (4 × M2×6) or glued into the horn pocket. Build the joints in this order, wrist first, so each finished joint can be tested before the next one hides it:
+
+1. **Wrist yaw and wrist pitch (yoke joints, loaded from the back).** Inserts into the link flange and horn plate. Servo into the cartridge with its ears in the slots; screw the ears to the blocks (M2×5 on wrist pitch, M2×8 on wrist yaw). Slide cartridge + servo in from the back, lead in the cable channel round the bearing. Press the 6803 into the cap and screw cap + flange down (M2×12 self-tapper in the corner by the long end of the servo). Fit the horn, slide the yoke over and screw through the drive ear; push the idler pin into the bearing (press fit, a drop of CA if loose).
+2. **Wrist roll (loaded from the front).** Plug out through the hole at the shaft end, servo in with its ears in the slots (M2×5). 6805 into the cap, horn arms trimmed to 11 mm, horn plate on. Screw cap + flange down (the screw by the long end of the servo is an M3×12 straight into the forearm). 4 × M3×6 through the wrist-roll base into the plate.
+3. **Elbow (horn hub).** Cartridge into the lobe, plug out through the hole at the spline end, servo in with its lead down the slot, then the retaining ring. 4 short M3 inserts in the back of the horn hub; glue the horn (arms snipped to 19.8 mm) into its grooves. Hub onto the spline, centre screw, then the forearm over the hub with 4 × M3×8 from outside the disc.
+4. **Shoulder yaw.** Trim ~1 mm off each MG92B ear tip. Servo into the cartridge (M2×5 into the ear blocks), cartridge into the top of the upper arm, plug out of the side opening. 2 × M3×30 from the top *before* the bearing. Press the 6803 onto horn plate part A, glue the horn into part B (\`horn_cup\`), screw A + B together (2 × M2×12), drop it in onto the spline and press the bearing home. Offer the hex key into the roll link socket and fit 2 × M3×16 down the yoke floor counterbores.
+5. **Shoulder roll (yoke joint).** Inserts in the flange, horn plate, idler ear (3) and the 2 ear-screw holes. Cartridge in, servo in, 4 ear screws from underneath (M3×8 spline end, M3×10 far end). Lead out of the 11 × 6 mm hole in the end of the pitch link. Cap + bearing, horn, yoke, idler pin with 3 countersunk screws.
+6. **Shoulder pitch hub.** 4 M2 inserts in \`shoulder_pitch_hornhub\`, horn glued in, horn clamp over it (4 × M2×6 countersunk). This goes onto the torso's shoulder pitch servo (see *Arms to torso*).
+
+Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
+
+**Shoulder yaw is the weak joint**: it needs about 5 kg·cm with the arm out and the elbow at 90°. An MG90S (2.2 kg·cm) will sag, so use a metal-geared micro servo rated 5 kg·cm or more.`
+  },
+  arm_left:  armBundle('left', 41),
+  arm_right: armBundle('right', 42),
+
+  /* ------------------------------------------------------------ head */
+  head: {
+    title: 'Head',
+    order: 50,
+    files: ['STL/head/panel_{0,1,2,3,4}_mm.stl', 'STL/head/brow_{left,right}_mm.stl'],
+    extras: {
+      source: ['tools/head/**'],
+      reference: ['STL/head/head_link.STL']
+    },
+    docs: ['STL/head/README.md', 'STL/head/cameras/README.md'],
+    hardware: [
+      { item: 'Head panel and brow fixings', qty: 'TBC', where: 'See STL/head/README.md' }
+    ],
+    print: `
+- \`frame_mm\` (or the event-camera frame) is the dome, neck and camera cradle; \`panel_0..4_mm\` are the removable side panels and \`brow_left/right_mm\` the brows. They're in millimetres, in the head's own frame: orient them in the slicer.`,
+    assemble: `
+1. Fit the camera to the frame (see your camera's section below).
+2. Fit the five side panels and the two brows.`
+  },
+  cam_d455: {
+    title: 'Camera: Intel RealSense D455',
+    order: 51,
+    files: ['STL/head/frame_mm.stl'],
+    preview: ['STL/head/frame_mm.stl', 'box:d455'],
+    hardware: [
+      { item: 'Intel RealSense D455', qty: 1, where: 'Head cradle' },
+      { item: '1/4-20 screw', qty: 1, where: 'D455 tripod mount → cradle boss' },
+      { item: 'USB-C cable (straight plug, or right-angle for the old tube)', qty: 1, where: 'Camera → torso, down the neck' }
+    ],
+    assemble: `
+1. The D455 sits on the tripod boss in the cradle (9.7 mm above the floor) and is held by the 1/4-20 screw.
+2. Its USB-C port is on the underside, so a straight plug points down through one of the slots in the cradle floor (16 mm front to back, 10–56 mm out from the middle, one each side).
+3. Run the cable back under the cradle, in through the 16 × 12 mm opening in the front of the neck and down the Ø18 bore into the torso. A USB-A plug fits through, so you can feed it from either end.
+4. A right-angle USB-C plug can lie in the 9.7 mm gap under the camera and use the older Ø13 tube to the neck instead.`
+  },
+  cam_pi_stereo: piBundle('stereo'),
+  cam_pi_single: piBundle('single'),
+  cam_evk4: eventBundle('evk4', 'Prophesee EVK4 HD', '30 × 30 × 36 mm, C/CS-mount'),
+  cam_dvx_mini: eventBundle('dvx_mini', 'iniVation DVXplorer Mini', '29 × 29 × 32 mm, S-mount')
+};
+
+export const CONNECTIONS = [
+  {
+    need: ['legs', 'waist'],
+    title: 'Waist to pelvis',
+    md: `Join the waist parts to the \`waist\` pelvis halves (Pelvis row, under *More options*); \`robot_assembly.scad\` shows where each part sits.`
+  },
+  {
+    need: ['waist', 'torso'],
+    title: 'Torso to waist',
+    md: `The torso frame stands on the waist yaw link. Check the fixing against \`robot_assembly.scad\` (torso_link frame, 44 mm above the waist yaw axis).`
+  },
+  {
+    need: ['torso', 'arms_common'],
+    title: 'Arms to torso',
+    hardware: [
+      { item: 'M3 heat-set insert (hole Ø4.0)', qty: 4, where: 'Shoulder pitch servo ear seat in the torso (4 per shoulder)', per: ['arm_left', 'arm_right'] },
+      { item: 'M3×8 socket head', qty: 4, where: 'Shoulder pitch servo ears (4 per shoulder)', per: ['arm_left', 'arm_right'] }
+    ],
+    md: `
+1. **Shoulder pitch servo (in the torso).** Press 4 M3 inserts into the servo seat in the shoulder block. With the hatch off, push the servo's plug down the cable bay and out through the drop shaft into the torso. Slide the servo in from the hatch side with its ears on, lead lying in the bay, until it stops on its ears. Screw the 4 ears down with M3×8 into the inserts, then fit the hatch.
+2. **Arm.** Fit the shoulder pitch horn hub (with its clamp) to the servo with the centre screw. Slide the pitch link's hex socket onto the hub and fit 2 radial M3×8, one from the top and one from the bottom.
+3. Run each arm's servo leads back to the torso with a service loop across every joint.
+
+The hub assumes the servo horn sits about 2 mm inboard of the pitch link face; check it against your torso.`
+  },
+  {
+    need: ['torso', 'head'],
+    title: 'Head to torso',
+    md: `The head's neck goes into the head socket in the top panel. Feed the camera cable (or ribbons) down the Ø18 neck bore into the torso before seating the head.`
+  }
+];
+
+/* ---------------------------------------------------------------- helpers */
+function armBundle(side, order) {
+  const s = side;
+  return {
+    title: side === 'left' ? 'Left arm' : 'Right arm',
+    order,
+    files: [`STL/arms/${s}/actuators/**`, `STL/arms/${s}/links/${s}_shoulder_pitch_link.stl`],
+    // No longer used since the 6803 shoulder-yaw rebuild and the elbow horn hub (STL/arms/README.md)
+    exclude: [`**/${s}_shoulder_yaw_backcap.stl`, `**/${s}_shoulder_yaw_horn_clamp.stl`, `**/${s}_elbow_horn_clamp.stl`],
+    preview: [`STL/arms/${s}/**`],
+    extras: { assembly: [`STL/arms/${s}/links/**`] },
+    hardware: [
+      { item: 'Standard 40×20 servo, 35 kg·cm (DS3235)', qty: 2, where: 'Shoulder pitch (in the torso), shoulder roll' },
+      { item: 'Standard 40×20 servo (DS3218 / DS3235)', qty: 1, where: 'Elbow' },
+      { item: 'Micro 23×12 servo, TowerPro MG92B (≥5 kg·cm)', qty: 1, where: 'Shoulder yaw' },
+      { item: 'Micro 23×12 servo (MG90S / MG92B)', qty: 3, where: 'Wrist roll, pitch, yaw' },
+      { item: '6803-2RS bearing (17×26×5)', qty: 4, where: 'Roll, wrist pitch and yaw idlers, shoulder yaw' },
+      { item: '6805-2RS bearing (25×37×7)', qty: 1, where: 'Wrist roll' },
+      { item: 'M3 heat-set insert (hole Ø4.0)', qty: 41, where: 'Arm joints' },
+      { item: 'M3 heat-set insert, short (M3×4, hole Ø4.0)', qty: 4, where: 'Elbow horn hub' },
+      { item: 'M2 heat-set insert (M2×3, hole Ø3.2)', qty: 4, where: 'Shoulder pitch hub' },
+      { item: 'M3×6 socket head', qty: 12, where: 'Wrist ears → horn plates, wrist-roll base → plate' },
+      { item: 'M3×8 socket head', qty: 12, where: 'Roll ear → plate, shoulder pitch hub, shoulder roll servo ears, elbow disc → hub' },
+      { item: 'M3×10 socket head', qty: 12, where: 'Cartridge flanges, shoulder roll servo ears (far end)' },
+      { item: 'M3×12 socket head', qty: 1, where: 'Wrist roll flange, into the forearm' },
+      { item: 'M3×16 socket head', qty: 2, where: 'Roll link → shoulder yaw horn plate' },
+      { item: 'M3×30 socket head', qty: 2, where: 'Shoulder yaw cartridge → upper arm' },
+      { item: 'M3×8 countersunk', qty: 3, where: 'Shoulder roll idler pin flange' },
+      { item: 'M3×10 countersunk', qty: 4, where: 'Elbow retaining ring' },
+      { item: 'M2×6 countersunk', qty: 4, where: 'Shoulder pitch horn clamp' },
+      { item: 'M2×12 socket or pan head', qty: 2, where: 'Shoulder yaw horn plate A → horn cup B' },
+      { item: 'M2×4 self-tapping', qty: 4, where: 'Horn into the wrist pitch plate' },
+      { item: 'M2×5 self-tapping', qty: 6, where: 'Micro servo ears: shoulder yaw, wrist pitch, wrist roll' },
+      { item: 'M2×6 self-tapping', qty: 24, where: 'Horn arms into horn pockets (about 24 per arm)' },
+      { item: 'M2×8 self-tapping', qty: 2, where: 'Micro servo ears: wrist yaw' },
+      { item: 'M2×12 self-tapping', qty: 2, where: 'Wrist pitch and wrist yaw flanges' }
+    ]
+  };
+}
+
+function piBundle(kind) {
+  const stereo = kind === 'stereo';
+  const n = stereo ? 2 : 1;
+  return {
+    title: stereo ? 'Camera: 2 × Raspberry Pi Camera Module 3 (stereo)' : 'Camera: Raspberry Pi Camera Module 3',
+    order: 51,
+    files: ['STL/head/frame_mm.stl', `STL/head/cameras/insert_pi_${kind}.stl`, 'STL/head/cameras/fit_test_pi_camera.stl'],
+    preview: ['STL/head/frame_mm.stl', `STL/head/cameras/insert_pi_${kind}.stl`],
+    hardware: [
+      { item: 'Raspberry Pi Camera Module 3', qty: n, where: 'Head insert' },
+      { item: 'Camera ribbon cable (long enough to reach the torso)', qty: n, where: 'Camera → torso, down the neck' },
+      ...(stereo ? [{ item: 'Raspberry Pi 5 (two camera ports)', qty: 1, where: 'Runs both cameras' }] : []),
+      { item: 'M2×6 self-tapping', qty: 4 * n, where: 'Camera boards → standoffs' },
+      { item: 'M3 heat-set insert, short (M3×4, hole Ø4.0)', qty: 1, where: 'Insert screw column over the tripod boss' },
+      { item: 'M3×8 socket head', qty: 1, where: stereo ? 'Up through the boss into the insert (M3×10 also fine)' : 'Up through the boss into the insert (not longer: it would touch the board)' }
+    ],
+    print: `
+- Print the insert **face down** (front plate on the bed): no supports needed. 4 walls.
+- Print \`cameras/fit_test_pi_camera.stl\` first: the lens should be centred in the aperture and the screws should line up with the board's holes.
+- This camera uses the standard head frame (\`frame_mm.stl\`).`,
+    assemble: `
+1. Screw each camera board onto the four standoffs behind the front plate (M2×6 self-tapping), connector at the bottom. The standoffs are set for Camera Module 3 (lens 0.4 mm behind the plate; the Wide lens fits too). For a Camera Module 2, put a 2.5 mm spacer under each screw.${stereo ? '\n2. The two cameras are 80 mm apart, one under each brow. One Raspberry Pi 5 runs both.' : '\n2. The camera is on the centre line; the top edge of its board goes up through a slot in the insert\'s top wall.'}
+3. Press a short M3×4 heat-set into the column over the tripod boss from inside. Slide the insert into the cradle from the front, then screw an M3×8 up from under the head, through the boss's 1/4-20 hole, into the insert.
+4. Each ribbon goes straight down from the connector through the slots in the insert floor and the cradle floor, then in through the opening in the front of the neck and down the bore. Push the Pi end through first.${stereo ? '' : ' The ribbon comes down onto the top of the screw column, so fold it to one side into a slot.'}`
+  };
+}
+
+function eventBundle(id, name, size) {
+  return {
+    title: `Camera: ${name} (event)`,
+    order: 51,
+    files: ['STL/head/cameras/frame_event_mm.stl', `STL/head/cameras/insert_event_${id}.stl`],
+    hardware: [
+      { item: name, qty: 1, where: `Head insert (${size})` },
+      { item: 'Right-angle USB-C cable, plug pointing up', qty: 1, where: 'Camera → torso, over the hub and down the neck' },
+      { item: 'M3 heat-set insert, short (M3×4, hole Ø4.0)', qty: 4, where: '2 side screw points + 2 in the sleeve' },
+      { item: 'M3×8 socket head', qty: 2, where: 'Through the cradle side walls into the insert' },
+      { item: 'M3×8 screw or M3 grub screw', qty: 2, where: 'Camera clamp in the sleeve' }
+    ],
+    print: `
+- This camera needs the **event-camera frame** (\`cameras/frame_event_mm.stl\`) instead of \`frame_mm.stl\`: the tripod boss is cut off and there's a window through the back of the cradle for the camera body.
+- Print the insert **face down** (front plate on the bed): no supports needed. 4 walls.`,
+    assemble: `
+1. On the bench: slide the camera body into the insert's square sleeve from the back, lens forward. Two M3×4 heat-sets on the sleeve's left side take M3×8 screws (or grub screws) that clamp the body against the right-hand wall. Lenses up to 24 mm long sit flush; the aperture takes up to Ø32.
+2. Press an M3×4 heat-set into each side of the insert, slide it in from the front and fit an M3×8 through each side wall of the cradle.
+3. Use a right-angle USB-C plug pointing up, and run the cable back over the top of the hub and down the Ø18 neck bore.`
+  };
+}
