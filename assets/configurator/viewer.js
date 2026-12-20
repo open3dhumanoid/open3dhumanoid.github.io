@@ -1,41 +1,28 @@
-/* Live 3D preview of the selected configuration, drawn like the rest of the site:
-   paper-coloured parts with ink outlines. Parts that aren't in the download stay
-   as faint phantom lines so you can see what's missing. */
+/* Live 3D preview of the selected configuration, drawn like the rest of the site: parts filled in
+   the chosen print colours with ink outlines. Parts that aren't in the download stay as faint
+   phantom lines so you can see what's missing. Also draws the build guide's pictures off screen.
+
+   The meshes come from two packed files made by tools/build_configurator.py: robot.pack (everything
+   on the robot, fetched once) and loose.pack (parts only shown as guide thumbnails, fetched on demand). */
 import {
   Scene, PerspectiveCamera, WebGLRenderer, BufferGeometry, BufferAttribute, Mesh, MeshLambertMaterial,
-  LineSegments, LineBasicMaterial, EdgesGeometry, Group, HemisphereLight, DirectionalLight, Box3, Vector3,
+  LineSegments, LineBasicMaterial, Group, HemisphereLight, DirectionalLight, Box3, Vector3, Color,
   RingGeometry, MeshBasicMaterial, SRGBColorSpace, DoubleSide, OrbitControls
 } from './vendor/three-bundle.min.js';
 
-const STYLES = {
-  link:     { fill: 0xf6f0dc, edge: 0x1e1c17 },
-  torso:    { fill: 0xf1e8cc, edge: 0x1e1c17 },
-  actuator: { fill: 0xe9b39d, edge: 0x7a2610 },
-  head:     { fill: 0x5f5a4a, edge: 0x1e1c17 },
-  camera:   { fill: 0x8ea3d6, edge: 0x1f3570 }
-};
+const INK = 0x1e1c17;
 const GHOST = 0x5a5240;
+const CAMERA = { fill: 0x8ea3d6, edge: 0x1f3570 }; // bought parts (camera stand-ins) keep their own colour
 
-function decode(buf) {
-  const dv = new DataView(buf);
-  if (dv.getUint32(0, true) !== 0x5031474f) throw new Error('bad preview file'); // 'OG1P'
-  const nv = dv.getUint32(4, true), nt = dv.getUint32(8, true);
-  const lo = [dv.getFloat32(12, true), dv.getFloat32(16, true), dv.getFloat32(20, true)];
-  const hi = [dv.getFloat32(24, true), dv.getFloat32(28, true), dv.getFloat32(32, true)];
-  const q = new Int16Array(buf, 36, nv * 3);
-  const pos = new Float32Array(nv * 3);
-  for (let i = 0; i < nv * 3; i++) {
-    const a = i % 3;
-    pos[i] = lo[a] + (q[i] + 32768) / 65535 * (hi[a] - lo[a]);
-  }
-  let off = 36 + nv * 6;
-  if (nv % 2) off += 2;
-  const idx = nv < 65536 ? new Uint16Array(buf, off, nt * 3) : new Uint32Array(buf, off, nt * 3);
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(pos, 3));
-  g.setIndex(new BufferAttribute(idx, 1));
-  g.computeVertexNormals();
-  return g;
+/* Fill and outline colours for a piece: role colour (primary / secondary), a little darker for
+   the actuator parts inside the joints so they read as separate pieces. */
+function shade(style, hex) {
+  if (style === 'camera') return CAMERA;
+  const c = new Color(hex);
+  if (style === 'actuator') c.multiplyScalar(0.82);
+  const hsl = c.getHSL({});
+  const edge = hsl.l < 0.32 ? new Color().setHSL(hsl.h, hsl.s * 0.6, Math.min(0.62, hsl.l + 0.32)) : new Color(INK);
+  return { fill: c.getHex(), edge: edge.getHex() };
 }
 
 export function createViewer(host, { base, onProgress } = {}) {
@@ -61,9 +48,8 @@ export function createViewer(host, { base, onProgress } = {}) {
 
   // floor mark: two rings like the hero drawing
   const floor = new Group();
-  const ringMat = new MeshBasicMaterial({ color: 0xb5391a, side: DoubleSide, transparent: true, opacity: 0.55 });
-  floor.add(new Mesh(new RingGeometry(330, 333, 128), ringMat));
-  floor.add(new Mesh(new RingGeometry(250, 251.5, 128), new MeshBasicMaterial({ color: 0x1e1c17, side: DoubleSide, transparent: true, opacity: 0.25 })));
+  floor.add(new Mesh(new RingGeometry(330, 333, 128), new MeshBasicMaterial({ color: 0xb5391a, side: DoubleSide, transparent: true, opacity: 0.55 })));
+  floor.add(new Mesh(new RingGeometry(250, 251.5, 128), new MeshBasicMaterial({ color: INK, side: DoubleSide, transparent: true, opacity: 0.25 })));
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = 0.5;
   scene.add(floor);
@@ -80,18 +66,98 @@ export function createViewer(host, { base, onProgress } = {}) {
   controls.addEventListener('start', () => { controls.autoRotate = false; });
   camera.position.set(2300, 1250, 2900);
 
-  const pieces = new Map(); // id -> { fillMat, edgeMat, mesh, edges, on, t }  (placed on the robot)
-  const loose = new Map();  // id -> { geom, edgeGeom, style }  (only drawn in thumbnails)
+  const pieces = new Map(); // on the robot: id -> { geom, edgeGeom, style, fillMat, edgeMat, mesh, t, target }
+  const loose = new Map();  // thumbnails only: id -> { geom, edgeGeom, style }
   let index = null;
   let active = new Set();
+  let colours = { primary: '#ece6d6', secondary: '#2d2c29' };
+  let roleOf = () => 'primary';
   let visible = false;
   let raf = 0;
-  let animating = false;
 
-  function setPieceTarget(p) {
-    p.target = active.has(p.id) ? 1 : 0;
+  /* ---- data */
+  const packs = {};
+  function getPack(name, progress) {
+    if (!packs[name]) {
+      packs[name] = (async () => {
+        const res = await fetch(base + name);
+        if (!res.ok) throw new Error(name + ' ' + res.status);
+        // read in chunks so the loading line can show real progress
+        const total = +res.headers.get('content-length') || 0;
+        const reader = res.body.getReader();
+        const chunks = [];
+        let got = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          got += value.length;
+          progress && total && progress(got / total);
+        }
+        let bytes = new Uint8Array(got);
+        let o = 0;
+        for (const c of chunks) { bytes.set(c, o); o += c.length; }
+        if (bytes[0] === 0x1f && bytes[1] === 0x8b) { // gzip (servers may already have unpacked it)
+          bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+        }
+        return bytes.buffer;
+      })();
+    }
+    return packs[name];
   }
 
+  function makeGeom(buf, info) {
+    const I = info.nv >= 65536 ? Uint32Array : Uint16Array;
+    const q = new Uint16Array(buf, info.pos, info.nv * 3);
+    const pos = new Float32Array(info.nv * 3);
+    const lo = info.lo, k = [0, 1, 2].map((a) => (info.hi[a] - info.lo[a]) / 4095);
+    for (let i = 0; i < pos.length; i += 3) {
+      pos[i] = lo[0] + q[i] * k[0];
+      pos[i + 1] = lo[1] + q[i + 1] * k[1];
+      pos[i + 2] = lo[2] + q[i + 2] * k[2];
+    }
+    const P = new BufferAttribute(pos, 3);
+    const geom = new BufferGeometry();
+    geom.setAttribute('position', P);
+    geom.setIndex(new BufferAttribute(new I(buf, info.idx, info.nt * 3), 1));
+    geom.computeVertexNormals();
+    const edgeGeom = new BufferGeometry(); // outlines share the vertex buffer
+    edgeGeom.setAttribute('position', P);
+    edgeGeom.setIndex(new BufferAttribute(new I(buf, info.edge, info.ne * 2), 1));
+    return { geom, edgeGeom, style: info.style };
+  }
+
+  async function load() {
+    const [idx, buf] = await Promise.all([
+      fetch(base + 'index.json').then((r) => r.json()),
+      getPack('robot.pack', (f) => onProgress && onProgress(f))
+    ]);
+    index = idx;
+    for (const [id, info] of Object.entries(index.pieces)) {
+      if (info.loose) continue;
+      const g = makeGeom(buf, info);
+      const fillMat = new MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const edgeMat = new LineBasicMaterial({ transparent: true });
+      const mesh = new Mesh(g.geom, fillMat);
+      robot.add(mesh, new LineSegments(g.edgeGeom, edgeMat));
+      pieces.set(id, { id, ...g, fillMat, edgeMat, mesh, t: 0, target: 0 });
+    }
+    paint();
+    for (const p of pieces.values()) p.t = p.target = active.has(p.id) ? 1 : 0; // first view: no fade-in
+    onProgress && onProgress(1, true);
+    fit();
+  }
+
+  function paint() {
+    for (const p of pieces.values()) {
+      const s = shade(p.style, colours[roleOf(p.id)] || colours.primary);
+      p.fillMat.color.setHex(s.fill);
+      p.edgeCol = s.edge;
+    }
+    kick();
+  }
+
+  /* ---- live view */
   function step() {
     let moving = false;
     for (const p of pieces.values()) {
@@ -102,7 +168,7 @@ export function createViewer(host, { base, onProgress } = {}) {
       p.fillMat.opacity = on;
       p.fillMat.transparent = on < 0.999;
       p.fillMat.depthWrite = on > 0.5;
-      p.edgeMat.color.setHex(on > 0.5 ? STYLES[p.style].edge : GHOST);
+      p.edgeMat.color.setHex(on > 0.5 ? p.edgeCol : GHOST);
       p.edgeMat.opacity = 0.1 + 0.85 * on;
     }
     return moving;
@@ -114,7 +180,7 @@ export function createViewer(host, { base, onProgress } = {}) {
     const moving = step();
     const damping = controls.update();
     renderer.render(scene, camera);
-    if (moving || damping || controls.autoRotate || animating) raf = requestAnimationFrame(frame);
+    if (moving || damping || controls.autoRotate) raf = requestAnimationFrame(frame);
   }
   const kick = () => { if (!raf && visible) raf = requestAnimationFrame(frame); };
   controls.addEventListener('change', kick);
@@ -147,37 +213,6 @@ export function createViewer(host, { base, onProgress } = {}) {
     kick();
   }
 
-  async function fetchGeom(info) {
-    const g = decode(await (await fetch(base + info.file)).arrayBuffer());
-    return { geom: g, edgeGeom: new EdgesGeometry(g, 32), style: info.style in STYLES ? info.style : 'link' };
-  }
-
-  async function load() {
-    index = await (await fetch(base + 'index.json')).json();
-    const ids = Object.keys(index.pieces).filter((id) => !index.pieces[id].loose);
-    let done = 0;
-    await Promise.all(ids.map(async (id) => {
-      const info = index.pieces[id];
-      try {
-        const { geom, edgeGeom, style } = await fetchGeom(info);
-        const st = STYLES[style];
-        const fillMat = new MeshLambertMaterial({ color: st.fill, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-        const edgeMat = new LineBasicMaterial({ color: st.edge, transparent: true });
-        const mesh = new Mesh(geom, fillMat);
-        const edges = new LineSegments(edgeGeom, edgeMat);
-        robot.add(mesh, edges);
-        const p = { id, style, geom, edgeGeom, fillMat, edgeMat, mesh, edges, t: 0, target: 0 };
-        pieces.set(id, p);
-        setPieceTarget(p);
-      } catch (err) {
-        console.warn('preview piece failed', id, err);
-      }
-      onProgress && onProgress(++done, ids.length);
-    }));
-    for (const p of pieces.values()) p.t = p.target; // first view: no fade-in
-    fit();
-  }
-
   /* ---- pictures for the build guide, drawn off screen so the live view isn't disturbed */
   let snap = null;
   function snapCtx() {
@@ -193,24 +228,27 @@ export function createViewer(host, { base, onProgress } = {}) {
     const g = new Group();
     g.rotation.x = -Math.PI / 2;
     sc.add(g);
-    const mats = {};
-    for (const [k, st] of Object.entries(STYLES)) {
-      mats[k] = {
-        fill: new MeshLambertMaterial({ color: st.fill, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
-        edge: new LineBasicMaterial({ color: st.edge })
-      };
-    }
     const ghost = new LineBasicMaterial({ color: GHOST, transparent: true, opacity: 0.16, depthWrite: false });
-    snap = { c, r, sc, g, light, mats, ghost, cam: new PerspectiveCamera(22, 1, 10, 20000) };
+    snap = { c, r, sc, g, light, ghost, mats: new Map(), cam: new PerspectiveCamera(22, 1, 10, 20000) };
     return snap;
+  }
+  function snapMats(S, s) {
+    const key = s.fill + ':' + s.edge;
+    if (!S.mats.has(key)) {
+      S.mats.set(key, {
+        fill: new MeshLambertMaterial({ color: s.fill, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+        edge: new LineBasicMaterial({ color: s.edge })
+      });
+    }
+    return S.mats.get(key);
   }
 
   async function ensureLoose(ids) {
     await ready;
-    const need = ids.filter((id) => !pieces.has(id) && !loose.has(id) && index.pieces[id]);
-    await Promise.all(need.map(async (id) => {
-      try { loose.set(id, await fetchGeom(index.pieces[id])); } catch (e) { console.warn('thumbnail piece failed', id, e); }
-    }));
+    const need = ids.filter((id) => id && !pieces.has(id) && !loose.has(id) && index.pieces[id]);
+    if (!need.length) return;
+    const buf = await getPack('loose.pack');
+    for (const id of need) loose.set(id, makeGeom(buf, index.pieces[id]));
   }
 
   /* full: drawn solid; ghost: faint outlines for context; dir: view direction (x front, y up, z robot's right) */
@@ -221,9 +259,10 @@ export function createViewer(host, { base, onProgress } = {}) {
     for (const id of full) {
       const p = pieces.get(id) || loose.get(id);
       if (!p) continue;
-      const m = new Mesh(p.geom, S.mats[p.style].fill);
-      S.g.add(m, new LineSegments(p.edgeGeom, S.mats[p.style].edge));
-      shown.push(m);
+      const m = snapMats(S, shade(p.style, colours[roleOf(id)] || colours.primary));
+      const mesh = new Mesh(p.geom, m.fill);
+      S.g.add(mesh, new LineSegments(p.edgeGeom, m.edge));
+      shown.push(mesh);
     }
     if (!shown.length) return null;
     for (const id of ghost) {
@@ -240,14 +279,11 @@ export function createViewer(host, { base, onProgress } = {}) {
     cam.fov = fov;
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
-    // distance that fits the box's bounding sphere in both directions
-    const rad = sz.length() / 2;
     const v = (fov * Math.PI / 180) / 2;
     const hz = Math.atan(Math.tan(v) * cam.aspect);
-    const dist = rad / Math.sin(Math.min(v, hz));
     const d = new Vector3(...dir).normalize();
     // start from the bounding sphere, then tighten until the box's corners just fit the frame
-    let dd = dist;
+    let dd = sz.length() / 2 / Math.sin(Math.min(v, hz));
     const corner = new Vector3();
     for (let it = 0; it < 3; it++) {
       cam.position.copy(c).addScaledVector(d, dd);
@@ -262,7 +298,7 @@ export function createViewer(host, { base, onProgress } = {}) {
     }
     cam.position.copy(c).addScaledVector(d, dd);
     cam.lookAt(c);
-    S.light.position.copy(cam.position).add(new Vector3(-d.z, 1, d.x).multiplyScalar(dist * 0.5));
+    S.light.position.copy(cam.position).add(new Vector3(-d.z, 1, d.x).multiplyScalar(dd * 0.5));
     S.light.target.position.copy(c);
     S.r.setSize(w, h, false);
     S.r.render(S.sc, cam);
@@ -278,9 +314,15 @@ export function createViewer(host, { base, onProgress } = {}) {
     pieceFor: (path) => index && (index.pieces[path] ? path : index.alias?.[path]) || null,
     ensureLoose,
     picture,
+    /* colours: { primary, secondary } as #rrggbb; role(id) -> 'primary' | 'secondary' */
+    setColours(c, role) {
+      colours = { ...colours, ...c };
+      if (role) roleOf = role;
+      paint();
+    },
     setActive(ids, { refit = false } = {}) {
       active = new Set(ids);
-      for (const p of pieces.values()) setPieceTarget(p);
+      for (const p of pieces.values()) p.target = active.has(p.id) ? 1 : 0;
       if (refit) fit();
       kick();
     },

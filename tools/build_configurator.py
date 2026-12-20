@@ -3,11 +3,15 @@
 Build the data the main page's parts configurator needs, from a local clone of
 github.com/OpenG1Humanoid/humanoid:
 
-  assets/configurator/repo-tree.json   every file in the parts repo with its size (fallback when the
-                                       GitHub API can't be reached; the page tries the live tree first)
-  assets/configurator/preview/*.bin    low-poly copy of every STL placed in robot_assembly.scad, already
-                                       moved to where it sits on the standing robot (zero pose, mm, z up)
-  assets/configurator/preview/index.json  piece id (= STL path in the repo) -> file, triangle count, style
+  assets/configurator/repo-tree.json   every file in the parts repo with its size, and each printable STL's
+                                       solid volume in cm³ (used for filament estimates; also the fallback
+                                       file list when the GitHub API can't be reached)
+  assets/configurator/preview/robot.pack  low-poly copy of every STL placed in robot_assembly.scad, already
+                                       moved to where it sits on the standing robot (zero pose, mm, z up),
+                                       with its outline edges; gzip-compressed, one download
+  assets/configurator/preview/loose.pack  the same for STLs that aren't on the robot (print copies' originals,
+                                       actuator parts...), only fetched to draw build-guide thumbnails
+  assets/configurator/preview/index.json  piece id (= STL path in the repo) -> pack, offsets, style
 
 Run it again whenever parts are added, moved or changed in the humanoid repo:
 
@@ -18,11 +22,11 @@ Run it again whenever parts are added, moved or changed in the humanoid repo:
 New STLs that robot_assembly.scad imports get a preview automatically. Parts that the assembly doesn't
 place (e.g. head camera inserts) are listed in EXTRA_PIECES below with the frame they sit in.
 """
+import gzip
 import json
 import math
 import os
 import re
-import struct
 import subprocess
 import sys
 
@@ -168,25 +172,43 @@ def placements(repo):
 
 
 # ---------------------------------------------------------------- mesh output
-def write_bin(path, verts, faces):
-    """Header: 'OG1P', u32 nverts, u32 ntris, f32 min[3], f32 max[3];
-    then i16 positions (quantised to the bbox), then u16 or u32 indices."""
-    lo = verts.min(0)
-    hi = verts.max(0)
-    span = np.maximum(hi - lo, 1e-6)
-    q = np.round((verts - lo) / span * 65535 - 32768).astype(np.int16)
-    idx = faces.astype(np.uint16 if len(verts) < 65536 else np.uint32)
-    with open(path, "wb") as fh:
-        fh.write(b"OG1P")
-        fh.write(struct.pack("<II6f", len(verts), len(faces), *lo, *hi))
-        fh.write(q.tobytes())
-        if len(q) % 2:
-            fh.write(b"\0\0")  # keep the index array 4-byte aligned
-        fh.write(idx.tobytes())
+class Pack:
+    """Pieces back to back, each 4-byte aligned: u16 positions (12-bit, quantised to the piece's
+    bounding box), then triangle indices, then outline edge pairs (u16, or u32 past 65535 vertices).
+    The file is gzipped; the page inflates it with DecompressionStream."""
+
+    def __init__(self, name):
+        self.name = name
+        self.buf = bytearray()
+
+    def _put(self, arr):
+        off = len(self.buf)
+        self.buf += arr.tobytes()
+        self.buf += b"\0" * (-len(self.buf) % 4)
+        return off
+
+    def add(self, verts, faces, edges):
+        lo = verts.min(0)
+        hi = verts.max(0)
+        span = np.maximum(hi - lo, 1e-6)
+        q = np.round((verts - lo) / span * 4095).astype(np.uint16)
+        it = np.uint16 if len(verts) < 65536 else np.uint32
+        return {"pack": self.name, "pos": self._put(q), "idx": self._put(faces.astype(it)),
+                "edge": self._put(edges.astype(it)), "nv": int(len(verts)), "nt": int(len(faces)),
+                "ne": int(len(edges)), "lo": np.round(lo, 3).tolist(), "hi": np.round(hi, 3).tolist()}
+
+    def write(self, folder):
+        with open(os.path.join(folder, self.name), "wb") as fh:
+            fh.write(gzip.compress(bytes(self.buf), 9, mtime=0))
 
 
-def safe_name(pid):
-    return re.sub(r"[^A-Za-z0-9_.-]+", "_", pid.replace("STL/", "")).replace(".stl", "").replace(".STL", "")
+def outline_edges(v, f, angle=32):
+    """Edges to draw: creases sharper than `angle` degrees, plus open boundaries."""
+    m = trimesh.Trimesh(v, f, process=False)
+    sharp = m.face_adjacency_edges[m.face_adjacency_angles > np.radians(angle)]
+    es = np.sort(m.edges, axis=1)
+    uniq, counts = np.unique(es, axis=0, return_counts=True)
+    return np.vstack([sharp.reshape(-1, 2), uniq[counts == 1]]).astype(np.int64)
 
 
 def cluster(v, f, cell):
@@ -206,7 +228,7 @@ def _dedupe(nf):
     return nf[np.sort(keep)]
 
 
-def build_piece(pid, mesh, matrix, style, budget=None):
+def build_piece(pack, mesh, matrix, style, budget=None):
     mesh = mesh.copy()
     mesh.apply_transform(matrix)
     mesh.merge_vertices()
@@ -233,23 +255,32 @@ def build_piece(pid, mesh, matrix, style, budget=None):
             break
         v, f = v2, f2
         cell *= 1.4
-    name = safe_name(pid) + ".bin"
-    write_bin(os.path.join(PREVIEW, name), np.asarray(v, np.float32), np.asarray(f))
-    return {"file": name, "tris": int(len(f)), "style": style,
-            "bounds": np.round(np.array([np.min(v, 0), np.max(v, 0)]), 1).tolist()}
+    v = np.asarray(v, np.float64)
+    f = np.asarray(f, np.int64)
+    info = pack.add(v, f, outline_edges(v, f))
+    info["style"] = style
+    return info
 
 
 def box_mesh(lo, hi):
     return trimesh.creation.box(extents=np.subtract(hi, lo), transform=T(*((np.add(lo, hi)) / 2)))
 
 
-def repo_tree(repo):
+def repo_tree(repo, meshes):
+    """[path, bytes] for every file; [path, bytes, cm3] for STLs in millimetres (solid volume)."""
     files = subprocess.check_output(["git", "-C", repo, "ls-files"], text=True).split("\n")
     sha = subprocess.check_output(["git", "-C", repo, "rev-parse", "HEAD"], text=True).strip()
     tree = []
     for p in files:
-        if p:
-            tree.append([p, os.path.getsize(os.path.join(repo, p))])
+        if not p:
+            continue
+        row = [p, os.path.getsize(os.path.join(repo, p))]
+        if p.lower().endswith(".stl") and not LOOSE_SKIP.match(p):
+            vol = abs(meshes(p).volume)
+            # the stock feet are in metres (the assembly scales them x1000); the rest are in mm
+            vol = vol * 1e6 if p.startswith("STL/legs/feet/") else vol / 1000.0
+            row.append(round(vol, 1))
+        tree.append(row)
     return {"sha": sha, "files": tree}
 
 
@@ -259,44 +290,54 @@ def main():
     for old in os.listdir(PREVIEW):
         os.remove(os.path.join(PREVIEW, old))
 
-    tree = repo_tree(repo)
-    with open(os.path.join(OUT, "repo-tree.json"), "w") as fh:
-        json.dump(tree, fh, separators=(",", ":"))
-    print(f"repo tree: {len(tree['files'])} files at {tree['sha'][:7]}")
+    cache = {}
 
+    def meshes(path):
+        if path not in cache:
+            cache.clear()  # keep memory down: the big STLs are only needed once or twice in a row
+            cache[path] = trimesh.load(os.path.join(repo, path), force="mesh")
+        return cache[path]
+
+    robot, loose = Pack("robot.pack"), Pack("loose.pack")
     styles = {p: s for p, _, s in EXTRA_PIECES}
     index = {}
     for pid, matrix in sorted(placements(repo).items()):
-        fp = os.path.join(repo, pid)
-        if not os.path.exists(fp):
+        if not os.path.exists(os.path.join(repo, pid)):
             print("  missing, skipped:", pid)
             continue
-        mesh = trimesh.load(fp, force="mesh")
-        index[pid] = build_piece(pid, mesh, matrix, styles.get(pid, style_for(pid)))
-        print(f"  {pid}: {index[pid]['tris']} tris")
+        index[pid] = build_piece(robot, meshes(pid), matrix, styles.get(pid, style_for(pid)))
+        print(f"  {pid}: {index[pid]['nt']} tris")
     fr = frames()
     for bid, (frame, lo, hi, style) in BOXES.items():
-        index[bid] = build_piece(bid, box_mesh(lo, hi), fr[frame], style)
+        index[bid] = build_piece(robot, box_mesh(lo, hi), fr[frame], style)
 
+    files = [p for p in subprocess.check_output(["git", "-C", repo, "ls-files"], text=True).split("\n") if p]
     placed_by_name = {}
     for pid in index:
         placed_by_name.setdefault(os.path.basename(pid), pid)
     alias = {}
-    for path, _ in tree["files"]:
+    for path in files:
         if not path.lower().endswith(".stl") or path in index or LOOSE_SKIP.match(path):
             continue
         if os.path.basename(path) in placed_by_name:
             alias[path] = placed_by_name[os.path.basename(path)]
             continue
-        mesh = trimesh.load(os.path.join(repo, path), force="mesh")
-        info = build_piece(path, mesh, np.eye(4), style_for(path), budget=lambda d: int(np.clip(d * 10, 400, 4000)))
+        info = build_piece(loose, meshes(path), np.eye(4), style_for(path), budget=lambda d: int(np.clip(d * 10, 400, 4000)))
         info["loose"] = True
         index[path] = info
-        print(f"  loose {path}: {info['tris']} tris")
+        print(f"  loose {path}: {info['nt']} tris")
+
+    tree = repo_tree(repo, meshes)
+    with open(os.path.join(OUT, "repo-tree.json"), "w") as fh:
+        json.dump(tree, fh, separators=(",", ":"))
+    robot.write(PREVIEW)
+    loose.write(PREVIEW)
     with open(os.path.join(PREVIEW, "index.json"), "w") as fh:
-        json.dump({"sha": tree["sha"], "pieces": index, "alias": alias}, fh, indent=1)
-    total = sum(os.path.getsize(os.path.join(PREVIEW, x)) for x in os.listdir(PREVIEW))
-    print(f"{len(index)} pieces, {sum(p['tris'] for p in index.values())} tris, {total / 1e6:.2f} MB")
+        json.dump({"sha": tree["sha"], "pieces": index, "alias": alias}, fh, separators=(",", ":"))
+    sizes = {x: os.path.getsize(os.path.join(PREVIEW, x)) / 1e6 for x in os.listdir(PREVIEW)}
+    print(f"repo tree: {len(tree['files'])} files at {tree['sha'][:7]}")
+    print(f"{len(index)} pieces, {sum(p['nt'] for p in index.values())} tris;",
+          ", ".join(f"{k} {v:.2f} MB" for k, v in sorted(sizes.items())))
 
 
 if __name__ == "__main__":

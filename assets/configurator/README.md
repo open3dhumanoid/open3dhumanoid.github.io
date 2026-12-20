@@ -16,8 +16,8 @@ Everything runs in the browser on GitHub Pages: no server, no build step for the
 | `guide.js` | Builds `BUILD_GUIDE.md` and the illustrated `BUILD_GUIDE.html` for a configuration (also used for the on-page preview). |
 | `icons.js` | Line-drawn hardware icons for the guide's shopping list (screws drawn from their size, bearings, servos, inserts, cameras…). |
 | `viewer.js` | The 3D preview (three.js). It also draws the guide's pictures off screen. |
-| `preview/` | Low-poly copies of every part, placed on the standing robot, plus "loose" copies of parts that aren't on the robot (used for thumbnails). Generated. |
-| `repo-tree.json` | Every file in the parts repo with its size, at the commit the previews were built from. Generated. |
+| `preview/` | `robot.pack`: low-poly copies of every part, placed on the standing robot, with their outlines, in one gzipped file. `loose.pack`: parts that aren't on the robot (only fetched for guide thumbnails). `index.json`: where each part is in the packs. Generated. |
+| `repo-tree.json` | Every file in the parts repo with its size, and each STL's solid volume (for filament estimates), at the commit the previews were built from. Generated. |
 | `vendor/` | three.js (trimmed bundle) and client-zip, with their licences. |
 
 ## Adding an option
@@ -34,6 +34,9 @@ Open `options.js`; the comment at the top explains every field. Typical cases:
   `showIf: { robot: ['openg1'] }`. All bundles currently come from the one repo in `REPO`; parts that
   live in another repo would need `configurator.js` to load a second file list.
 - `disabled: true, note: 'coming soon'` shows an option greyed out.
+- **Colours:** `COLOURS` in `options.js` has the swatches and the list of parts printed in the
+  secondary colour (`secondaryParts`, glob patterns); everything else is primary. Change that list to
+  move joints between the two colours.
 - **Pictures in the guide:** `figures` adds pictures from the repo to a section; `picture.with` and
   `picture.dir` control the rendered picture of that section on the robot. A hardware item can set
   `icon` (see `icons.js`) if the automatic guess from its name is wrong.
@@ -51,9 +54,16 @@ git clone https://github.com/OpenG1Humanoid/humanoid ../humanoid
 python tools/build_configurator.py ../humanoid
 ```
 
-That rewrites `preview/` and `repo-tree.json` (takes a few minutes). Commit both. Parts placed in
+That rewrites `preview/` and `repo-tree.json` (takes a few minutes; delete any old `preview/*.bin`
+files from before the packs). Commit both. Parts placed in
 `STL/robot_assembly.scad` get a preview automatically; parts it doesn't place (like the camera inserts)
 are listed in `EXTRA_PIECES` at the top of the script.
+
+## Loading speed
+
+The page starts fetching the preview (three.js, `index.json` and `robot.pack`, about 2 MB in all) as
+soon as it has finished loading and the browser is idle, so it's usually ready before anyone scrolls
+down to it. Outlines are precomputed, so the browser only unpacks and draws.
 
 ## How a download works
 

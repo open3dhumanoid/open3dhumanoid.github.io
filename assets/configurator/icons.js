@@ -8,6 +8,7 @@ const svg = (body, label) =>
   `<svg class="g-ico" viewBox="0 0 96 64" width="96" height="64" role="img" aria-label="${label}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
 
 export const GROUPS = [
+  ['filament', 'Filament'],
   ['motion', 'Motors and actuators'],
   ['electronics', 'Cameras and electronics'],
   ['frame', 'Frame'],
@@ -38,9 +39,9 @@ export function groupOf(kind) {
     bearing: 'bearing', insert: 'insert', screw: 'screw' }[kind] || 'other';
 }
 
-export function icon(item, kind = kindOf(item)) {
+export function icon(item, kind = kindOf(item), colour) {
   const draw = DRAW[kind] || DRAW.other;
-  return svg(draw(item), kind.replace('_', ' '));
+  return svg(draw(item, colour), kind.replace('_', ' '));
 }
 
 const DRAW = {
@@ -67,6 +68,14 @@ const DRAW = {
     for (let x = xs + pitch * 0.8; x < xe - pitch * 0.3; x += pitch) threads += `M${f(x)} ${f(cy - sh / 2)}L${f(x + pitch * 0.45)} ${f(cy + sh / 2)}`;
     const dim = `<path d="M${f(xs)} 52V56M${f(xe)} 52V56M${f(xs)} 54H${f(xe)}" stroke="${BLUE}" stroke-width="0.8"/>`;
     return `<path d="M${f(xs)} ${f(cy - sh / 2)}H${f(xe)}${tip}H${f(xs)}Z" fill="${PAPER}"/><path d="${threads}" stroke-width="0.7" opacity="0.7"/>${head}${dim}`;
+  },
+  /* filament spool, wound in the given colour */
+  spool(item, colour = '#ece6d6') {
+    let wraps = '';
+    for (let r = 9; r <= 21; r += 3) wraps += `<circle cx="48" cy="32" r="${r}" stroke="${INK}" stroke-width="0.35" opacity="0.35"/>`;
+    return `<circle cx="48" cy="32" r="27" fill="${PAPER}"/><circle cx="48" cy="32" r="23" fill="${colour}"/>${wraps}` +
+      `<circle cx="48" cy="32" r="8" fill="${PAPER}"/><circle cx="48" cy="32" r="3" fill="none"/>` +
+      `<path d="M71 32C80 32 84 40 90 46" stroke="${colour}" stroke-width="2.2"/><path d="M71 32C80 32 84 40 90 46" stroke="${INK}" stroke-width="0.5"/>`;
   },
   insert() {
     let knurl = '';

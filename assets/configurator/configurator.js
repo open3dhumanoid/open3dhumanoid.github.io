@@ -3,7 +3,7 @@
    a zip of the matching files from the parts repo plus a build guide.
    What the options are and which files they add lives in options.js.
    ========================================================================== */
-import { REPO, ROWS, BUNDLES, ALWAYS, CONNECTIONS } from './options.js';
+import { REPO, ROWS, BUNDLES, ALWAYS, CONNECTIONS, COLOURS } from './options.js';
 import { buildGuide, guideHtmlDocument, wireProgress, fmtBytes, shoppingList, GUIDE_CSS } from './guide.js';
 
 const HERE = new URL('./', import.meta.url).href;
@@ -31,9 +31,24 @@ function globRe(g) {
 const matchAny = (path, globs) => (globs || []).some((g) => globRe(g).test(path));
 
 /* ---------------------------------------------------------------- state */
+/* ---------------------------------------------------------------- colours */
+const HEX = /^#?([0-9a-f]{6})$/i;
+const presetHex = (id) => COLOURS.presets.find((c) => c.id === id)?.hex;
+const colourName = (hex) => COLOURS.presets.find((c) => c.hex.toLowerCase() === hex.toLowerCase())?.label || 'Custom';
+const roleOf = (path) => matchAny(path, COLOURS.secondaryParts) ? 'secondary' : 'primary';
+// dark tick on light colours, light tick on dark ones
+const tickFor = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.6 ? '#1e1c17' : '#f5eed8';
+};
+const colourRows = () => ROWS.filter((r) => r.type === 'colour');
+const coloursOf = (state) => Object.fromEntries(colourRows().map((r) => [r.id, state[r.id]]));
+
 function defaults() {
   const s = {};
   for (const r of ROWS) {
+    if (r.type === 'colour') { s[r.id] = presetHex(r.default) || '#cccccc'; continue; }
     const def = r.options.filter((o) => o.default && !o.disabled).map((o) => o.id);
     s[r.id] = r.type === 'multi' ? new Set(def) : (def[0] || r.options.find((o) => !o.disabled)?.id);
   }
@@ -46,6 +61,12 @@ function fromQuery(state) {
   for (const r of ROWS) {
     if (!q.has(r.id)) continue;
     any = true;
+    if (r.type === 'colour') {
+      const v = q.get(r.id);
+      const hex = presetHex(v) || (HEX.test(v) ? '#' + v.replace('#', '').toLowerCase() : null);
+      if (hex) state[r.id] = hex;
+      continue;
+    }
     const vals = q.get(r.id).split(',').filter((v) => r.options.some((o) => o.id === v && !o.disabled));
     if (r.type === 'multi') state[r.id] = new Set(vals);
     else if (vals[0]) state[r.id] = vals[0];
@@ -56,7 +77,7 @@ function fromQuery(state) {
 // chosen option ids, in the order the options are listed
 const chosen = (state, row) => row.type === 'multi'
   ? row.options.map((o) => o.id).filter((id) => state[row.id].has(id))
-  : [state[row.id]];
+  : [state[row.id]]; // single: option id; colour: #rrggbb
 
 function rowVisible(state, row) {
   if (!row.showIf) return true;
@@ -71,7 +92,7 @@ function resolve(state) {
   const ids = new Set(ALWAYS);
   const flags = new Set();
   for (const r of ROWS) {
-    if (!rowVisible(state, r)) continue;
+    if (!rowVisible(state, r) || r.type === 'colour') continue;
     for (const v of chosen(state, r)) {
       const o = r.options.find((x) => x.id === v);
       if (!o) continue;
@@ -135,7 +156,7 @@ function previewIds(allIds, bundles) {
 /* Pictures for the build guide, drawn by the 3D viewer: the whole configuration from two sides,
    each section highlighted on the robot, and a thumbnail of every part in the print list. */
 const thumbCache = new Map(); // piece id -> Blob
-async function makePictures(viewer, bundles, files, onStep) {
+async function makePictures(viewer, bundles, files, colours, onStep) {
   const pics = { overview: [], sections: {}, parts: {} };
   const blobs = new Map();
   if (!viewer) return { pics, blobs };
@@ -164,9 +185,10 @@ async function makePictures(viewer, bundles, files, onStep) {
   for (let i = 0; i < parts.length; i++) {
     const id = ids[i];
     if (id) {
-      if (!thumbCache.has(id)) thumbCache.set(id, await viewer.picture({ full: [id], size: [320, 320], dir: [1, 0.85, 1.3], fov: 18, margin: 1.1 }));
+      const key = id + colours[roleOf(id)];
+      if (!thumbCache.has(key)) thumbCache.set(key, await viewer.picture({ full: [id], size: [320, 320], dir: [1, 0.85, 1.3], fov: 18, margin: 1.1 }));
       const path = 'guide/parts/' + parts[i].path.replace(/^STL\//, '').replace(/\//g, '__').replace(/\.stl$/i, '.png');
-      if (put(path, thumbCache.get(id))) pics.parts[parts[i].path] = path;
+      if (put(path, thumbCache.get(key))) pics.parts[parts[i].path] = path;
     }
     tick();
   }
@@ -178,7 +200,7 @@ const activeConnections = (bundles) => CONNECTIONS.filter((c) => c.need.every((n
 function zipName(state) {
   const parts = [];
   for (const r of ROWS) {
-    if (!rowVisible(state, r) || r.id === 'extras') continue;
+    if (!rowVisible(state, r) || r.id === 'extras' || r.type === 'colour') continue;
     const vals = chosen(state, r);
     const def = r.options.filter((o) => o.default).map((o) => o.id);
     if (r.type === 'multi') { if (vals.length) parts.push(vals.join('-')); }
@@ -191,6 +213,7 @@ function configRows(state) {
   const rows = [];
   for (const r of ROWS) {
     if (!rowVisible(state, r)) continue;
+    if (r.type === 'colour') { rows.push({ row: r.label, value: `${colourName(state[r.id])} (${state[r.id]})`, swatch: state[r.id] }); continue; }
     const labels = chosen(state, r).map((v) => r.options.find((o) => o.id === v)?.label).filter(Boolean);
     rows.push({ row: r.label, value: labels.join(', ') || 'none' });
   }
@@ -200,7 +223,7 @@ function configRows(state) {
 /* ---------------------------------------------------------------- repo tree */
 async function snapshotTree() {
   const t = await (await fetch(HERE + 'repo-tree.json')).json();
-  return { sha: t.sha, live: false, files: t.files.map(([path, size]) => ({ path, size })) };
+  return { sha: t.sha, live: false, files: t.files.map(([path, size, vol]) => ({ path, size, vol })) };
 }
 
 async function liveTree() {
@@ -252,6 +275,7 @@ function init(el) {
     for (const r of ROWS) {
       if (r.advanced && !showAdvanced) continue;
       const vis = rowVisible(state, r);
+      if (r.type === 'colour') { grid.append(colourRow(r)); continue; }
       const row = document.createElement('div');
       row.className = 'cfg-row' + (vis ? '' : ' is-off');
       row.setAttribute('role', r.type === 'multi' ? 'group' : 'radiogroup');
@@ -300,12 +324,76 @@ function init(el) {
 
   moreBtn?.addEventListener('click', () => { showAdvanced = !showAdvanced; renderRows(); });
 
+  /* a colour row: preset swatches plus a custom colour picker */
+  function colourRow(r) {
+    const row = document.createElement('div');
+    row.className = 'cfg-row cfg-row--colour';
+    row.setAttribute('role', 'radiogroup');
+    row.setAttribute('aria-labelledby', `cfg-${r.id}-label`);
+    row.innerHTML = `<div class="cfg-label" id="cfg-${r.id}-label"><span>${r.label}</span><small data-name></small></div><div class="cfg-swatches"></div>`;
+    const box = row.querySelector('.cfg-swatches');
+    const swatch = (id, title, hex, custom) => {
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `cfg-${r.id}`;
+      input.id = `cfg-${r.id}-${id}`;
+      input.dataset.hex = hex || '';
+      const label = document.createElement('label');
+      label.htmlFor = input.id;
+      label.className = 'cfg-swatch' + (custom ? ' cfg-swatch--custom' : '');
+      label.title = title;
+      label.innerHTML = `<span class="sr">${title}</span>`;
+      if (!custom) {
+        label.style.setProperty('--c', hex);
+        label.style.setProperty('--tick', tickFor(hex));
+        input.addEventListener('change', () => setColour(r, hex));
+      }
+      box.append(input, label);
+      return { input, label };
+    };
+    COLOURS.presets.forEach((c) => swatch(c.id, c.label, c.hex));
+    const cu = swatch('custom', 'Custom colour', null, true);
+    const pick = document.createElement('input');
+    pick.type = 'color';
+    pick.setAttribute('aria-label', `Custom ${r.label.toLowerCase()}`);
+    cu.label.append(pick);
+    pick.addEventListener('input', () => setColour(r, pick.value, false));
+    pick.addEventListener('change', () => setColour(r, pick.value));
+    cu.input.addEventListener('change', () => setColour(r, pick.value));
+    row.sync = () => {
+      const hex = state[r.id];
+      const preset = COLOURS.presets.find((c) => c.hex.toLowerCase() === hex.toLowerCase());
+      box.querySelectorAll('input[type=radio]').forEach((i) => { i.checked = preset ? i.dataset.hex === preset.hex : i === cu.input; });
+      cu.label.style.setProperty('--c', preset ? 'transparent' : hex);
+      cu.label.style.setProperty('--tick', tickFor(hex));
+      el.style.setProperty(`--cfg-${r.id}`, hex);
+      cu.label.classList.toggle('is-set', !preset);
+      pick.value = hex;
+      row.querySelector('[data-name]').textContent = preset ? preset.label : hex;
+    };
+    row.dataset.row = r.id;
+    row.sync();
+    return row;
+  }
+
+  function setColour(r, hex, commit = true) {
+    state[r.id] = hex.toLowerCase();
+    grid.querySelector(`[data-row="${r.id}"]`)?.sync();
+    if (viewer) viewer.setColours(coloursOf(state), roleOf);
+    if (commit) update(false);
+  }
+
   /* summary + preview */
   function update(refit) {
     const { bundles, flags } = resolve(state);
     const q = new URLSearchParams(location.search);
     for (const r of ROWS) {
       const def = defaults()[r.id];
+      if (r.type === 'colour') {
+        const preset = COLOURS.presets.find((c) => c.hex.toLowerCase() === state[r.id]);
+        if (state[r.id] !== def) q.set(r.id, preset ? preset.id : state[r.id].slice(1)); else q.delete(r.id);
+        continue;
+      }
       const cur = chosen(state, r).join(',');
       const d = r.options.map((o) => o.id).filter((id) => r.type === 'multi' ? def.has(id) : def === id).join(',');
       if (cur !== d) q.set(r.id, cur); else q.delete(r.id);
@@ -338,14 +426,19 @@ function init(el) {
       }
       if (!hasParts) out.innerHTML = '<div class="pl"><span class="ln">!</span><span>Pick at least one section.</span></div>';
     }
-    if (viewer) viewer.setActive(previewIds(viewer.ids(), bundles), { refit });
+    if (viewer) {
+      viewer.setColours(coloursOf(state), roleOf);
+      viewer.setActive(previewIds(viewer.ids(), bundles), { refit });
+    }
   }
 
   /* guide preview */
   async function guideFor(t, { src, onPictures } = {}) {
     const { bundles, flags } = resolve(state);
     const { files, byPath } = collect(t.files, bundles, flags);
-    const { pics, blobs } = await makePictures(viewer, bundles, files, onPictures);
+    const colours = coloursOf(state);
+    const { pics, blobs } = await makePictures(viewer, bundles, files, colours, onPictures);
+    const volumes = new Map(tree.files.filter((f) => f.vol != null).map((f) => [f.path, f.vol]));
     const guide = buildGuide({
       config: configRows(state),
       bundles,
@@ -359,6 +452,9 @@ function init(el) {
         bytes: files.reduce((a, f) => a + f.size, 0)
       },
       pics,
+      colours: Object.fromEntries(colourRows().map((r) => [r.id, { hex: state[r.id], name: colourName(state[r.id]), label: r.label }])),
+      roleOf,
+      volumes,
       src: src ? (p) => src(p, blobs) : undefined
     });
     return { bundles, flags, files, byPath, blobs, ...guide };
@@ -547,25 +643,32 @@ function init(el) {
   }).catch(() => setStatus('Could not load the file list.', true));
   update(false);
 
-  // only load three.js and the meshes once the section is close to the screen
-  const io = new IntersectionObserver(async (e) => {
-    if (!e[0].isIntersecting) return;
-    io.disconnect();
+  // Start loading the preview as soon as the page is idle, so it's usually ready by the time
+  // anyone scrolls down; or straight away if the section is already near the screen.
+  let started = false;
+  async function startViewer() {
+    if (started) return;
+    started = true;
     try {
       const { createViewer } = await import('./viewer.js');
       viewer = createViewer(view, {
         base: HERE + 'preview/',
-        onProgress: (d, n) => { viewStatus.textContent = d < n ? `Loading preview ${d}/${n}` : ''; }
+        onProgress: (f, done) => { viewStatus.textContent = done ? '' : `Loading preview ${Math.round(f * 100)}%`; }
       });
+      viewer.setColours(coloursOf(state), roleOf);
       await viewer.ready;
       update(true);
       el.querySelector('[data-cfg-fit]')?.addEventListener('click', () => viewer.fit());
     } catch (err) {
       console.error(err);
-      viewStatus.textContent = 'Preview needs WebGL, which this browser has turned off.';
+      viewStatus.textContent = 'The 3D preview needs WebGL and a recent browser.';
     }
-  }, { rootMargin: '400px' });
+  }
+  const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); startViewer(); } }, { rootMargin: '600px' });
   io.observe(view);
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+  if (document.readyState === 'complete') idle(startViewer);
+  else window.addEventListener('load', () => idle(startViewer), { once: true });
 }
 
 const root = document.querySelector('[data-cfg]');

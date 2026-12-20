@@ -31,6 +31,30 @@ export function shoppingList(bundles, connections = []) {
   });
 }
 
+/* Filament for each print colour, from the solid volume of the STLs in that colour.
+   PLA is about 1.24 g/cm³; real prints with 4 walls and normal infill use less than solid. */
+export function filament(files, colours, roleOf, volumes) {
+  if (!colours || !roleOf) return [];
+  const out = [];
+  for (const [role, c] of Object.entries(colours)) {
+    const parts = files.filter((f) => f.kind === 'part' && /\.stl$/i.test(f.path) && roleOf(f.path) === role);
+    if (!parts.length) continue;
+    const known = parts.filter((f) => volumes?.has(f.path));
+    const cm3 = known.reduce((a, f) => a + volumes.get(f.path), 0);
+    const g = cm3 * 1.24;
+    const kg = g >= 1000 ? (g / 1000).toFixed(1) + ' kg' : Math.round(g / 10) * 10 + ' g';
+    out.push({
+      item: `Filament, ${c.label.toLowerCase()}: ${c.name}`,
+      kind: 'spool', group: 'filament', colour: c.hex,
+      qty: known.length ? `≤ ${kg}` : 'TBC',
+      where: `${parts.length} parts, ${Math.round(cm3)} cm³ if printed solid (PLA)` +
+        (known.length < parts.length ? `; ${parts.length - known.length} not measured` : '') +
+        `. That's the most it could take; with 4 walls and 15–20 % infill expect very roughly half (about ${g / 2 >= 1000 ? (g / 2000).toFixed(1) + ' kg' : Math.round(g / 20) * 10 + ' g'}).`
+    });
+  }
+  return out;
+}
+
 /* ---------------------------------------------------------------- the guide */
 export function buildGuide(ctx) {
   const { config, bundles, files, connections, source, date, stats, pics = {} } = ctx;
@@ -42,7 +66,12 @@ export function buildGuide(ctx) {
 
   const steps = bundles.filter((b) => b.assemble);
   const printable = bundles.filter((b) => b.id !== 'common' && (b.print || files.some((f) => f.bundle === b.id && f.kind === 'part' && /\.stl$/i.test(f.path))));
-  const shop = shoppingList(bundles, connections);
+  const shop = [...filament(files, ctx.colours, ctx.roleOf, ctx.volumes), ...shoppingList(bundles, connections)];
+  const roleOf = ctx.roleOf || (() => null);
+  const chip = (path) => {
+    const c = ctx.colours?.[roleOf(path)];
+    return c ? `<span class="g-chip" style="--c:${c.hex}" title="${escHtml(c.label + ': ' + c.name)}"></span>` : '';
+  };
   const docs = files.filter((f) => f.kind === 'doc');
   const scad = files.filter((f) => /\.scad$/.test(f.path));
   const figures = (b) => (b.figures || []).filter((fig) => files.some((f) => f.path === fig.src));
@@ -71,7 +100,7 @@ export function buildGuide(ctx) {
     `<div class="g-cover-text">`,
     `<p class="g-eyebrow"><span class="g-dot"></span>OpenG1 · build guide</p>`,
     `<h1>Your OpenG1</h1>`,
-    `<dl class="g-config">${config.map((c) => `<div><dt>${escHtml(c.row)}</dt><dd>${escHtml(c.value)}</dd></div>`).join('')}</dl>`,
+    `<dl class="g-config">${config.map((c) => `<div><dt>${escHtml(c.row)}</dt><dd>${c.swatch ? `<span class="g-chip" style="--c:${c.swatch}"></span>` : ''}${escHtml(c.value)}</dd></div>`).join('')}</dl>`,
     `<dl class="g-stats">`,
     `<div><dt>Files</dt><dd>${stats.files}</dd></div><div><dt>STL</dt><dd>${stats.stl}</dd></div>`,
     `<div><dt>Download</dt><dd>${fmtBytes(stats.bytes)}</dd></div><div><dt>To buy</dt><dd>${shop.length}</dd></div>`,
@@ -125,7 +154,7 @@ export function buildGuide(ctx) {
       if (!rows.length) continue;
       H(`<h3>${title}</h3><div class="g-hw">`);
       for (const s of rows) {
-        H(`<div class="g-hw-card"><div class="g-hw-ico">${icon(s.item, s.kind)}</div><div class="g-hw-qty">${s.qty === 'TBC' ? 'TBC' : '×' + escHtml(s.qty)}</div><div class="g-hw-name">${escHtml(s.item)}</div><div class="g-hw-where">${escHtml(s.where)}</div></div>`);
+        H(`<div class="g-hw-card"><div class="g-hw-ico">${icon(s.item, s.kind, s.colour)}</div><div class="g-hw-qty">${s.qty === 'TBC' || /^≤/.test(s.qty) ? escHtml(s.qty) : '×' + escHtml(s.qty)}</div><div class="g-hw-name">${escHtml(s.item)}</div><div class="g-hw-where">${escHtml(s.where)}</div></div>`);
       }
       H(`</div>`);
     }
@@ -139,13 +168,22 @@ export function buildGuide(ctx) {
   /* ---- print list */
   M('## Print list', '');
   H(`<section id="print-list"><h2><span class="g-h-num">03</span>Print list</h2>`);
+  if (ctx.colours) {
+    const legend = Object.values(ctx.colours).map((c) => `${c.label}: ${c.name}`).join(' · ');
+    M(`Colours: ${legend}. Each part's colour is in the table.`, '');
+    H(`<p class="g-legend">${Object.values(ctx.colours).map((c) => `<span><span class="g-chip" style="--c:${c.hex}"></span>${escHtml(c.label)}: ${escHtml(c.name)}</span>`).join('')}</p>`);
+  }
   for (const b of printable) {
     const own = files.filter((f) => f.bundle === b.id && /\.stl$/i.test(f.path) && f.kind === 'part');
     M(`### ${b.title}`, '');
     if (b.print) M(dedent(b.print), '');
     if (own.length) {
-      M('| File | Size |', '|---|---|');
-      for (const f of own) M(`| \`${f.path}\` | ${fmtBytes(f.size)} |`);
+      const withColour = !!ctx.colours;
+      M(withColour ? '| File | Colour | Size |' : '| File | Size |', withColour ? '|---|---|---|' : '|---|---|');
+      for (const f of own) {
+        const c = ctx.colours?.[roleOf(f.path)];
+        M(withColour ? `| \`${f.path}\` | ${c ? c.name : ''} | ${fmtBytes(f.size)} |` : `| \`${f.path}\` | ${fmtBytes(f.size)} |`);
+      }
       M('');
     }
     H(`<h3 id="print-${slug(b.title)}">${escHtml(b.title)}</h3>`);
@@ -154,7 +192,7 @@ export function buildGuide(ctx) {
       H(`<div class="g-parts">`);
       for (const f of own) {
         const t = pics.parts?.[f.path];
-        H(`<label class="g-part"><input type="checkbox" class="g-tick" data-g-step="print:${escHtml(f.path)}">${t ? `<img src="${src(t)}" alt="" loading="lazy">` : '<span class="g-part-none">no preview</span>'}<span class="g-part-name">${escHtml(base(f.path).replace(/\.stl$/i, ''))}</span><span class="g-part-meta">${escHtml(f.path.split('/').slice(0, -1).join('/'))}/ · ${fmtBytes(f.size)}</span></label>`);
+        H(`<label class="g-part"><input type="checkbox" class="g-tick" data-g-step="print:${escHtml(f.path)}">${t ? `<img src="${src(t)}" alt="" loading="lazy">` : '<span class="g-part-none">no preview</span>'}<span class="g-part-name">${chip(f.path)}${escHtml(base(f.path).replace(/\.stl$/i, ''))}</span><span class="g-part-meta">${escHtml(f.path.split('/').slice(0, -1).join('/'))}/ · ${fmtBytes(f.size)}</span></label>`);
       }
       H(`</div>`);
     }
@@ -436,6 +474,8 @@ body:has(> .guide){margin:0;background:#eee4c3;
 .g-part img,.g-part-none{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fbf7ea;border:1px solid rgba(30,28,23,.15)}
 .g-part-none{display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .g-part-name{font-size:12.5px;line-height:1.2;overflow-wrap:anywhere}
+.g-chip{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--c);border:1px solid var(--ink);border-radius:50%}
+.g-legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-family:"Share Tech Mono",ui-monospace,monospace;font-size:13px;letter-spacing:.06em}
 .g-part-meta{font-size:11px;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
 .g-part .g-tick{position:absolute;top:12px;left:12px;margin:0}
 .g-part:has(.g-tick:checked){background:#e3ead9}

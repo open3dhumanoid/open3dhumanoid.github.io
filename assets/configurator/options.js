@@ -39,6 +39,11 @@
                (e.g. knee variants with the legs). Sections with assembly steps get a
                picture of their parts on your robot automatically.
 
+   COLOURS is the print colour scheme: preset swatches for the two colour
+   rows, and which parts print in the secondary colour (everything else is
+   primary). The preview, the guide's pictures and its filament estimate
+   all follow it.
+
    CONNECTIONS are guide sections that only appear when all the bundles they
    `need` are in the download (e.g. fitting the arms to the torso). They can
    have `hardware` too.
@@ -92,6 +97,18 @@ export const ROWS = [
     ]
   },
   {
+    id: 'primary',
+    label: 'Primary colour',
+    type: 'colour',
+    default: 'bone'
+  },
+  {
+    id: 'secondary',
+    label: 'Secondary colour',
+    type: 'colour',
+    default: 'charcoal'
+  },
+  {
     id: 'knee',
     label: 'Knee link',
     type: 'single',
@@ -125,6 +142,35 @@ export const ROWS = [
     ]
   }
 ];
+
+/* Print colours. Rows of type 'colour' offer these swatches plus a custom colour picker. */
+export const COLOURS = {
+  presets: [
+    { id: 'bone',     label: 'Bone white',  hex: '#ece6d6' },
+    { id: 'grey',     label: 'Light grey',  hex: '#b8bbbe' },
+    { id: 'silver',   label: 'Silver',      hex: '#8c9196' },
+    { id: 'charcoal', label: 'Charcoal',    hex: '#2d2c29' },
+    { id: 'red',      label: 'Signal red',  hex: '#b5391a' },
+    { id: 'orange',   label: 'Orange',      hex: '#e8772e' },
+    { id: 'yellow',   label: 'Yellow',      hex: '#e2b93b' },
+    { id: 'green',    label: 'Green',       hex: '#3e7a52' },
+    { id: 'blue',     label: 'Cobalt',      hex: '#2f4f9f' }
+  ],
+  // Parts printed in the secondary colour: a few of the joints, picked out like the accents on a G1.
+  // Everything else (links, panels, the rest of the joints) is primary. Globs match repo paths, so
+  // print copies (e.g. torso_frame/print/...) follow their originals.
+  secondaryParts: [
+    '**/*_shoulder_roll_*.stl',            // shoulder roll yoke and its cartridge
+    '**/actuators/elbow/*_elbow_{cap,cartridge,horn_hub}.stl',
+    '**/*_wrist_pitch_*.stl',              // wrist knuckle
+    'STL/legs/*_hip_roll_link_*.stl',      // hip roll (holds the thigh yaw actuator)
+    'STL/legs/*_ankle_roll_link_*.stl',    // feet
+    'STL/legs/waist_*.stl',                // waist joint
+    'STL/torso_frame/**/shoulder_block_*.stl',
+    'STL/torso_frame/**/hatch_*.stl',
+    'STL/head/brow_*.stl'
+  ]
+};
 
 /* Always included, whatever is chosen. */
 export const ALWAYS = ['common'];
