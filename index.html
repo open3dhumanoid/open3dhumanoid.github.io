@@ -93,7 +93,7 @@
 
         <!-- OpenG1 robot: limbs swing about their joints between two poses -->
         <figure class="hero-fig">
-          <svg class="OpenG1" viewBox="0 0 600 600" role="img" aria-label="Line drawing of the OpenG1 humanoid robot inside a circle and square, its arms and legs moving between two poses">
+          <svg class="vitruvian OpenG1" viewBox="0 0 600 600" role="img" aria-label="Line drawing of the OpenG1 humanoid robot inside a circle and square, its arms and legs moving between two poses">
             <path class="s-ink" d="M300 30V570M30 300H570" fill="none" stroke-width="0.6" stroke-opacity="0.4" stroke-dasharray="22 4 3 4"/>
             <circle class="s-acc" cx="300" cy="300" r="231" fill="none" stroke-width="1.2"/>
 
@@ -108,7 +108,7 @@
             <rect class="s-acc" x="110" y="151" width="380" height="380" fill="none" stroke-width="1.2"/>
 
             <!-- ghost lines: both poses at once -->
-            <path class="s-acc" d="M248 221H112M352 221H488M248 221L133.9 146.9M352 221L466.1 146.9M283 336V531M317 336V531M283 336L203.7 514.1M317 336L396.3 514.1" fill="none" stroke-width="0.8" stroke-dasharray="3 4" stroke-opacity="0.55"/>
+            <path class="s-acc" d="M248 221H112M352 221H488M248 221L133.9 146.9M352 221L466.1 146.9M270 336V531M330 336V531M270 336L190.7 514.1M330 336L409.3 514.1" fill="none" stroke-width="0.8" stroke-dasharray="3 4" stroke-opacity="0.55"/>
 
             <!-- radius dimension -->
             <path class="s-acc2" d="M300 300L468 441" fill="none" stroke-width="1"/>
@@ -116,61 +116,87 @@
             <text class="f-acc2 halo" x="0" y="0" transform="translate(427 397) rotate(40)" text-anchor="middle" font-size="14">R 231.00</text>
 
             <g class="robot">
+              <!-- waist column and pelvis -->
+              <rect x="290" y="286" width="20" height="24"/>
+              <path class="thin" d="M290 292H310M290 307H310"/>
+              <path d="M281 308H319Q325 308 325 314V328Q325 334 319 334H281Q275 334 275 328V314Q275 308 281 308Z"/>
+              <path class="thin" d="M300 308V334"/>
               <g class="leg-l">
-                <rect x="278" y="343" width="10" height="78"/>
-                <rect x="278.5" y="433" width="9" height="74"/>
-                <path class="open" d="M283 517.5V522"/>
-                <rect x="268" y="522" width="30" height="9"/>
-                <path class="cl" d="M283 343V421M283 433V507"/>
-                <circle cx="283" cy="427" r="7"/>
-                <circle cx="283" cy="512" r="5.5"/>
-                <path class="thin" d="M277 427H289M283 421V433M278.5 512H287.5M283 507.5V516.5"/>
+                <path d="M256 338Q256 323 270 323Q284 323 284 338L282 414Q281 420 275 420H265Q259 420 258 414Z"/>
+                <path class="thin" d="M259 374Q270 377 281 374"/>
+                <circle class="thin" cx="270.0" cy="326.0" r="1.2"/><circle class="thin" cx="279.5" cy="332.9" r="1.2"/><circle class="thin" cx="275.9" cy="344.1" r="1.2"/><circle class="thin" cx="264.1" cy="344.1" r="1.2"/><circle class="thin" cx="260.5" cy="332.9" r="1.2"/>
+                <path d="M262 434H278L276 505H264Z"/>
+                <circle class="thin" cx="270" cy="452" r="3.6"/>
+                <circle class="thin" cx="270" cy="472" r="2.8"/>
+                <path class="open" d="M270 517.5V521"/>
+                <path d="M254 531V526Q254 521 260 521H280Q286 521 286 526V531Z"/>
+                <path class="thin" d="M259 526.5H281"/>
+                <path class="cl" d="M270 344V418M270 436V507"/>
+                <circle cx="270" cy="427" r="9"/>
+                <circle class="thin" cx="270" cy="427" r="4"/>
+                <circle cx="270" cy="512" r="5.5"/>
+                <path class="thin" d="M261 427H279M270 418V436M265.5 512H274.5M270 507.5V516.5"/>
               </g>
               <g class="leg-r">
-                <rect x="312" y="343" width="10" height="78"/>
-                <rect x="312.5" y="433" width="9" height="74"/>
-                <path class="open" d="M317 517.5V522"/>
-                <rect x="302" y="522" width="30" height="9"/>
-                <path class="cl" d="M317 343V421M317 433V507"/>
-                <circle cx="317" cy="427" r="7"/>
-                <circle cx="317" cy="512" r="5.5"/>
-                <path class="thin" d="M311 427H323M317 421V433M312.5 512H321.5M317 507.5V516.5"/>
+                <path d="M344 338Q344 323 330 323Q316 323 316 338L318 414Q319 420 325 420H335Q341 420 342 414Z"/>
+                <path class="thin" d="M341 374Q330 377 319 374"/>
+                <circle class="thin" cx="330.0" cy="326.0" r="1.2"/><circle class="thin" cx="339.5" cy="332.9" r="1.2"/><circle class="thin" cx="335.9" cy="344.1" r="1.2"/><circle class="thin" cx="324.1" cy="344.1" r="1.2"/><circle class="thin" cx="320.5" cy="332.9" r="1.2"/>
+                <path d="M338 434H322L324 505H336Z"/>
+                <circle class="thin" cx="330" cy="452" r="3.6"/>
+                <circle class="thin" cx="330" cy="472" r="2.8"/>
+                <path class="open" d="M330 517.5V521"/>
+                <path d="M346 531V526Q346 521 340 521H320Q314 521 314 526V531Z"/>
+                <path class="thin" d="M341 526.5H319"/>
+                <path class="cl" d="M330 344V418M330 436V507"/>
+                <circle cx="330" cy="427" r="9"/>
+                <circle class="thin" cx="330" cy="427" r="4"/>
+                <circle cx="330" cy="512" r="5.5"/>
+                <path class="thin" d="M339 427H321M330 418V436M334.5 512H325.5M330 507.5V516.5"/>
               </g>
               <g class="arm-l">
-                <rect x="186" y="217" width="54" height="8"/>
-                <rect x="136" y="217.5" width="38" height="7"/>
-                <path class="open" d="M125 211V231M125 213H113V217M125 229H113V225"/>
-                <path class="cl" d="M186 221H240M136 221H174"/>
-                <circle cx="180" cy="221" r="6"/>
-                <circle cx="130" cy="221" r="4.5"/>
-                <path class="thin" d="M175 221H185M180 216V226M126.5 221H133.5M130 217.5V224.5"/>
+                <path d="M240 214H200Q193 214 193 221Q193 228 200 228H240Z"/>
+                <path d="M176 214.5L142 216Q137 216 137 221Q137 226 142 226L176 227.5Z"/>
+                <path d="M128 213H118Q113 213 113 218V224Q113 229 118 229H128Z"/>
+                <path class="thin" d="M113 218H120M113 221.5H120M113 225H120"/>
+                <path class="cl" d="M140 221H238"/>
+                <circle cx="184" cy="221" r="9"/>
+                <circle class="thin" cx="184" cy="221" r="4"/>
+                <circle cx="132" cy="221" r="4.5"/>
+                <path class="thin" d="M175 221H193M184 212V230M128.5 221H135.5M132 217.5V224.5"/>
               </g>
               <g class="arm-r">
-                <rect x="360" y="217" width="54" height="8"/>
-                <rect x="426" y="217.5" width="38" height="7"/>
-                <path class="open" d="M475 211V231M475 213H487V217M475 229H487V225"/>
-                <path class="cl" d="M360 221H414M426 221H464"/>
-                <circle cx="420" cy="221" r="6"/>
-                <circle cx="470" cy="221" r="4.5"/>
-                <path class="thin" d="M415 221H425M420 216V226M466.5 221H473.5M470 217.5V224.5"/>
+                <path d="M360 214H400Q407 214 407 221Q407 228 400 228H360Z"/>
+                <path d="M424 214.5L458 216Q463 216 463 221Q463 226 458 226L424 227.5Z"/>
+                <path d="M472 213H482Q487 213 487 218V224Q487 229 482 229H472Z"/>
+                <path class="thin" d="M487 218H480M487 221.5H480M487 225H480"/>
+                <path class="cl" d="M460 221H362"/>
+                <circle cx="416" cy="221" r="9"/>
+                <circle class="thin" cx="416" cy="221" r="4"/>
+                <circle cx="468" cy="221" r="4.5"/>
+                <path class="thin" d="M425 221H407M416 212V230M471.5 221H464.5M468 217.5V224.5"/>
               </g>
-              <!-- neck, head, torso, waist, pelvis, shoulder beam -->
-              <rect x="295" y="199" width="10" height="17"/>
-              <path d="M286 160H314L320 166V193L314 199H286L280 193V166Z"/>
-              <rect x="284" y="175" width="32" height="6"/>
-              <path d="M256 226H344L330 288H270Z"/>
-              <path class="thin" d="M265 233H335L324 281H276Z"/>
-              <path class="open" d="M294 288V310M306 288V310"/>
-              <path d="M270 310H330L336 330H264Z"/>
-              <rect x="240" y="216" width="120" height="10"/>
-              <path class="cl" d="M300 154V344"/>
+              <!-- neck, torso, dome head (after the logo), shoulder actuators -->
+              <rect x="292" y="200" width="16" height="13"/>
+              <path class="thin" d="M292 205H308M292 209H308"/>
+              <path d="M270 211H330Q340 211 340 221V256Q340 264 335 271L327 284Q323 290 315 290H285Q277 290 273 284L265 271Q260 264 260 256V221Q260 211 270 211Z"/>
+              <path class="thin" d="M260 234Q300 239 340 234M279 211L283 235.5M321 211L317 235.5M268 258Q300 264 332 258"/>
+              <circle class="thin" cx="277" cy="246" r="1.3"/><circle class="thin" cx="323" cy="246" r="1.3"/><circle class="thin" cx="283" cy="278" r="1.3"/><circle class="thin" cx="317" cy="278" r="1.3"/><circle class="thin" cx="300" cy="274" r="1.3"/>
+              <path d="M246 199C246 171 270 154 300 154C330 154 354 171 354 199Q300 207 246 199Z"/>
+              <path class="thin" d="M254 197C253 182 260 168 273 160C276 172 272 186 267 199ZM346 197C347 182 340 168 327 160C324 172 328 186 333 199Z"/>
+              <path d="M280 184H320Q327 184 327 191Q327 198 320 198H280Q273 198 273 191Q273 184 280 184Z"/>
+              <path class="thin" d="M278 189H322M278 193H322"/>
+              <path class="eye" d="M283 176H293M307 176H317"/>
+              <path class="cl" d="M300 150V344"/>
+              <circle cx="248" cy="221" r="14"/>
+              <circle cx="352" cy="221" r="14"/>
+              <circle class="thin" cx="248.0" cy="210.5" r="1.2"/><circle class="thin" cx="258.0" cy="217.8" r="1.2"/><circle class="thin" cx="254.2" cy="229.5" r="1.2"/><circle class="thin" cx="241.8" cy="229.5" r="1.2"/><circle class="thin" cx="238.0" cy="217.8" r="1.2"/><circle class="thin" cx="352.0" cy="210.5" r="1.2"/><circle class="thin" cx="362.0" cy="217.8" r="1.2"/><circle class="thin" cx="358.2" cy="229.5" r="1.2"/><circle class="thin" cx="345.8" cy="229.5" r="1.2"/><circle class="thin" cx="342.0" cy="217.8" r="1.2"/>
               <!-- fixed joints: shoulders, waist, hips -->
-              <circle cx="248" cy="221" r="8"/>
-              <circle cx="352" cy="221" r="8"/>
+              <circle cx="248" cy="221" r="6.5"/>
+              <circle cx="352" cy="221" r="6.5"/>
               <circle cx="300" cy="300" r="7"/>
-              <circle cx="283" cy="336" r="7"/>
-              <circle cx="317" cy="336" r="7"/>
-              <path class="thin" d="M241 221H255M248 214V228M345 221H359M352 214V228M294 300H306M300 294V306M277 336H289M283 330V342M311 336H323M317 330V342"/>
+              <circle cx="270" cy="336" r="6"/>
+              <circle cx="330" cy="336" r="6"/>
+              <path class="thin" d="M241.5 221H254.5M248 214.5V227.5M345.5 221H358.5M352 214.5V227.5M294 300H306M300 294V306M264 336H276M270 330V342M324 336H336M330 330V342"/>
             </g>
           </svg>
           <figcaption><span>Fig. 1 — concept pose study</span><span>1 : 1 · R 231</span></figcaption>
@@ -213,9 +239,10 @@
       <article class="card">
         <div class="card-head"><span>A.01</span><span class="accent">Printable</span></div>
         <svg class="card-art" viewBox="0 0 200 160" aria-hidden="true">
-          <path class="s-acc" d="M100 0V160M0 80H200" fill="none" stroke-width="0.5" stroke-dasharray="10 3 2 3" stroke-opacity="0.7"/>
-          <path class="s-ink" data-art="maurer" fill="none" stroke-width="0.45"/>
-          <path class="s-acc" data-art="rose" fill="none" stroke-width="1.1"/>
+          <path class="s-acc" d="M0 80H200" fill="none" stroke-width="0.5" stroke-dasharray="10 3 2 3" stroke-opacity="0.7"/>
+          <path class="s-ink" data-art="boneWalls" fill="none" stroke-width="0.6"/>
+          <path class="s-ink" data-art="boneCells" fill="none" stroke-width="0.55"/>
+          <path class="s-acc f-card" data-art="boneBores" fill-rule="evenodd" stroke-width="1.1"/>
         </svg>
         <div class="card-body">
           <h3>Printed structure</h3>
@@ -229,8 +256,11 @@
       <article class="card">
         <div class="card-head"><span>A.02</span><span class="accent">Open</span></div>
         <svg class="card-art" viewBox="0 0 200 160" aria-hidden="true">
-          <path class="s-ink" data-art="moire1" fill="none" stroke-width="0.8"/>
-          <path class="s-acc2" data-art="moire2" fill="none" stroke-width="0.8"/>
+          <path class="s-ink" data-art="fanInk" fill="none" stroke-width="0.8"/>
+          <path class="s-acc2" data-art="fanBlue" fill="none" stroke-width="0.8"/>
+          <path class="s-ink f-card" data-art="fanVias" stroke-width="0.8"/>
+          <path class="s-acc2 f-card" data-art="fanViasBlue" stroke-width="0.8"/>
+          <path class="s-acc f-card" data-art="fanChip" stroke-width="1"/>
         </svg>
         <div class="card-body">
           <h3>Everything public</h3>
@@ -244,14 +274,20 @@
       <article class="card">
         <div class="card-head"><span>A.03</span><span class="accent">G1-based</span></div>
         <svg class="card-art" viewBox="0 0 200 160" aria-hidden="true">
-          <path class="s-acc" d="M100 0V160M0 80H200" fill="none" stroke-width="0.5" stroke-dasharray="10 3 2 3" stroke-opacity="0.7"/>
-          <path class="s-ink" data-art="tessA" fill="none" stroke-width="1"/>
-          <path class="s-acc" data-art="tessW" fill="none" stroke-width="1"/>
+          <path class="s-ink" data-art="gitBoxes" fill="none" stroke-width="0.4" stroke-opacity="0.45"/>
+          <path class="s-ink" data-art="gitHatch" fill="none" stroke-width="0.5" stroke-opacity="0.7"/>
+          <path class="s-ink" data-art="gitMain" fill="none" stroke-width="1.4"/>
+          <path class="s-acc" data-art="gitRed" fill="none" stroke-width="1.3"/>
+          <path class="s-acc2" data-art="gitBlue" fill="none" stroke-width="1.3"/>
+          <path class="s-ink f-card" data-art="gitDots" stroke-width="1.2"/>
+          <path class="f-ink" data-art="gitMerge"/>
+          <path class="s-acc f-card" data-art="gitDotsRed" stroke-width="1.2"/>
+          <path class="s-acc2 f-card" data-art="gitDotsBlue" stroke-width="1.2"/>
         </svg>
         <div class="card-body">
           <h3>Built on the Unitree G1</h3>
           <p>We follow the G1’s proportions and joint layout, so existing humanoid research and control code can carry over.</p>
-          <a class="link-arrow" href="#">Design notes
+          <a class="link-arrow" href="https://github.com/OpenG1Humanoid">OpenG1 on GitHub
             <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg>
           </a>
         </div>
@@ -260,10 +296,13 @@
       <article class="card">
         <div class="card-head"><span>A.04</span><span class="accent">Buildable</span></div>
         <svg class="card-art" viewBox="0 0 200 160" aria-hidden="true">
-          <path class="s-ink" data-art="field" fill="none" stroke-width="0.9"/>
-          <circle class="f-acc" cx="64" cy="80" r="7"/>
-          <circle class="f-acc2" cx="136" cy="80" r="7"/>
-          <path class="s-card" d="M60 80H68M64 76V84M132 80H140" fill="none" stroke-width="1.4"/>
+          <path class="s-ink" data-art="expAxis" fill="none" stroke-width="0.5" stroke-dasharray="10 3 2 3"/>
+          <path class="s-ink" data-art="expDash" fill="none" stroke-width="0.5" stroke-dasharray="2 2.5" stroke-opacity="0.7"/>
+          <path class="s-ink f-card" data-art="expBodies" stroke-width="0.9"/>
+          <path class="s-ink" data-art="expInk" fill="none" stroke-width="0.6"/>
+          <path class="s-acc" data-art="expRed" fill="none" stroke-width="0.9"/>
+          <path class="s-acc2" data-art="expBlue" fill="none" stroke-width="0.8"/>
+          <g class="f-acc2 balloon-num" data-balloons></g>
         </svg>
         <div class="card-body">
           <h3>Part-by-part tutorials</h3>

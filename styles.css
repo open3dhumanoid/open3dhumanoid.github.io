@@ -308,14 +308,15 @@ h2 {
 .robot { fill: var(--paper); stroke: var(--accent); stroke-width: 1.3; }
 .robot .open { fill: none; }
 .robot .thin { fill: none; stroke-width: 0.8; }
+.robot .eye  { fill: none; stroke-width: 3; stroke-linecap: round; }
 .robot .cl   { fill: none; stroke-width: 0.5; stroke-dasharray: 6 2 1 2; } /* centre lines */
 
 /* each limb pivots about its joint centre, in SVG user units */
 .arm-l, .arm-r, .leg-l, .leg-r { transform-box: view-box; }
 .arm-l { transform-origin: 248px 221px; }
 .arm-r { transform-origin: 352px 221px; }
-.leg-l { transform-origin: 283px 336px; }
-.leg-r { transform-origin: 317px 336px; }
+.leg-l { transform-origin: 270px 336px; }
+.leg-r { transform-origin: 330px 336px; }
 
 .vitruvian .arm-l { animation: arm-l 8s ease-in-out infinite; }
 .vitruvian .arm-r { animation: arm-r 8s ease-in-out infinite; }
@@ -1087,3 +1088,7 @@ img.brand-mark { display: block; width: 52px; height: 52px; object-fit: contain;
 }
 .cfg-lost[hidden] { display: none; }
 .cfg-lost p { margin: 0; max-width: 30ch; }
+
+/* ---------- Card art: generated plotter drawings ---------- */
+.f-card { fill: var(--card); }
+.balloon-num { font-family: var(--mono); font-size: 9px; }
