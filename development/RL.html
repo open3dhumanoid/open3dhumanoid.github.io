@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech&amp;family=Share+Tech+Mono&amp;display=swap">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../pages.css">
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="post.css">
+  <script src="../script.js" defer></script>
   <style>
     /* ---------- article components (only used on this page) ---------- */
     .art-prose { max-width: 70ch; display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
@@ -130,33 +131,39 @@
 <!-- ============ Header ============ -->
 <header class="site-header container">
   <nav class="nav" aria-label="Primary">
-    <a class="brand" href="https://open3dhumanoid.github.io/index.html">
+    <a class="brand" href="../index.html">
       <img class="brand-mark" src="../assets/logo-mark.png" width="52" height="52" alt="OpenG1 logo">
       <span class="brand-name">OpenG1</span>
     </a>
     <div class="nav-links">
-      <a href="https://open3dhumanoid.github.io/index.html#robot"><span class="num">01</span>Robot</a>
-      <a href="https://open3dhumanoid.github.io/development.html" aria-current="page"><span class="num">02</span>Development</a>
-      <a href="https://open3dhumanoid.github.io/guides.html"><span class="num">03</span>Build guides</a>
-      <a href="https://open3dhumanoid.github.io/team.html"><span class="num">04</span>Team</a>
+      <a href="../index.html#robot"><span class="num">01</span>Robot</a>
+      <a href="../development.html" aria-current="page"><span class="num">02</span>Development</a>
+      <a href="../guides.html"><span class="num">03</span>Build guides</a>
+      <a href="../team.html"><span class="num">04</span>Team</a>
     </div>
     <a class="btn btn--ghost btn--sm nav-gh" href="https://github.com/OpenG1Humanoid"><svg class="gh-mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
-    <a class="btn btn--solid btn--sm" href="https://open3dhumanoid.github.io/index.html#follow">Follow the project</a>
+    <a class="btn btn--solid btn--sm" href="../index.html#follow">Follow the project</a>
   </nav>
 </header>
 
 <main>
-  <section class="page-intro container">
-    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Development article D.01 — control · status: stage 1 trained</p>
-    <h1 class="page-title">Learning to balance</h1>
-    <p class="lede">Before the printed robot stands up, a simulated one has to. This article explains how we use reinforcement learning to make a simulated G1 copy a person’s pose without falling over, what went wrong first, and how the same simulation can help us choose 3D-print infill for every part.</p>
-    <dl class="specs art-specs">
+  <section class="page-intro container post-intro">
+    <div class="post-intro-copy">
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>D.02 — control · 3 Nov 2026 · stage 1 trained</p>
+      <h1 class="page-title">Learning to balance</h1>
+      <p class="lede">Before the printed robot stands up, a simulated one has to. This article explains how we use reinforcement learning to make a simulated G1 copy a person’s pose without falling over, what went wrong first, and how the same simulation can help us choose 3D-print infill for every part.</p>
+      <dl class="specs art-specs">
       <div><dt>Simulator</dt><dd>MuJoCo 3</dd></div>
       <div><dt>Robot model</dt><dd>Unitree G1, 29 joints (23 driven by the policy)</dd></div>
       <div><dt>Learning method</dt><dd>PPO, Stable-Baselines3</dd></div>
       <div><dt>Control rate</dt><dd>policy 50 Hz · joint PD loop 500 Hz</dd></div>
       <div><dt>Training</dt><dd>60M steps, then 40M with pushes and noise</dd></div>
     </dl>
+    </div>
+    <figure class="post-art">
+      <img src="../assets/img/dev/rl-balance.svg" width="600" height="450" alt="">
+      <figcaption><span>Plate — Episodes that topple, then stand</span><span>D.02</span></figcaption>
+    </figure>
   </section>
 
   <!-- ============ § 01 ============ -->
@@ -316,10 +323,13 @@
 
   <!-- ============ § 05 ============ -->
   <section class="section section--wide container">
+    <header class="section-head">
+      <span class="sec-num">§ 05</span>
+      <h2>Watching it learn</h2>
+      <span class="page-num">— 05 / 08 —</span>
+    </header>
     <div class="split">
       <div class="split-copy">
-        <span class="sec-num">§ 05</span>
-        <h2>Watching it learn</h2>
         <p class="body-lg">A training run takes many hours, and the reward curve alone doesn’t say whether the robot is getting better at balancing. Every run therefore records the same fixed test episodes as it goes: survival per motion kind, pose error, and a short video, every 5 % of the run. A model backup is saved every 10 %, and a small script turns any backup into a GIF like Fig. 2.</p>
         <dl class="specs">
           <div><dt>Videos + test scores</dt><dd>every 5 %</dd></div>
@@ -647,6 +657,15 @@ mujoco.mj_setConst(m, d)</code></pre>
       </div>
     </div>
   </section>
+
+  <!-- ============ End of article ============ -->
+  <section class="section container post-end" aria-label="More articles">
+    <nav class="post-nav">
+      <a class="post-nav--prev" href="motor.html"><span class="post-nav-label">← Previous · D.01</span><span class="post-nav-title">Building the actuator</span></a>
+      <a class="post-nav--log" href="../development.html"><span class="post-nav-label">All articles</span><span class="post-nav-title">Development log</span></a>
+      <a class="post-nav--next" href="openscad.html"><span class="post-nav-label">Next · D.03 →</span><span class="post-nav-title">The design files</span></a>
+    </nav>
+  </section>
 </main>
 
 <!-- ============ Footer ============ -->
@@ -662,17 +681,17 @@ mujoco.mj_setConst(m, d)</code></pre>
     <nav class="footer-nav" aria-label="Project">
       <h3>Project</h3>
       <ul>
-        <li><a href="https://open3dhumanoid.github.io/index.html#robot">The robot</a></li>
-        <li><a href="https://open3dhumanoid.github.io/index.html#status">Roadmap</a></li>
-        <li><a href="https://open3dhumanoid.github.io/index.html#follow">Updates</a></li>
+        <li><a href="../index.html#robot">The robot</a></li>
+        <li><a href="../index.html#download">Download parts</a></li>
+        <li><a href="../index.html#follow">Updates</a></li>
         <li><a href="#">FAQ</a></li>
       </ul>
     </nav>
     <nav class="footer-nav" aria-label="Learn">
       <h3>Learn</h3>
       <ul>
-        <li><a href="https://open3dhumanoid.github.io/development.html">Development log</a></li>
-        <li><a href="https://open3dhumanoid.github.io/guides.html">Build guides</a></li>
+        <li><a href="../development.html">Development log</a></li>
+        <li><a href="../guides.html">Build guides</a></li>
         <li><a href="#">Bill of materials</a></li>
         <li><a href="#">Safety</a></li>
       </ul>
@@ -680,17 +699,22 @@ mujoco.mj_setConst(m, d)</code></pre>
     <nav class="footer-nav" aria-label="Community">
       <h3>Community</h3>
       <ul>
-        <li><a href="https://open3dhumanoid.github.io/team.html">Team</a></li>
-        <li><a href="https://open3dhumanoid.github.io/team.html#collaborators">Collaborators</a></li>
+        <li><a href="../team.html">Team</a></li>
+        <li><a href="../team.html#collaborators">Collaborators</a></li>
         <li><a href="https://github.com/OpenG1Humanoid">GitHub</a></li>
         <li><a href="#">Contact</a></li>
       </ul>
     </nav>
   </div>
 
+  <div class="funding" role="note">
+    <span class="funding-label">Funded by</span>
+    <p class="funding-name">University of Sussex <span>Faculty of Science, Engineering and Medicine</span></p>
+  </div>
+
   <dl class="title-block title-block--footer">
-    <div class="wide"><dt>Project</dt><dd class="caps">OpenG1</dd></div>
-    <div><dt>Sheet</dt><dd>D.01</dd></div>
+    <div class="wide"><dt>Project</dt><dd class="caps">OpenG1 — Learning to balance</dd></div>
+    <div><dt>Sheet</dt><dd>D.02</dd></div>
     <div><dt>Size</dt><dd>A2</dd></div>
     <div><dt>Scale</dt><dd>1 : 1</dd></div>
     <div><dt>Date</dt><dd>03.11.26</dd></div>

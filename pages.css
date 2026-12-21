@@ -2,7 +2,7 @@
    Colours come from your existing classes (.card, .specs, .printout, .btn, .accent),
    so nothing here depends on your token names. */
 
-.page-intro{padding:56px 0 8px}
+.page-intro{padding-top:56px;padding-bottom:8px}
 .page-title{margin:0 0 18px;font-weight:400;font-size:clamp(40px,6vw,76px);line-height:.98}
 .page-intro .lede{max-width:56ch}
 

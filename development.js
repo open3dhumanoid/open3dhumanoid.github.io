@@ -7,7 +7,7 @@
 const POSTS = [
   { date: "2026-10-26", tag: "Actuators",   title: "Actuator design",       description: "Actuator design choices",                image: "assets/img/dev/actuator.svg", link: "development/motor.html" },
   { date: "2026-11-03", tag: "Control",   title: "Simulating control",     description: "How we used RL to develop balance",                         image: "assets/img/dev/rl-balance.svg", link: "development/RL.html" },
-  { date: "2026-11-19", tag: "Design",   title: "Building the files to work with 3D printed actuators",   description: "Designing different connectors, and sizes that can be printed",        image: "assets/img/dev/design-files.svg", link: "development/openscad.html" },
+  { date: "2026-11-19", tag: "Design",   title: "The design files",   description: "Printed actuators in the legs, servos in the arms, and the design changes that made the printed joints stronger.",        image: "assets/img/dev/design-files.svg", link: "development/openscad.html" },
   { date: "2026-11-23", tag: "Mechanics", title: "Where the weight goes", description: "A free body diagram of the standing robot, with the load and lever limit at every joint.", image: "assets/img/dev/free-body.svg", link: "development/free-body-diagram.html" },
   // { date: "2026-09-05", tag: "Design",      title: "Matching the G1 joint layout",        description: "How the Unitree G1’s joints map onto our printed frame.",              image: "", link: "#" },
   // { date: "2026-08-22", tag: "Simulation",  title: "Setting up the simulation model",     description: "Turning the CAD into a robot model a simulator can load.",            image: "", link: "#" },
