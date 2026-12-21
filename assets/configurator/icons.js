@@ -20,7 +20,7 @@ export const GROUPS = [
 
 export function kindOf(item) {
   const s = item.toLowerCase();
-  if (/actuator/.test(s)) return 'actuator';
+  if (/actuator|brushless|outrunner/.test(s)) return 'actuator';
   if (/servo/.test(s)) return /micro/.test(s) ? 'servo_micro' : 'servo';
   if (/bearing/.test(s)) return 'bearing';
   if (/heat-set|insert/.test(s)) return 'insert';
@@ -29,7 +29,10 @@ export function kindOf(item) {
   if (/raspberry pi 5/.test(s)) return 'board';
   if (/cable|ribbon/.test(s)) return /ribbon/.test(s) ? 'ribbon' : 'cable';
   if (/camera|evk4|prophesee/.test(s)) return /pi camera/.test(s) ? 'picam' : 'eventcam';
-  if (/\bm\d+(\.\d+)?×\d+|screw|bolt|1\/4-20/.test(s)) return 'screw';
+  if (/wire|jst/.test(s)) return 'cable';
+  if (/esc\b|esc1|driver|encoder|as5600/.test(s)) return 'board';
+  if (/standoff/.test(s)) return 'insert';
+  if (/\bm\d+(\.\d+)?×\d+|screw|bolt|socket head|countersunk|1\/4-20/.test(s)) return 'screw';
   return 'other';
 }
 

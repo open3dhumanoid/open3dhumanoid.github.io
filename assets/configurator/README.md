@@ -74,6 +74,13 @@ files from before the packs). Commit both. Parts placed in
 `STL/robot_assembly.scad` get a preview automatically; parts it doesn't place (like the camera inserts)
 are listed in `EXTRA_PIECES` at the top of the script.
 
+## After changing anything here
+
+`index.html` loads `configurator.js?v=…`, and every other file in this folder (and the preview packs
+and `repo-tree.json`) is loaded with the same `?v=`. Change that value in `index.html` (the script,
+the three `modulepreload` links and `styles.css`) whenever you change these files, so visitors' browsers
+fetch the new versions together instead of mixing them with old cached copies.
+
 ## Keeping it fast
 
 - The page starts fetching the preview (three.js, `index.json` and `robot.pack`, about 0.7 MB

@@ -9,11 +9,12 @@
    - it only draws when something changes (no idle animation), and never while off screen
    - one WebGL context for everything, and it recovers if the browser drops it
    - the page keeps scrolling over it until you click or tap it */
-import {
+const V = new URL(import.meta.url).search; // same ?v= as the page loaded, see configurator.js
+const {
   Scene, PerspectiveCamera, WebGLRenderer, WebGLRenderTarget, BufferGeometry, BufferAttribute, Mesh,
   MeshLambertMaterial, LineSegments, LineBasicMaterial, Group, HemisphereLight, DirectionalLight, Box3,
   Vector3, Color, RingGeometry, MeshBasicMaterial, SRGBColorSpace, DoubleSide, OrbitControls
-} from './vendor/three-bundle.min.js';
+} = await import('./vendor/three-bundle.min.js' + V);
 
 const INK = 0x1e1c17;
 const GHOST = 0x5a5240;
@@ -83,7 +84,7 @@ export function createViewer(host, { base, onProgress, onState } = {}) {
   function getPack(name, progress) {
     if (!packs[name]) {
       packs[name] = (async () => {
-        const res = await fetch(base + name);
+        const res = await fetch(base + name + V);
         if (!res.ok) throw new Error(name + ' ' + res.status);
         const total = +res.headers.get('content-length') || 0;
         const reader = res.body.getReader();
@@ -209,7 +210,7 @@ export function createViewer(host, { base, onProgress, onState } = {}) {
 
   async function load() {
     const [idx, buf] = await Promise.all([
-      fetch(base + 'index.json').then((r) => { if (!r.ok) throw new Error('index.json ' + r.status); return r.json(); }),
+      fetch(base + 'index.json' + V).then((r) => { if (!r.ok) throw new Error('index.json ' + r.status); return r.json(); }),
       getPack('robot.pack', (f) => onProgress && onProgress(f))
     ]);
     index = idx;

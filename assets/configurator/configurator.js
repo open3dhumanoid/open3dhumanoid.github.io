@@ -3,8 +3,12 @@
    a zip of the matching files from the parts repo plus a build guide.
    What the options are and which files they add lives in options.js.
    ========================================================================== */
-import { REPO, ROWS, BUNDLES, ALWAYS, CONNECTIONS, COLOURS } from './options.js';
-import { buildGuide, guideHtmlDocument, wireProgress, fmtBytes, shoppingList, GUIDE_CSS } from './guide.js';
+// The page loads this file as configurator.js?v=…; everything else is loaded with the same ?v=, so
+// after a deploy browsers never mix new and cached old files. Bump the ?v= in index.html when any
+// file in this folder (or the preview packs) changes.
+const V = new URL(import.meta.url).search;
+const { REPO, ROWS, BUNDLES, ALWAYS, CONNECTIONS, COLOURS } = await import('./options.js' + V);
+const { buildGuide, guideHtmlDocument, wireProgress, fmtBytes, shoppingList, GUIDE_CSS } = await import('./guide.js' + V);
 
 const HERE = new URL('./', import.meta.url).href;
 
@@ -372,7 +376,7 @@ function configRows(state) {
 
 /* ---------------------------------------------------------------- repo tree */
 async function snapshotTree() {
-  const t = await (await fetch(HERE + 'repo-tree.json')).json();
+  const t = await (await fetch(HERE + 'repo-tree.json' + V)).json();
   return { sha: t.sha, live: false, files: t.files.map(([path, size, vol]) => ({ path, size, vol })) };
 }
 
@@ -834,7 +838,7 @@ function init(el) {
     const failed = [];
     let got = 0;
 
-    const { downloadZip } = await import('./vendor/client-zip.js');
+    const { downloadZip } = await import('./vendor/client-zip.js' + V);
     const prefix = name + '/';
     const meta = [
       { name: prefix + 'START_HERE.txt', input: startHere(name) },
@@ -908,7 +912,7 @@ function init(el) {
     if (started) return;
     started = true;
     try {
-      const { createViewer } = await import('./viewer.js');
+      const { createViewer } = await import('./viewer.js' + V);
       const hint = el.querySelector('[data-cfg-hint]');
       const lostBox = el.querySelector('[data-cfg-lost]');
       viewer = createViewer(view, {

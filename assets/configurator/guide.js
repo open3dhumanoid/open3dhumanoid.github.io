@@ -2,7 +2,7 @@
    buildGuide() returns the same guide twice: as Markdown (BUILD_GUIDE.md) and as an illustrated
    HTML page (BUILD_GUIDE.html, also shown in the page's "Preview build guide" dialog).
    Pictures come in through ctx.pics; ctx.src(path) maps a zip path to a URL the reader can load. */
-import { icon, kindOf, groupOf, GROUPS } from './icons.js';
+const { icon, kindOf, groupOf, GROUPS } = await import('./icons.js' + new URL(import.meta.url).search);
 const TOC_ICONS = icon('M3×12 socket head', 'screw') + icon('6803-2RS bearing (17×26×5)', 'bearing');
 
 export const FUNDING = 'OpenG1 is funded by the University of Sussex, Faculty of Science, Engineering and Medicine.';
@@ -15,20 +15,25 @@ export const slug = (s) => s.toLowerCase().replace(/[^\w\s-]/g, '').trim().repla
 const base = (p) => p.split('/').pop();
 
 /* Merge every bundle's (and connection's) hardware into one list: same item → quantities added. */
+/* Bought parts, merged across bundles. A bundle built several times (`count`, e.g. the leg
+   actuator) keeps its parts together in a group of their own, with totals for every build. */
 export function shoppingList(bundles, connections = []) {
   const rows = new Map();
   for (const b of [...bundles, ...connections]) {
+    const unit = b.count?.unit || 'build';
     for (const h of b.hardware || []) {
-      const r = rows.get(h.item) || { item: h.item, icon: h.icon, qty: 0, tbc: false, where: [] };
+      const key = (b.count ? b.id + '|' : '') + h.item;
+      const r = rows.get(key) || { item: h.item, icon: h.icon, qty: 0, tbc: false, where: [], kit: b.count ? b : null };
       if (typeof h.qty === 'number') r.qty += h.qty * (h.per ? bundles.filter((x) => h.per.includes(x.id)).length : (b.n || 1)); else r.tbc = true;
-      const where = h.where && b.n > 1 ? `${h.where} (×${b.n} ${b.count?.unit || 'build'}s)` : h.where;
+      const where = h.where && b.count ? `${h.where}${typeof h.qty === 'number' ? ` · ${h.qty} per ${unit}` : ''}` : h.where;
       if (where && !r.where.includes(where)) r.where.push(where);
-      rows.set(h.item, r);
+      rows.set(key, r);
     }
   }
   return [...rows.values()].map((r) => {
     const kind = r.icon || kindOf(r.item);
-    return { item: r.item, kind, group: groupOf(kind), qty: r.tbc ? (r.qty ? r.qty + ' + TBC' : 'TBC') : String(r.qty), where: r.where.join('; ') };
+    const kit = r.kit && { id: 'kit:' + r.kit.id, title: `${r.kit.title}: bought parts${r.kit.n > 1 ? ` (for ${r.kit.n} ${r.kit.count.unit || 'build'}s)` : ''}` };
+    return { item: r.item, kind, group: kit ? kit.id : groupOf(kind), groupTitle: kit?.title, qty: r.tbc ? (r.qty ? r.qty + ' + TBC' : 'TBC') : String(r.qty), where: r.where.join('; ') };
   });
 }
 
@@ -157,13 +162,18 @@ export function buildGuide(ctx) {
   M('## Shopping list', '');
   H(`<section id="shopping-list"><h2><span class="g-h-num">02</span>Shopping list</h2>`);
   if (shop.length) {
-    M('Bought parts for everything you selected (printed parts are in the print list).', '', '| Item | Qty | Where |', '|---|---|---|');
-    for (const s of shop) M(`| ${escMd(s.item)} | ${s.qty} | ${escMd(s.where)} |`);
+    M('Bought parts for everything you selected (printed parts are in the print list).', '');
     H(`<p>Bought parts for everything you selected. Printed parts are in the print list.</p>`);
-    for (const [g, title] of GROUPS) {
+    // filament first, then each multi-build kit (e.g. the leg actuators) as its own group, then the rest by kind
+    const kits = [...new Map(shop.filter((s) => s.group.startsWith('kit:')).map((s) => [s.group, s.groupTitle])).entries()];
+    const groups = [GROUPS[0], ...kits, ...GROUPS.slice(1)];
+    for (const [g, title] of groups) {
       const rows = shop.filter((s) => s.group === g);
       if (!rows.length) continue;
-      H(`<h3>${title}</h3><div class="g-hw">`);
+      M(`### ${title}`, '', '| Item | Qty | Where |', '|---|---|---|');
+      for (const s of rows) M(`| ${escMd(s.item)} | ${s.qty} | ${escMd(s.where)} |`);
+      M('');
+      H(`<h3>${escHtml(title)}</h3><div class="g-hw">`);
       for (const s of rows) {
         H(`<div class="g-hw-card"><div class="g-hw-ico">${icon(s.item, s.kind, s.colour)}</div><div class="g-hw-qty">${s.qty === 'TBC' || /^≤/.test(s.qty) ? escHtml(s.qty) : '×' + escHtml(s.qty)}</div><div class="g-hw-name">${escHtml(s.item)}</div><div class="g-hw-where">${escHtml(s.where)}</div></div>`);
       }

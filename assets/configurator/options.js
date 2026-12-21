@@ -319,8 +319,8 @@ See \`STL/legs/HIP_YAW.md\` for the hip yaw details.`
       { src: 'assets/img/actuator/loop_motor.webp', caption: 'Steps 13–16: motor and encoder' }
     ],
     hardware: [
-      { item: 'Brushless outrunner motor, 5010 size (check it fits the motor shell)', qty: 1, where: 'One per actuator' },
-      { item: 'B-G431B-ESC1 motor driver', qty: 1, where: 'One per actuator, on the CAN bus' },
+      { item: 'Brushless outrunner motor, 5010 size (check it fits the motor shell)', qty: 1, where: 'In the motor shell' },
+      { item: 'B-G431B-ESC1 motor driver', qty: 1, where: 'Drives the motor, on the CAN bus' },
       { item: 'AS5600 magnetic encoder board with its diametric magnet', qty: 1, where: 'Under the motor; magnet on the motor shaft' },
       { item: 'Bearing 6809 (45×58×7)', qty: 2, where: 'Output shaft, front and rear of the housing' },
       { item: 'Bearing 6701 (12×18×4)', qty: 2, where: 'One in each cycloidal disc' },
