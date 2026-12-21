@@ -216,12 +216,18 @@ export const COLOURS = {
       ]
     },
     {
-      id: 'sides', label: 'Left and right', sub: 'each side its own colour',
+      id: 'core', label: 'Body and limbs', sub: 'head, torso, shoulders vs arms, legs',
+      // 2 colours: head, torso and shoulders in colour 2, arms and legs in colour 1.
+      // 3: the torso itself (not the shoulders or the neck) takes colour 3.
+      // 4: the head panels and the motor horn hubs take colour 4.
       rules: [
-        { groups: ['brows', 'torso_trim'], colour: [1, 0, 3] },
-        { groups: ['shoulder', 'upper_arm', 'forearm', 'hand', 'arm_joint', 'pelvis', 'hip', 'thigh', 'shin', 'foot'], side: 'L', colour: [1, 1, 1] },
-        { groups: ['shoulder', 'upper_arm', 'forearm', 'hand', 'arm_joint', 'pelvis', 'hip', 'thigh', 'shin', 'foot'], side: 'R', colour: [0, 2, 2] },
-        { groups: ['actuator'], colour: [0, 0, 3] }
+        { parts: ['STL/arms/**/shoulder_pitch/*_{hornhub,horn_clamp}.stl'], colour: [1, 1, 3] },
+        { parts: ['STL/arms/**/*_{horn_hub,hornhub,horn_clamp}.stl'], colour: [0, 0, 3] },
+        { groups: ['head_panels'], colour: [1, 1, 3] },
+        { groups: ['torso'], colour: [1, 2, 2] },
+        { parts: ['STL/torso_frame/**/hatch_*.stl'], colour: [1, 2, 2] },
+        { parts: ['STL/arms/**/actuators/shoulder_{pitch,roll}/**'], colour: [1, 1, 1] },
+        { groups: ['head', 'brows', 'torso_trim', 'shoulder'], colour: [1, 1, 1] }
       ]
     },
     {
@@ -552,7 +558,6 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
     title: 'Skull head',
     order: 51,
     files: ['STL/head/cameras/skull/frame_mm.stl'],
-    extras: { source: ['STL/head/cameras/skull/source/**'] },
     picture: { dir: [1, 0.2, 0.3] },
     figures: [],
     hardware: [
@@ -562,8 +567,7 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
     ],
     print: `
 - The skull is a single print, \`cameras/skull/frame_mm.stl\`, on the same neck as the dome heads, and has no side panels or brows. It is about 198 × 156 × 222 mm, so it fits a 220 × 220 × 250 mm bed.
-- Print it upright on the neck foot. The face (eye sockets, nose and jaw) needs supports.
-- \`cameras/skull/source/\` holds the skull pieces it was made from (face, back, upper and lower jaw). They are not printed for this head; tick *Generator scripts* under Extras to include them.`,
+- Print it upright on the neck foot. The face (eye sockets, nose and jaw) needs supports.`,
     assemble: `
 1. Plug a ribbon into each camera board and feed it in through the eye ahead of the board.
 2. Push each board in through its eye socket into the square pocket behind it (25 × 24 mm), connector at the bottom.

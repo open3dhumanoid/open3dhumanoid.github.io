@@ -96,7 +96,7 @@ const MINI = [
   ['r', 22.5, 75, 5.5, 14, 2, 'STL/legs/right_knee_link_integrated.stl'],
   ['r', 20.5, 90, 9, 4, 1.5, 'STL/legs/right_ankle_roll_link_ears.stl'],
   ['c', 16.5, 21.5, 4, 'STL/arms/right/links/right_shoulder_roll_link.stl'],
-  ['c', 16.5, 42.2, 2.8, 'STL/arms/right/actuators/elbow/right_elbow_cartridge.stl'],
+  ['c', 16.5, 42.2, 2.8, 'STL/arms/right/actuators/elbow/right_elbow_horn_hub.stl'],
   ['c', 25.2, 53.5, 3, 'STL/legs/right_hip_roll_link_integrated_yaw.stl'],
   ['c', 25.2, 73, 2.8, 'STL/legs/actuator/Housing_-_Bambu_-_Housing_Front.stl'],
   ['r', 21, 3, 18, 10, 5, 'STL/head/panel_0_mm.stl', true],
