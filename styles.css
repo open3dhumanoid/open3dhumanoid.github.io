@@ -857,8 +857,6 @@ img.brand-mark { display: block; width: 52px; height: 52px; object-fit: contain;
 }
 .cfg-legend li { display: flex; align-items: center; gap: 8px; }
 .sw { width: 12px; height: 12px; border: 1px solid var(--ink); }
-.sw--primary { background: var(--cfg-primary, #ece6d6); }
-.sw--secondary { background: var(--cfg-secondary, #2d2c29); }
 .sw--cam { background: #8ea3d6; border-color: #1f3570; }
 .sw--ghost { border: 1px dashed var(--muted); }
 .cfg-fig figcaption {
@@ -996,6 +994,47 @@ img.brand-mark { display: block; width: 52px; height: 52px; object-fit: contain;
   transform: rotate(-45deg);
 }
 .cfg-swatches input:focus-visible + .cfg-swatch { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+/* remove an extra colour; add one */
+.cfg-remove {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border: 1px solid #b9ae92;
+  background: transparent;
+  color: var(--card);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.cfg-remove:hover { border-color: var(--card); background: var(--accent); }
+.cfg-addbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px; }
+.cfg-addbox small { font-family: var(--sans); font-size: 12.5px; color: var(--muted); }
+.cfg-add {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px dashed var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.cfg-add:hover { border-style: solid; background: var(--band); }
+
+/* colour designs: a little robot in the current colours on each card */
+.cfg-opts--designs { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+.cfg-opt--design { justify-content: flex-start; align-items: center; gap: 6px; padding: 10px 8px 10px; text-align: center; }
+.cfg-opt--design .cfg-tick { top: 10px; margin-top: 0; }
+.cfg-design-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cfg-mini { flex: none; width: 52px; height: 83px; padding: 3px; background: var(--card); border: 1px solid var(--rule-soft, #c9bd9c); }
+.cfg-mini rect, .cfg-mini circle { stroke: var(--ink); stroke-width: 0.9; transition: fill 0.15s; }
+.cfg-opts input:checked + .cfg-opt--design .cfg-mini { border-color: var(--card); }
+@media (prefers-reduced-motion: reduce) { .cfg-mini rect, .cfg-mini circle { transition: none; } }
+
 .cfg-swatch--custom {
   background: conic-gradient(from 90deg, #e8772e, #e2b93b, #3e7a52, #2f4f9f, #8a3fa0, #b5391a, #e8772e);
 }

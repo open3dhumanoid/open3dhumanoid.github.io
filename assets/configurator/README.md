@@ -34,9 +34,13 @@ Open `options.js`; the comment at the top explains every field. Typical cases:
   `showIf: { robot: ['openg1'] }`. All bundles currently come from the one repo in `REPO`; parts that
   live in another repo would need `configurator.js` to load a second file list.
 - `disabled: true, note: 'coming soon'` shows an option greyed out.
-- **Colours:** `COLOURS` in `options.js` has the swatches and the list of parts printed in the
-  secondary colour (`secondaryParts`, glob patterns); everything else is primary. Change that list to
-  move joints between the two colours.
+- **Colours:** people pick 2 colours, and can add a third and fourth (`extra` colour rows), then a
+  colour design. `COLOURS` in `options.js` has the swatches, the part `groups` (head panels, shins,
+  arm joints…), and the `designs`. Each design is a list of rules giving a group (optionally one side)
+  a colour for 2, 3 or 4 colours, e.g. `{ groups: ['hand', 'foot'], colour: [1, 2, 2] }`, or a band
+  number that wraps round (`colour: 3`). To add a design, add an entry there; its card, the little
+  robot on it, the 3D preview, the guide and the filament list all follow. New parts in the repo need
+  a matching glob in `groups`, or they print in colour 1.
 - **Pictures in the guide:** `figures` adds pictures from the repo to a section; `picture.with` and
   `picture.dir` control the rendered picture of that section on the robot. A hardware item can set
   `icon` (see `icons.js`) if the automatic guess from its name is wrong.

@@ -35,7 +35,6 @@ const matchAny = (path, globs) => (globs || []).some((g) => globRe(g).test(path)
 const HEX = /^#?([0-9a-f]{6})$/i;
 const presetHex = (id) => COLOURS.presets.find((c) => c.id === id)?.hex;
 const colourName = (hex) => COLOURS.presets.find((c) => c.hex.toLowerCase() === hex.toLowerCase())?.label || 'Custom';
-const roleOf = (path) => matchAny(path, COLOURS.secondaryParts) ? 'secondary' : 'primary';
 // dark tick on light colours, light tick on dark ones
 const tickFor = (hex) => {
   const n = parseInt(hex.slice(1), 16);
@@ -43,21 +42,98 @@ const tickFor = (hex) => {
   return l > 0.6 ? '#1e1c17' : '#f5eed8';
 };
 const colourRows = () => ROWS.filter((r) => r.type === 'colour');
-const coloursOf = (state) => Object.fromEntries(colourRows().map((r) => [r.id, state[r.id]]));
+const isStyle = (r) => r.type === 'colour' || r.type === 'design';
+const minColours = () => colourRows().filter((r) => !r.extra).length;
+const activeColourRows = (state) => colourRows().slice(0, state.ncolours);
+const coloursOf = (state) => Object.fromEntries(activeColourRows(state).map((r) => [r.id, state[r.id]]));
+const designOf = (state) => COLOURS.designs.find((d) => d.id === state.design) || COLOURS.designs[0];
+
+/* Which colour a part prints in: its group (COLOURS.groups), its side, and the design's rules. */
+const sideOf = (path) => /(^|[\/_])left([\/_.]|$)|_L\.stl$/i.test(path) ? 'L' : /(^|[\/_])right([\/_.]|$)|_R\.stl$/i.test(path) ? 'R' : '';
+const groupOf = (path) => COLOURS.groups.find((g) => matchAny(path, g.parts))?.id;
+function slotOf(design, n, path) {
+  const group = groupOf(path), side = sideOf(path);
+  for (const r of design.rules) {
+    if (r.parts ? !matchAny(path, r.parts) : !(r.groups || []).includes(group)) continue;
+    if (r.side && r.side !== side) continue;
+    const c = Array.isArray(r.colour) ? r.colour[Math.min(n, r.colour.length + 1) - 2] : r.colour % n;
+    return Math.max(0, Math.min(c ?? 0, n - 1));
+  }
+  return 0;
+}
+// role(path) -> colour row id, one function per (number of colours, design) so the viewer only
+// regroups its batches when one of those changes, not on every colour tweak
+const roleCache = new Map();
+function roleFor(state) {
+  const key = state.ncolours + ':' + state.design;
+  if (!roleCache.has(key)) {
+    const rows = colourRows(), d = designOf(state), n = state.ncolours, memo = new Map();
+    roleCache.set(key, (path) => {
+      let v = memo.get(path);
+      if (v === undefined) memo.set(path, v = rows[slotOf(d, n, path)].id);
+      return v;
+    });
+  }
+  return roleCache.get(key);
+}
+
+/* The little robot on each colour design card: front view, robot's right on the left. Each shape
+   stands for a part (its path decides the colour), and is mirrored for the other side. */
+const MINI = [
+  // rectangles: ['r', x, y, w, h, corner, path, centre?]   circles: ['c', cx, cy, r, path]
+  ['r', 20, 18, 20, 23, 2, 'STL/torso/torso_body00.stl', true],
+  ['r', 21.5, 26, 3.5, 9, 0.8, 'STL/torso_frame/hatch_R.stl'],
+  ['r', 25, 41, 10, 4, 1, 'STL/legs/waist_yaw_link_integrated.stl', true],
+  ['r', 21, 45, 9, 6, 1.5, 'STL/legs/pelvis_right_half_integrated.stl'],
+  ['r', 13, 25, 7, 15, 2, 'STL/arms/right/links/right_shoulder_yaw_link.stl'],
+  ['r', 13.5, 44.5, 6, 12, 2, 'STL/arms/right/links/right_elbow_link.stl'],
+  ['r', 14, 57.5, 5, 7, 1.5, 'STL/arms/right/links/right_wrist_yaw_link.stl'],
+  ['r', 22, 56, 6.5, 15, 2, 'STL/legs/right_hip_yaw_link_knee_integrated_yaw.stl'],
+  ['r', 22.5, 75, 5.5, 14, 2, 'STL/legs/right_knee_link_integrated.stl'],
+  ['r', 20.5, 90, 9, 4, 1.5, 'STL/legs/right_ankle_roll_link_ears.stl'],
+  ['c', 16.5, 21.5, 4, 'STL/arms/right/links/right_shoulder_roll_link.stl'],
+  ['c', 16.5, 42.2, 2.8, 'STL/arms/right/actuators/elbow/right_elbow_cartridge.stl'],
+  ['c', 25.2, 53.5, 3, 'STL/legs/right_hip_roll_link_integrated_yaw.stl'],
+  ['c', 25.2, 73, 2.8, 'STL/legs/actuator/Housing_-_Bambu_-_Housing_Front.stl'],
+  ['r', 21, 3, 18, 10, 5, 'STL/head/panel_0_mm.stl', true],
+  ['r', 22.5, 8.5, 15, 7.5, 2, 'STL/head/frame_mm.stl', true],
+  ['r', 24, 10.5, 12, 1.8, 0.6, 'STL/head/brow_left_mm.stl', true]
+];
+const mirrorPath = (p) => p.replace(/right/g, 'left').replace(/_R\./, '_L.');
+function miniRobot() {
+  const out = [];
+  for (const s of MINI) {
+    if (s[0] === 'c') {
+      const [, cx, cy, r, path] = s;
+      out.push(`<circle cx="${cx}" cy="${cy}" r="${r}" data-path="${path}"/>`, `<circle cx="${60 - cx}" cy="${cy}" r="${r}" data-path="${mirrorPath(path)}"/>`);
+    } else {
+      const [, x, y, w, h, rx, path, centre] = s;
+      out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" data-path="${path}"/>`);
+      if (!centre) out.push(`<rect x="${60 - x - w}" y="${y}" width="${w}" height="${h}" rx="${rx}" data-path="${mirrorPath(path)}"/>`);
+    }
+  }
+  return `<svg class="cfg-mini" viewBox="0 0 60 96" aria-hidden="true">${out.join('')}</svg>`;
+}
 
 function defaults() {
   const s = {};
   for (const r of ROWS) {
     if (r.type === 'colour') { s[r.id] = presetHex(r.default) || '#cccccc'; continue; }
+    if (r.type === 'design') { s[r.id] = r.default; continue; }
     const def = r.options.filter((o) => o.default && !o.disabled).map((o) => o.id);
     s[r.id] = r.type === 'multi' ? new Set(def) : (def[0] || r.options.find((o) => !o.disabled)?.id);
   }
+  s.ncolours = minColours();
   return s;
 }
 
 function fromQuery(state) {
   const q = new URLSearchParams(location.search);
   let any = false;
+  if (q.has('colours')) {
+    any = true;
+    state.ncolours = Math.max(minColours(), Math.min(colourRows().length, parseInt(q.get('colours'), 10) || 0));
+  }
   for (const r of ROWS) {
     if (!q.has(r.id)) continue;
     any = true;
@@ -65,6 +141,10 @@ function fromQuery(state) {
       const v = q.get(r.id);
       const hex = presetHex(v) || (HEX.test(v) ? '#' + v.replace('#', '').toLowerCase() : null);
       if (hex) state[r.id] = hex;
+      continue;
+    }
+    if (r.type === 'design') {
+      if (COLOURS.designs.some((d) => d.id === q.get(r.id))) state[r.id] = q.get(r.id);
       continue;
     }
     const vals = q.get(r.id).split(',').filter((v) => r.options.some((o) => o.id === v && !o.disabled));
@@ -92,7 +172,7 @@ function resolve(state) {
   const ids = new Set(ALWAYS);
   const flags = new Set();
   for (const r of ROWS) {
-    if (!rowVisible(state, r) || r.type === 'colour') continue;
+    if (!rowVisible(state, r) || isStyle(r)) continue;
     for (const v of chosen(state, r)) {
       const o = r.options.find((x) => x.id === v);
       if (!o) continue;
@@ -210,7 +290,7 @@ function previewIds(allIds, bundles) {
    available (no WebGL, or the browser dropped it) the guide is made without pictures. */
 const thumbCache = new Map(); // part id + colour -> Blob
 const pause = () => new Promise((r) => setTimeout(r, 0));
-async function makePictures(viewer, bundles, files, colours, onStep) {
+async function makePictures(viewer, bundles, files, colours, roleOf, onStep) {
   const pics = { overview: [], sections: {}, parts: {} };
   const blobs = new Map();
   if (!viewer) return { pics, blobs };
@@ -266,7 +346,7 @@ const activeConnections = (bundles) => CONNECTIONS.filter((c) => c.need.every((n
 function zipName(state) {
   const parts = [];
   for (const r of ROWS) {
-    if (!rowVisible(state, r) || r.id === 'extras' || r.type === 'colour') continue;
+    if (!rowVisible(state, r) || r.id === 'extras' || isStyle(r)) continue;
     const vals = chosen(state, r);
     const def = r.options.filter((o) => o.default).map((o) => o.id);
     if (r.type === 'multi') { if (vals.length) parts.push(vals.join('-')); }
@@ -279,7 +359,11 @@ function configRows(state) {
   const rows = [];
   for (const r of ROWS) {
     if (!rowVisible(state, r)) continue;
-    if (r.type === 'colour') { rows.push({ row: r.label, value: `${colourName(state[r.id])} (${state[r.id]})`, swatch: state[r.id] }); continue; }
+    if (r.type === 'colour') {
+      if (colourRows().indexOf(r) < state.ncolours) rows.push({ row: r.label, value: `${colourName(state[r.id])} (${state[r.id]})`, swatch: state[r.id] });
+      continue;
+    }
+    if (r.type === 'design') { rows.push({ row: r.label, value: designOf(state).label }); continue; }
     const labels = chosen(state, r).map((v) => r.options.find((o) => o.id === v)?.label).filter(Boolean);
     rows.push({ row: r.label, value: labels.join(', ') || 'none' });
   }
@@ -341,7 +425,13 @@ function init(el) {
     for (const r of ROWS) {
       if (r.advanced && !showAdvanced) continue;
       const vis = rowVisible(state, r);
-      if (r.type === 'colour') { grid.append(colourRow(r)); continue; }
+      if (r.type === 'colour') {
+        const i = colourRows().indexOf(r);
+        if (i < state.ncolours) grid.append(colourRow(r, i));
+        if (i === state.ncolours - 1 && state.ncolours < colourRows().length) grid.append(addColourRow());
+        continue;
+      }
+      if (r.type === 'design') { grid.append(designRow(r)); continue; }
       const row = document.createElement('div');
       row.className = 'cfg-row' + (vis ? '' : ' is-off');
       row.setAttribute('role', r.type === 'multi' ? 'group' : 'radiogroup');
@@ -390,13 +480,23 @@ function init(el) {
 
   moreBtn?.addEventListener('click', () => { showAdvanced = !showAdvanced; renderRows(); });
 
-  /* a colour row: preset swatches plus a custom colour picker */
-  function colourRow(r) {
+  /* a colour row: preset swatches plus a custom colour picker. The last of the extra colours
+     can be removed again. */
+  function colourRow(r, i) {
     const row = document.createElement('div');
     row.className = 'cfg-row cfg-row--colour';
     row.setAttribute('role', 'radiogroup');
     row.setAttribute('aria-labelledby', `cfg-${r.id}-label`);
-    row.innerHTML = `<div class="cfg-label" id="cfg-${r.id}-label"><span>${r.label}</span><small data-name></small></div><div class="cfg-swatches"></div>`;
+    const removable = r.extra && i === state.ncolours - 1;
+    row.innerHTML = `<div class="cfg-label" id="cfg-${r.id}-label"><span>${r.label}</span><small data-name></small>` +
+      (removable ? `<button type="button" class="cfg-remove" aria-label="Remove ${r.label.toLowerCase()}">Remove</button>` : '') +
+      `</div><div class="cfg-swatches"></div>`;
+    row.querySelector('.cfg-remove')?.addEventListener('click', () => {
+      state.ncolours--;
+      renderRows();
+      coloursChanged();
+      grid.querySelector('.cfg-add, .cfg-remove')?.focus();
+    });
     const box = row.querySelector('.cfg-swatches');
     const swatch = (id, title, hex, custom) => {
       const input = document.createElement('input');
@@ -445,7 +545,78 @@ function init(el) {
   function setColour(r, hex, commit = true) {
     state[r.id] = hex.toLowerCase();
     grid.querySelector(`[data-row="${r.id}"]`)?.sync();
-    if (viewer) viewer.setColours(coloursOf(state), roleOf);
+    coloursChanged(commit);
+  }
+
+  /* "Add a colour", under the last colour row */
+  function addColourRow() {
+    const row = document.createElement('div');
+    row.className = 'cfg-row cfg-row--add';
+    const next = colourRows()[state.ncolours];
+    row.innerHTML = `<div class="cfg-label"><span>More colours</span><small>${state.ncolours} of ${colourRows().length}</small></div>` +
+      `<div class="cfg-addbox"><button type="button" class="cfg-add">+ Add ${next.label.toLowerCase()}</button>` +
+      `<small>The colour design decides which parts print in it.</small></div>`;
+    row.querySelector('.cfg-add').addEventListener('click', () => {
+      state.ncolours++;
+      renderRows();
+      coloursChanged();
+      grid.querySelector(`[data-row="${next.id}"] input:checked`)?.focus();
+    });
+    return row;
+  }
+
+  /* colour designs: one card each, with a little robot painted in the current colours */
+  function designRow(r) {
+    const row = document.createElement('div');
+    row.className = 'cfg-row cfg-row--design';
+    row.setAttribute('role', 'radiogroup');
+    row.setAttribute('aria-labelledby', `cfg-${r.id}-label`);
+    row.innerHTML = `<div class="cfg-label" id="cfg-${r.id}-label"><span>${r.label}</span><small>pick one</small></div><div class="cfg-opts cfg-opts--designs"></div>`;
+    const box = row.querySelector('.cfg-opts');
+    for (const d of COLOURS.designs) {
+      const id = `cfg-${r.id}-${d.id}`;
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `cfg-${r.id}`;
+      input.id = id;
+      input.value = d.id;
+      input.checked = state[r.id] === d.id;
+      input.addEventListener('change', () => { state[r.id] = d.id; coloursChanged(); });
+      const label = document.createElement('label');
+      label.htmlFor = id;
+      label.className = 'cfg-opt cfg-opt--design';
+      label.dataset.design = d.id;
+      label.innerHTML = `<span class="cfg-tick" aria-hidden="true"></span>${miniRobot()}<span class="cfg-design-text"><span class="cfg-name">${d.label}</span><small>${d.sub || ''}</small></span>`;
+      box.append(input, label);
+    }
+    row.dataset.row = r.id;
+    row.sync = () => {
+      const n = state.ncolours, hex = colourRows().map((c) => state[c.id]);
+      for (const label of box.querySelectorAll('[data-design]')) {
+        const d = COLOURS.designs.find((x) => x.id === label.dataset.design);
+        for (const shape of label.querySelectorAll('[data-path]')) shape.style.fill = hex[slotOf(d, n, shape.dataset.path)];
+      }
+    };
+    row.sync();
+    return row;
+  }
+
+  /* after any colour, colour count or design change: repaint the preview, the cards and the legend */
+  const legend = el.querySelector('[data-cfg-legend]');
+  function coloursChanged(commit = true) {
+    grid.querySelector('[data-row="design"]')?.sync();
+    if (legend) {
+      legend.querySelectorAll('.is-colour').forEach((li) => li.remove());
+      const first = legend.firstElementChild;
+      for (const r of activeColourRows(state)) {
+        const li = document.createElement('li');
+        li.className = 'is-colour';
+        li.innerHTML = `<span class="sw" style="background:${state[r.id]}"></span>`;
+        li.append(colourName(state[r.id]) === 'Custom' ? r.label : colourName(state[r.id]));
+        legend.insertBefore(li, first);
+      }
+    }
+    if (viewer) viewer.setColours(coloursOf(state), roleFor(state));
     if (commit) update(false);
   }
 
@@ -457,13 +628,19 @@ function init(el) {
       const def = defaults()[r.id];
       if (r.type === 'colour') {
         const preset = COLOURS.presets.find((c) => c.hex.toLowerCase() === state[r.id]);
-        if (state[r.id] !== def) q.set(r.id, preset ? preset.id : state[r.id].slice(1)); else q.delete(r.id);
+        const on = colourRows().indexOf(r) < state.ncolours;
+        if (on && state[r.id] !== def) q.set(r.id, preset ? preset.id : state[r.id].slice(1)); else q.delete(r.id);
+        continue;
+      }
+      if (r.type === 'design') {
+        if (state[r.id] !== def) q.set(r.id, state[r.id]); else q.delete(r.id);
         continue;
       }
       const cur = chosen(state, r).join(',');
       const d = r.options.map((o) => o.id).filter((id) => r.type === 'multi' ? def.has(id) : def === id).join(',');
       if (cur !== d) q.set(r.id, cur); else q.delete(r.id);
     }
+    if (state.ncolours !== minColours()) q.set('colours', state.ncolours); else q.delete('colours');
     const qs = q.toString().replace(/%2C/gi, ',');
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
 
@@ -493,7 +670,7 @@ function init(el) {
       if (!hasParts) out.innerHTML = '<div class="pl"><span class="ln">!</span><span>Pick at least one section.</span></div>';
     }
     if (viewer) {
-      viewer.setColours(coloursOf(state), roleOf);
+      viewer.setColours(coloursOf(state), roleFor(state));
       viewer.setActive(previewIds(viewer.ids(), bundles), { refit });
     }
   }
@@ -503,7 +680,7 @@ function init(el) {
     const { bundles, flags } = resolve(state);
     const { files, byPath } = collect(t.files, bundles, flags);
     const colours = coloursOf(state);
-    const { pics, blobs } = await makePictures(viewer, bundles, files, colours, onPictures);
+    const { pics, blobs } = await makePictures(viewer, bundles, files, colours, roleFor(state), onPictures);
     await addSiteFigures(bundles, blobs);
     const volumes = new Map(tree.files.filter((f) => f.vol != null).map((f) => [f.path, f.vol]));
     const guide = buildGuide({
@@ -519,8 +696,8 @@ function init(el) {
         bytes: files.reduce((a, f) => a + f.size, 0)
       },
       pics,
-      colours: Object.fromEntries(colourRows().map((r) => [r.id, { hex: state[r.id], name: colourName(state[r.id]), label: r.label }])),
-      roleOf,
+      colours: Object.fromEntries(activeColourRows(state).map((r) => [r.id, { hex: state[r.id], name: colourName(state[r.id]), label: r.label }])),
+      roleOf: roleFor(state),
       volumes,
       src: src ? (p) => src(p, blobs) : undefined
     });
@@ -721,6 +898,7 @@ function init(el) {
     el.querySelector('[data-cfg-sha]').textContent = t.sha.slice(0, 7);
     update(false);
   }).catch(() => setStatus('Could not load the file list.', true));
+  coloursChanged(false);
   update(false);
 
   // Start loading the preview as soon as the page is idle, so it's usually ready by the time
@@ -743,7 +921,7 @@ function init(el) {
           if ('lost' in st && lostBox) lostBox.hidden = !st.lost;
         }
       });
-      viewer.setColours(coloursOf(state), roleOf);
+      viewer.setColours(coloursOf(state), roleFor(state));
       await viewer.ready;
       update(true);
       el.querySelector('[data-cfg-fit]')?.addEventListener('click', () => viewer.fit());

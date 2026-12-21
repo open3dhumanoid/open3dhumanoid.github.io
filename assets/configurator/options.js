@@ -45,10 +45,12 @@
                (e.g. knee variants with the legs). Sections with assembly steps get a
                picture of their parts on your robot automatically.
 
-   COLOURS is the print colour scheme: preset swatches for the two colour
-   rows, and which parts print in the secondary colour (everything else is
-   primary). The preview, the guide's pictures and its filament estimate
-   all follow it.
+   COLOURS is the print colour scheme: preset swatches for the colour rows,
+   the part groups, and the colour designs (which group prints in which
+   colour, for 2, 3 or 4 colours). Rows of type 'colour' marked `extra` are
+   the optional third and fourth colours, added with the "Add a colour"
+   button. The preview, the guide's pictures and its filament estimate all
+   follow the chosen design.
 
    CONNECTIONS are guide sections that only appear when all the bundles they
    `need` are in the download (e.g. fitting the arms to the torso). They can
@@ -103,18 +105,11 @@ export const ROWS = [
       { id: 'evk4',      label: 'Prophesee EVK4', sub: 'event camera',      bundles: ['cam_evk4'] }
     ]
   },
-  {
-    id: 'primary',
-    label: 'Primary colour',
-    type: 'colour',
-    default: 'bone'
-  },
-  {
-    id: 'secondary',
-    label: 'Secondary colour',
-    type: 'colour',
-    default: 'charcoal'
-  },
+  { id: 'primary',   label: 'Colour 1',   type: 'colour', default: 'bone' },
+  { id: 'secondary', label: 'Colour 2',   type: 'colour', default: 'charcoal' },
+  { id: 'third',     label: 'Colour 3',   type: 'colour', default: 'orange', extra: true },
+  { id: 'fourth',    label: 'Colour 4',   type: 'colour', default: 'silver', extra: true },
+  { id: 'design',    label: 'Colour design', type: 'design', default: 'accents' },
   {
     id: 'knee',
     label: 'Knee link',
@@ -163,19 +158,87 @@ export const COLOURS = {
     { id: 'green',    label: 'Green',       hex: '#3e7a52' },
     { id: 'blue',     label: 'Cobalt',      hex: '#2f4f9f' }
   ],
-  // Parts printed in the secondary colour: a few of the joints, picked out like the accents on a G1.
-  // Everything else (links, panels, the rest of the joints) is primary. Globs match repo paths, so
-  // print copies (e.g. torso_frame/print/...) follow their originals.
-  secondaryParts: [
-    '**/*_shoulder_roll_*.stl',            // shoulder roll yoke and its cartridge
-    '**/actuators/elbow/*_elbow_{cap,cartridge,horn_hub}.stl',
-    '**/*_wrist_pitch_*.stl',              // wrist knuckle
-    'STL/legs/*_hip_roll_link_*.stl',      // hip roll (holds the thigh yaw actuator)
-    'STL/legs/*_ankle_roll_link_*.stl',    // feet
-    'STL/legs/waist_*.stl',                // waist joint
-    'STL/torso_frame/**/shoulder_block_*.stl',
-    'STL/torso_frame/**/hatch_*.stl',
-    'STL/head/brow_*.stl'
+  /* Part groups, checked in order: a part belongs to the first group with a matching glob.
+     Globs match repo paths, so print copies (e.g. torso_frame/print/...) follow their originals.
+     Whether a part is on the robot's left or right comes from its name (left_/right_/_L/_R). */
+  groups: [
+    { id: 'arm_joint',   parts: ['STL/arms/**/*_{cap,backcap,cartridge,hornplate,horn_hub,hornhub,horn_clamp,horn_cup,idler_pin}.stl'] },
+    { id: 'shoulder',    parts: ['STL/arms/**/*_shoulder_{pitch,roll}_link.stl'] },
+    { id: 'upper_arm',   parts: ['STL/arms/**/*_shoulder_yaw_link.stl'] },
+    { id: 'forearm',     parts: ['STL/arms/**/*_elbow_link.stl'] },
+    { id: 'hand',        parts: ['STL/arms/**/*_wrist_*_link.stl'] },
+    { id: 'brows',       parts: ['STL/head/brow_*'] },
+    { id: 'head_panels', parts: ['STL/head/panel_*'] },
+    { id: 'head',        parts: ['STL/head/**'] },
+    { id: 'torso_trim',  parts: ['STL/torso_frame/**/{hatch,shoulder_block}_*.stl'] },
+    { id: 'torso',       parts: ['STL/torso/**', 'STL/torso_frame/**'] },
+    { id: 'actuator',    parts: ['STL/legs/actuator/**'] },
+    { id: 'waist',       parts: ['STL/legs/waist_*', 'STL/legs/stock/waist*'] },
+    { id: 'pelvis',      parts: ['STL/legs/pelvis_*'] },
+    { id: 'hip',         parts: ['STL/legs/*_hip_{pitch,roll}_link*'] },
+    { id: 'thigh',       parts: ['STL/legs/*_hip_yaw_link*'] },
+    { id: 'shin',        parts: ['STL/legs/*_knee_link*'] },
+    { id: 'foot',        parts: ['STL/legs/*_ankle_*', 'STL/legs/ankle_crank*'] }
+  ],
+
+  /* Colour designs. Each rule picks parts by `groups` (and optionally `side`: 'L' or 'R') or by
+     `parts` globs, and gives their colour as [with 2 colours, with 3, with 4], counting from 0
+     (0 = colour 1). A plain number n means "band n": colour n, wrapping round when there are fewer
+     colours, so bands repeat. The first rule that matches wins; anything else is colour 1. */
+  designs: [
+    {
+      id: 'accents', label: 'G1 accents', sub: 'joints picked out',
+      rules: [
+        { parts: ['**/*_shoulder_roll_*.stl', '**/actuators/elbow/*_elbow_{cap,cartridge,horn_hub}.stl', '**/*_wrist_pitch_*.stl',
+                  'STL/legs/*_hip_roll_link_*.stl', 'STL/legs/*_ankle_roll_link_*.stl', 'STL/legs/waist_*.stl'], colour: [1, 1, 1] },
+        { groups: ['torso_trim', 'brows'], colour: [1, 2, 2] },
+        { groups: ['arm_joint', 'actuator'], colour: [0, 0, 3] }
+      ]
+    },
+    {
+      id: 'blocks', label: 'Colour blocks', sub: 'head, arms, legs',
+      rules: [
+        { groups: ['head', 'head_panels', 'brows'], colour: [1, 1, 1] },
+        { groups: ['shoulder', 'upper_arm', 'forearm', 'hand', 'arm_joint'], colour: [1, 1, 2] },
+        { groups: ['hip', 'thigh', 'shin', 'foot', 'actuator'], colour: [0, 2, 3] }
+      ]
+    },
+    {
+      id: 'bands', label: 'Bands', sub: 'alternating down each limb',
+      // bands count outwards from the torso (band 0), so neighbouring parts always differ
+      rules: [
+        { groups: ['head', 'shoulder', 'pelvis', 'torso_trim'], colour: 1 },
+        { groups: ['head_panels', 'upper_arm', 'hip'], colour: 2 },
+        { groups: ['brows', 'forearm', 'thigh'], colour: 3 },
+        { groups: ['hand', 'shin'], colour: 4 },
+        { groups: ['foot'], colour: 5 }
+      ]
+    },
+    {
+      id: 'sides', label: 'Left and right', sub: 'each side its own colour',
+      rules: [
+        { groups: ['brows', 'torso_trim'], colour: [1, 0, 3] },
+        { groups: ['shoulder', 'upper_arm', 'forearm', 'hand', 'arm_joint', 'pelvis', 'hip', 'thigh', 'shin', 'foot'], side: 'L', colour: [1, 1, 1] },
+        { groups: ['shoulder', 'upper_arm', 'forearm', 'hand', 'arm_joint', 'pelvis', 'hip', 'thigh', 'shin', 'foot'], side: 'R', colour: [0, 2, 2] },
+        { groups: ['actuator'], colour: [0, 0, 3] }
+      ]
+    },
+    {
+      id: 'joints', label: 'Joints and links', sub: 'every joint stands out',
+      rules: [
+        { groups: ['arm_joint', 'shoulder', 'hip', 'waist', 'actuator'], colour: [1, 1, 1] },
+        { groups: ['head_panels', 'torso_trim', 'brows'], colour: [0, 2, 2] },
+        { groups: ['hand', 'foot'], colour: [0, 0, 3] }
+      ]
+    },
+    {
+      id: 'details', label: 'Highlights', sub: 'mostly one colour, small details',
+      rules: [
+        { groups: ['brows', 'torso_trim'], colour: [1, 1, 1] },
+        { groups: ['hand', 'foot'], colour: [1, 2, 2] },
+        { groups: ['arm_joint'], colour: [0, 0, 3] }
+      ]
+    }
   ]
 };
 
