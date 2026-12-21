@@ -16,7 +16,7 @@ Everything runs in the browser on GitHub Pages: no server, no build step for the
 | `guide.js` | Builds `BUILD_GUIDE.md` and the illustrated `BUILD_GUIDE.html` for a configuration (also used for the on-page preview). |
 | `icons.js` | Line-drawn hardware icons for the guide's shopping list (screws drawn from their size, bearings, servos, inserts, cameras…). |
 | `viewer.js` | The 3D preview (three.js). It also draws the guide's pictures off screen. |
-| `preview/` | `robot.pack`: low-poly copies of every part, placed on the standing robot, with their outlines, in one gzipped file. `loose.pack`: parts that aren't on the robot (only fetched for guide thumbnails). `index.json`: where each part is in the packs. Generated. |
+| `preview/` | `robot.pack`: a light copy of every part on the standing robot, with outlines, gzipped (what the live view draws). `detail.pack`: the same parts in more detail and `loose.pack`: parts that aren't on the robot; both only fetched to draw the guide's pictures. `index.json`: where each part is in the packs. Generated. |
 | `repo-tree.json` | Every file in the parts repo with its size, and each STL's solid volume (for filament estimates), at the commit the previews were built from. Generated. |
 | `vendor/` | three.js (trimmed bundle) and client-zip, with their licences. |
 
@@ -59,11 +59,19 @@ files from before the packs). Commit both. Parts placed in
 `STL/robot_assembly.scad` get a preview automatically; parts it doesn't place (like the camera inserts)
 are listed in `EXTRA_PIECES` at the top of the script.
 
-## Loading speed
+## Keeping it fast
 
-The page starts fetching the preview (three.js, `index.json` and `robot.pack`, about 2 MB in all) as
-soon as it has finished loading and the browser is idle, so it's usually ready before anyone scrolls
-down to it. Outlines are precomputed, so the browser only unpacks and draws.
+- The page starts fetching the preview (three.js, `index.json` and `robot.pack`, about 0.7 MB
+  compressed) once it has loaded and the browser is idle, so it's usually ready before anyone scrolls
+  down to it.
+- The live view draws a light copy of the robot (about 65k triangles, set by `live_faces()` in the
+  build script). The detailed copies are only fetched when the build guide's pictures are drawn.
+- Parts are merged into one mesh and one outline set per colour, so a frame is about ten draw calls,
+  and it only draws when something changes. If frames are slow while turning, it drops the resolution.
+- There is one WebGL context: the guide's pictures are drawn off screen by the same renderer. If the
+  browser drops the context (low graphics memory), the preview says so and offers a reload.
+- The page scrolls over the preview as normal; clicking or tapping it turns on dragging and zooming,
+  and clicking elsewhere or pressing Esc turns it off.
 
 ## How a download works
 

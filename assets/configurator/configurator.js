@@ -154,13 +154,25 @@ function previewIds(allIds, bundles) {
 }
 
 /* Pictures for the build guide, drawn by the 3D viewer: the whole configuration from two sides,
-   each section highlighted on the robot, and a thumbnail of every part in the print list. */
-const thumbCache = new Map(); // piece id -> Blob
+   each section highlighted on the robot, and a thumbnail of every part in the print list.
+   Drawn one at a time with a pause between, so the page stays responsive; if the preview isn't
+   available (no WebGL, or the browser dropped it) the guide is made without pictures. */
+const thumbCache = new Map(); // part id + colour -> Blob
+const pause = () => new Promise((r) => setTimeout(r, 0));
 async function makePictures(viewer, bundles, files, colours, onStep) {
   const pics = { overview: [], sections: {}, parts: {} };
   const blobs = new Map();
   if (!viewer) return { pics, blobs };
-  await viewer.ready;
+  try {
+    await Promise.race([viewer.ready, new Promise((_, no) => setTimeout(() => no(new Error('preview not ready')), 20000))]);
+  } catch (e) {
+    console.warn('Guide made without pictures:', e.message);
+    return { pics, blobs };
+  }
+  const draw = async (opts) => {
+    if (viewer.isLost()) return null;
+    try { const b = await viewer.picture(opts); await pause(); return b; } catch (e) { console.warn('picture failed', e); return null; }
+  };
   const all = [...previewIds(viewer.ids(), bundles)];
   const steps = bundles.filter((b) => b.assemble);
   const parts = files.filter((f) => f.kind === 'part' && /\.stl$/i.test(f.path));
@@ -169,24 +181,27 @@ async function makePictures(viewer, bundles, files, colours, onStep) {
   const tick = () => onStep && onStep(++n, total);
   const put = (path, blob) => { if (blob) blobs.set(path, blob); return !!blob; };
 
-  if (put('guide/robot-front.png', await viewer.picture({ full: all, size: [760, 1000], margin: 1.06 }))) pics.overview.push({ path: 'guide/robot-front.png', caption: 'Your robot, front' });
+  if (put('guide/robot-front.png', await draw({ full: all, size: [760, 1000], margin: 1.06 }))) pics.overview.push({ path: 'guide/robot-front.png', caption: 'Your robot, front' });
   tick();
-  if (put('guide/robot-back.png', await viewer.picture({ full: all, size: [760, 1000], dir: [-1, 0.45, -1.25], margin: 1.06 }))) pics.overview.push({ path: 'guide/robot-back.png', caption: 'Your robot, back' });
+  if (put('guide/robot-back.png', await draw({ full: all, size: [760, 1000], dir: [-1, 0.45, -1.25], margin: 1.06 }))) pics.overview.push({ path: 'guide/robot-back.png', caption: 'Your robot, back' });
   tick();
   for (const b of steps) {
     const group = bundles.filter((x) => x.id === b.id || (b.picture?.with || []).includes(x.id));
     const ids = [...previewIds(viewer.ids(), group)];
     const path = `guide/section-${b.id}.png`;
-    if (ids.length && put(path, await viewer.picture({ full: ids, ghost: all, size: [700, 820], dir: b.picture?.dir || [1, 0.55, 1.1], margin: 1.12 }))) pics.sections[b.id] = path;
+    if (ids.length && put(path, await draw({ full: ids, ghost: all, size: [700, 820], dir: b.picture?.dir || [1, 0.55, 1.1], margin: 1.12 }))) pics.sections[b.id] = path;
     tick();
   }
+  if (thumbCache.size > 400) thumbCache.clear();
   const ids = parts.map((f) => viewer.pieceFor(f.path));
-  await viewer.ensureLoose(ids.filter(Boolean));
   for (let i = 0; i < parts.length; i++) {
     const id = ids[i];
     if (id) {
       const key = id + colours[roleOf(id)];
-      if (!thumbCache.has(key)) thumbCache.set(key, await viewer.picture({ full: [id], size: [320, 320], dir: [1, 0.85, 1.3], fov: 18, margin: 1.1 }));
+      if (!thumbCache.has(key)) {
+        const blob = await draw({ full: [id], size: [320, 320], dir: [1, 0.85, 1.3], fov: 18, margin: 1.1 });
+        if (blob) thumbCache.set(key, blob);
+      }
       const path = 'guide/parts/' + parts[i].path.replace(/^STL\//, '').replace(/\//g, '__').replace(/\.stl$/i, '.png');
       if (put(path, thumbCache.get(key))) pics.parts[parts[i].path] = path;
     }
@@ -403,7 +418,7 @@ function init(el) {
 
     const hasParts = bundles.some((b) => b.id !== 'common' && (b.files || []).length);
     btn.disabled = busy || !hasParts;
-    guideBtn.disabled = !hasParts;
+    guideBtn.disabled = busy || !hasParts;
     const name = zipName(state);
     if (tree) {
       const { files } = collect(tree.files, bundles, flags);
@@ -462,8 +477,9 @@ function init(el) {
 
   let previewUrls = [];
   guideBtn.addEventListener('click', async () => {
-    if (!tree) return;
-    guideBtn.disabled = true;
+    if (!tree || busy) return;
+    busy = true;
+    btn.disabled = guideBtn.disabled = true;
     previewUrls.forEach((u) => URL.revokeObjectURL(u));
     previewUrls = [];
     const urls = new Map();
@@ -492,7 +508,8 @@ function init(el) {
       console.error(err);
       setStatus('Could not make the guide: ' + err.message, true);
     } finally {
-      guideBtn.disabled = false;
+      busy = false;
+      update(false);
     }
   });
   dialog.querySelector('[data-cfg-close]').addEventListener('click', () => dialog.close());
@@ -651,9 +668,17 @@ function init(el) {
     started = true;
     try {
       const { createViewer } = await import('./viewer.js');
+      const hint = el.querySelector('[data-cfg-hint]');
+      const lostBox = el.querySelector('[data-cfg-lost]');
       viewer = createViewer(view, {
         base: HERE + 'preview/',
-        onProgress: (f, done) => { viewStatus.textContent = done ? '' : `Loading preview ${Math.round(f * 100)}%`; }
+        onProgress: (f, done) => { viewStatus.textContent = done ? '' : `Loading preview ${Math.round(f * 100)}%`; },
+        onState: (st) => {
+          if ('interactive' in st && hint) {
+            hint.textContent = st.interactive ? 'Drag to turn · scroll or pinch to zoom · Esc to finish' : 'Click or tap to turn and zoom';
+          }
+          if ('lost' in st && lostBox) lostBox.hidden = !st.lost;
+        }
       });
       viewer.setColours(coloursOf(state), roleOf);
       await viewer.ready;
@@ -661,7 +686,7 @@ function init(el) {
       el.querySelector('[data-cfg-fit]')?.addEventListener('click', () => viewer.fit());
     } catch (err) {
       console.error(err);
-      viewStatus.textContent = 'The 3D preview needs WebGL and a recent browser.';
+      viewStatus.textContent = 'The 3D preview needs WebGL and a recent browser. Downloads still work.';
     }
   }
   const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); startViewer(); } }, { rootMargin: '600px' });

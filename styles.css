@@ -813,12 +813,10 @@ img.brand-mark { display: block; width: 52px; height: 52px; object-fit: contain;
 .cfg-view {
   position: relative;
   height: clamp(420px, 66vh, 700px);
-  cursor: grab;
   background:
     radial-gradient(circle at 50% 62%, rgba(246, 240, 220, 0.9), rgba(246, 240, 220, 0) 70%);
 }
-.cfg-view:active { cursor: grabbing; }
-.cfg-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.cfg-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 .cfg-viewstatus {
   position: absolute;
   inset: auto 0 16px;
@@ -1015,3 +1013,37 @@ img.brand-mark { display: block; width: 52px; height: 52px; object-fit: contain;
   border: 0;
   padding: 0;
 }
+
+/* ---------- Configurator viewer: interaction hint, paused state ---------- */
+.cfg-view { cursor: pointer; }
+.cfg-view.is-active { cursor: grab; outline: 2px solid var(--accent-2); outline-offset: -2px; }
+.cfg-view.is-active:active { cursor: grabbing; }
+.cfg-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border: 1px solid var(--ink);
+  background: rgba(246, 240, 220, 0.92);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.cfg-hint:empty { display: none; }
+.cfg-view.is-active .cfg-hint { border-color: var(--accent-2); color: var(--accent-2); }
+.cfg-lost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(238, 228, 195, 0.9);
+}
+.cfg-lost[hidden] { display: none; }
+.cfg-lost p { margin: 0; max-width: 30ch; }

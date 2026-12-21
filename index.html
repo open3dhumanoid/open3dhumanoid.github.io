@@ -318,17 +318,21 @@
           <svg class="reg reg--br" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M11 0V22M0 11H22"/></svg>
           <div class="cfg-view" data-cfg-view role="img" aria-label="3D preview of the robot with the selected sections">
             <span class="cfg-viewstatus" data-cfg-viewstatus>Loading preview</span>
+            <span class="cfg-hint" data-cfg-hint aria-live="polite"></span>
             <button type="button" class="cfg-fit" data-cfg-fit title="Zoom to the selected parts">Fit</button>
+            <div class="cfg-lost" data-cfg-lost hidden>
+              <p>The browser paused the 3D preview to save graphics memory.</p>
+              <button type="button" class="btn btn--ghost btn--sm" onclick="location.reload()">Reload the preview</button>
+            </div>
           </div>
           <ul class="cfg-legend" aria-label="Legend">
-            <li><span class="sw sw--part"></span>Printed part</li>
-            <li><span class="sw sw--act"></span>Actuator part</li>
-            <li><span class="sw sw--head"></span>Head</li>
-            <li><span class="sw sw--cam"></span>Camera</li>
+            <li><span class="sw sw--primary"></span>Primary colour</li>
+            <li><span class="sw sw--secondary"></span>Secondary colour</li>
+            <li><span class="sw sw--cam"></span>Camera (bought)</li>
             <li><span class="sw sw--ghost"></span>Not in download</li>
           </ul>
         </div>
-        <figcaption><span>Fig. 2 — your configuration, zero pose</span><span>Drag to turn · scroll to zoom</span></figcaption>
+        <figcaption><span>Fig. 2 — your configuration, zero pose</span><span>Click the drawing to turn it</span></figcaption>
       </figure>
     </div>
 

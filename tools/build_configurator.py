@@ -9,8 +9,11 @@ github.com/OpenG1Humanoid/humanoid:
   assets/configurator/preview/robot.pack  low-poly copy of every STL placed in robot_assembly.scad, already
                                        moved to where it sits on the standing robot (zero pose, mm, z up),
                                        with its outline edges; gzip-compressed, one download
-  assets/configurator/preview/loose.pack  the same for STLs that aren't on the robot (print copies' originals,
-                                       actuator parts...), only fetched to draw build-guide thumbnails
+                                       (light copy for the live view)
+  assets/configurator/preview/detail.pack the same parts in more detail, only fetched to draw the build
+                                       guide's pictures
+  assets/configurator/preview/loose.pack  detailed copies of STLs that aren't on the robot (actuator parts,
+                                       fit tests...), only fetched to draw build-guide thumbnails
   assets/configurator/preview/index.json  piece id (= STL path in the repo) -> pack, offsets, style
 
 Run it again whenever parts are added, moved or changed in the humanoid repo:
@@ -65,10 +68,14 @@ BOXES = {
     "box:d455": ("head", [68.8, -62.0, 387.5], [94.8, 62.0, 416.5], "camera"),
 }
 
-# How many triangles a piece keeps, from its bounding-box diagonal (mm)
-def target_faces(diag, n):
-    t = int(np.clip(diag * 16, 700, 9000))
-    return min(n, t)
+# How many triangles a piece keeps, from its bounding-box diagonal (mm). "detail" is used for the
+# build guide's pictures; "live" is the lighter copy the 3D preview draws on the page.
+def detail_faces(diag):
+    return int(np.clip(diag * 16, 700, 9000))
+
+
+def live_faces(diag):
+    return int(np.clip(diag * 5, 200, 2600))
 
 
 def style_for(path):
@@ -228,17 +235,20 @@ def _dedupe(nf):
     return nf[np.sort(keep)]
 
 
-def build_piece(pack, mesh, matrix, style, budget=None):
+def prepare(mesh, matrix):
+    """Mesh moved into place: float vertices, faces, bounding-box diagonal (mm)."""
     mesh = mesh.copy()
     mesh.apply_transform(matrix)
     mesh.merge_vertices()
-    v = np.asarray(mesh.vertices, dtype=np.float32)
-    f = np.asarray(mesh.faces, dtype=np.int64)
     diag = float(np.linalg.norm(mesh.bounds[1] - mesh.bounds[0]))
-    tgt = target_faces(diag, len(f)) if budget is None else min(len(f), budget(diag))
+    return np.asarray(mesh.vertices, dtype=np.float32), np.asarray(mesh.faces, dtype=np.int64), diag
+
+
+def decimate(v, f, tgt, diag):
+    tgt = min(len(f), tgt)
     if pymeshlab is not None and tgt < len(f):
         ms = pymeshlab.MeshSet()
-        ms.add_mesh(pymeshlab.Mesh(v.astype(np.float64), f.astype(np.int32)))
+        ms.add_mesh(pymeshlab.Mesh(np.asarray(v, np.float64), np.asarray(f, np.int32)))
         ms.meshing_remove_duplicate_vertices()
         ms.meshing_decimation_quadric_edge_collapse(targetfacenum=tgt, preservenormal=True, preservetopology=False,
                                                     planarquadric=True, qualitythr=0.4, autoclean=True)
@@ -255,11 +265,11 @@ def build_piece(pack, mesh, matrix, style, budget=None):
             break
         v, f = v2, f2
         cell *= 1.4
-    v = np.asarray(v, np.float64)
-    f = np.asarray(f, np.int64)
-    info = pack.add(v, f, outline_edges(v, f))
-    info["style"] = style
-    return info
+    return np.asarray(v, np.float64), np.asarray(f, np.int64)
+
+
+def add_to(pack, v, f):
+    return pack.add(v, f, outline_edges(v, f))
 
 
 def box_mesh(lo, hi):
@@ -298,18 +308,22 @@ def main():
             cache[path] = trimesh.load(os.path.join(repo, path), force="mesh")
         return cache[path]
 
-    robot, loose = Pack("robot.pack"), Pack("loose.pack")
+    robot, detail, loose = Pack("robot.pack"), Pack("detail.pack"), Pack("loose.pack")
     styles = {p: s for p, _, s in EXTRA_PIECES}
     index = {}
     for pid, matrix in sorted(placements(repo).items()):
         if not os.path.exists(os.path.join(repo, pid)):
             print("  missing, skipped:", pid)
             continue
-        index[pid] = build_piece(robot, meshes(pid), matrix, styles.get(pid, style_for(pid)))
-        print(f"  {pid}: {index[pid]['nt']} tris")
+        v, f, diag = prepare(meshes(pid), matrix)
+        vh, fh = decimate(v, f, detail_faces(diag), diag)
+        vl, fl = decimate(vh, fh, live_faces(diag), diag)
+        index[pid] = {"style": styles.get(pid, style_for(pid)), "live": add_to(robot, vl, fl), "detail": add_to(detail, vh, fh)}
+        print(f"  {pid}: {len(fl)} / {len(fh)} tris")
     fr = frames()
     for bid, (frame, lo, hi, style) in BOXES.items():
-        index[bid] = build_piece(robot, box_mesh(lo, hi), fr[frame], style)
+        v, f, _ = prepare(box_mesh(lo, hi), fr[frame])
+        index[bid] = {"style": style, "live": add_to(robot, v, f), "detail": add_to(detail, v, f)}
 
     files = [p for p in subprocess.check_output(["git", "-C", repo, "ls-files"], text=True).split("\n") if p]
     placed_by_name = {}
@@ -322,21 +336,22 @@ def main():
         if os.path.basename(path) in placed_by_name:
             alias[path] = placed_by_name[os.path.basename(path)]
             continue
-        info = build_piece(loose, meshes(path), np.eye(4), style_for(path), budget=lambda d: int(np.clip(d * 10, 400, 4000)))
-        info["loose"] = True
-        index[path] = info
-        print(f"  loose {path}: {info['nt']} tris")
+        v, f, diag = prepare(meshes(path), np.eye(4))
+        vh, fh = decimate(v, f, int(np.clip(diag * 10, 400, 4000)), diag)
+        index[path] = {"style": style_for(path), "loose": True, "detail": add_to(loose, vh, fh)}
+        print(f"  loose {path}: {len(fh)} tris")
 
     tree = repo_tree(repo, meshes)
     with open(os.path.join(OUT, "repo-tree.json"), "w") as fh:
         json.dump(tree, fh, separators=(",", ":"))
-    robot.write(PREVIEW)
-    loose.write(PREVIEW)
+    for pk in (robot, detail, loose):
+        pk.write(PREVIEW)
     with open(os.path.join(PREVIEW, "index.json"), "w") as fh:
         json.dump({"sha": tree["sha"], "pieces": index, "alias": alias}, fh, separators=(",", ":"))
     sizes = {x: os.path.getsize(os.path.join(PREVIEW, x)) / 1e6 for x in os.listdir(PREVIEW)}
     print(f"repo tree: {len(tree['files'])} files at {tree['sha'][:7]}")
-    print(f"{len(index)} pieces, {sum(p['nt'] for p in index.values())} tris;",
+    live = sum(p["live"]["nt"] for p in index.values() if "live" in p)
+    print(f"{len(index)} pieces, live view {live} tris;",
           ", ".join(f"{k} {v:.2f} MB" for k, v in sorted(sizes.items())))
 
 
