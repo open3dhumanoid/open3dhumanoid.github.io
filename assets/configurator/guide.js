@@ -20,8 +20,9 @@ export function shoppingList(bundles, connections = []) {
   for (const b of [...bundles, ...connections]) {
     for (const h of b.hardware || []) {
       const r = rows.get(h.item) || { item: h.item, icon: h.icon, qty: 0, tbc: false, where: [] };
-      if (typeof h.qty === 'number') r.qty += h.qty * (h.per ? bundles.filter((x) => h.per.includes(x.id)).length : 1); else r.tbc = true;
-      if (h.where && !r.where.includes(h.where)) r.where.push(h.where);
+      if (typeof h.qty === 'number') r.qty += h.qty * (h.per ? bundles.filter((x) => h.per.includes(x.id)).length : (b.n || 1)); else r.tbc = true;
+      const where = h.where && b.n > 1 ? `${h.where} (×${b.n} ${b.count?.unit || 'build'}s)` : h.where;
+      if (where && !r.where.includes(where)) r.where.push(where);
       rows.set(h.item, r);
     }
   }
@@ -40,14 +41,15 @@ export function filament(files, colours, roleOf, volumes) {
     const parts = files.filter((f) => f.kind === 'part' && /\.stl$/i.test(f.path) && roleOf(f.path) === role);
     if (!parts.length) continue;
     const known = parts.filter((f) => volumes?.has(f.path));
-    const cm3 = known.reduce((a, f) => a + volumes.get(f.path), 0);
+    const cm3 = known.reduce((a, f) => a + volumes.get(f.path) * (f.qty || 1), 0);
+    const count = parts.reduce((a, f) => a + (f.qty || 1), 0);
     const g = cm3 * 1.24;
     const kg = g >= 1000 ? (g / 1000).toFixed(1) + ' kg' : Math.round(g / 10) * 10 + ' g';
     out.push({
       item: `Filament, ${c.label.toLowerCase()}: ${c.name}`,
       kind: 'spool', group: 'filament', colour: c.hex,
       qty: known.length ? `≤ ${kg}` : 'TBC',
-      where: `${parts.length} parts, ${Math.round(cm3)} cm³ if printed solid (PLA)` +
+      where: `${count} parts, ${Math.round(cm3)} cm³ if printed solid (PLA)` +
         (known.length < parts.length ? `; ${parts.length - known.length} not measured` : '') +
         `. That's the most it could take; with 4 walls and 15–20 % infill expect very roughly half (about ${g / 2 >= 1000 ? (g / 2000).toFixed(1) + ' kg' : Math.round(g / 20) * 10 + ' g'}).`
     });
@@ -74,7 +76,16 @@ export function buildGuide(ctx) {
   };
   const docs = files.filter((f) => f.kind === 'doc');
   const scad = files.filter((f) => /\.scad$/.test(f.path));
-  const figures = (b) => (b.figures || []).filter((fig) => files.some((f) => f.path === fig.src));
+  const figures = (b) => [...(b.figures || []).filter((fig) => files.some((f) => f.path === fig.src)), ...(b.extraFigures || [])];
+  const times = (b) => b.n > 1 ? ` × ${b.n}` : '';
+  const secPic = (b) => pics.sections?.[b.id] || b.extraFigures?.[0]?.src;
+  const secFigs = (b) => pics.sections?.[b.id] ? figures(b) : figures(b).filter((f) => f.src !== b.extraFigures?.[0]?.src);
+  // a selection with nothing on the robot (e.g. only the actuator kit) gets its first site picture on the cover
+  if (!pics.overview?.length) {
+    const f = bundles.map((b) => b.extraFigures?.[0]).find(Boolean);
+    if (f) pics.overview = [{ path: f.src, caption: f.caption }];
+  }
+  const qtyOf = (f) => (f.qty || 1) > 1 ? ` ×${f.qty}` : '';
   const common = bundles.find((b) => b.id === 'common');
 
   const firstPart = files.map((f) => pics.parts?.[f.path]).find(Boolean);
@@ -82,7 +93,7 @@ export function buildGuide(ctx) {
     ['before-you-start', 'Before you start', pics.overview?.[0]?.path],
     ['shopping-list', 'Shopping list', 'svg:hardware'],
     ['print-list', 'Print list', firstPart],
-    ...steps.map((b) => [slug(b.title), b.title, pics.sections?.[b.id]]),
+    ...steps.map((b) => [slug(b.title), b.title, secPic(b)]),
     ...(connections.length ? [['putting-the-sections-together', 'Putting the sections together', null]] : []),
     ['reference-documents', 'Reference documents', null]
   ];
@@ -175,24 +186,24 @@ export function buildGuide(ctx) {
   }
   for (const b of printable) {
     const own = files.filter((f) => f.bundle === b.id && /\.stl$/i.test(f.path) && f.kind === 'part');
-    M(`### ${b.title}`, '');
+    M(`### ${b.title}${times(b)}`, '');
     if (b.print) M(dedent(b.print), '');
     if (own.length) {
       const withColour = !!ctx.colours;
-      M(withColour ? '| File | Colour | Size |' : '| File | Size |', withColour ? '|---|---|---|' : '|---|---|');
+      M(withColour ? '| File | Print | Colour | Size |' : '| File | Print | Size |', withColour ? '|---|---|---|---|' : '|---|---|---|');
       for (const f of own) {
         const c = ctx.colours?.[roleOf(f.path)];
-        M(withColour ? `| \`${f.path}\` | ${c ? c.name : ''} | ${fmtBytes(f.size)} |` : `| \`${f.path}\` | ${fmtBytes(f.size)} |`);
+        M(withColour ? `| \`${f.path}\` | ${f.qty || 1} | ${c ? c.name : ''} | ${fmtBytes(f.size)} |` : `| \`${f.path}\` | ${f.qty || 1} | ${fmtBytes(f.size)} |`);
       }
       M('');
     }
-    H(`<h3 id="print-${slug(b.title)}">${escHtml(b.title)}</h3>`);
+    H(`<h3 id="print-${slug(b.title)}">${escHtml(b.title + times(b))}</h3>`);
     if (b.print) H(`<div class="g-note">${mdToHtml(dedent(b.print))}</div>`);
     if (own.length) {
       H(`<div class="g-parts">`);
       for (const f of own) {
         const t = pics.parts?.[f.path];
-        H(`<label class="g-part"><input type="checkbox" class="g-tick" data-g-step="print:${escHtml(f.path)}">${t ? `<img src="${src(t)}" alt="" loading="lazy">` : '<span class="g-part-none">no preview</span>'}<span class="g-part-name">${chip(f.path)}${escHtml(base(f.path).replace(/\.stl$/i, ''))}</span><span class="g-part-meta">${escHtml(f.path.split('/').slice(0, -1).join('/'))}/ · ${fmtBytes(f.size)}</span></label>`);
+        H(`<label class="g-part"><input type="checkbox" class="g-tick" data-g-step="print:${escHtml(f.path)}">${t ? `<img src="${src(t)}" alt="" loading="lazy">` : '<span class="g-part-none">no preview</span>'}<span class="g-part-name">${chip(f.path)}${escHtml(base(f.path).replace(/\.stl$/i, ''))}${qtyOf(f) ? `<b class="g-part-qty">${qtyOf(f)}</b>` : ''}</span><span class="g-part-meta">${escHtml(f.path.split('/').slice(0, -1).join('/'))}/ · ${fmtBytes(f.size)}</span></label>`);
       }
       H(`</div>`);
     }
@@ -201,15 +212,20 @@ export function buildGuide(ctx) {
 
   /* ---- assembly, one section per bundle */
   steps.forEach((b, i) => {
-    const pic = pics.sections?.[b.id];
-    M(`## ${b.title}`, '');
+    const pic = secPic(b);
+    const many = b.n > 1 ? `Build ${b.n} of these, one ${b.count?.unit || 'set'} at a time. Build and test the first one completely before printing the rest.` : '';
+    M(`## ${b.title}${times(b)}`, '');
+    if (many) M(`> ${many}`, '');
     if (pic) M(`![${b.title}](${pic})`, '');
     M(dedent(b.assemble), '');
-    for (const fig of figures(b)) M(`![${fig.caption}](${fig.src})`, '');
-    H(`<section id="${slug(b.title)}" class="g-asm"><h2><span class="g-h-num">${String(i + 4).padStart(2, '0')}</span>${escHtml(b.title)}</h2>`,
+    for (const fig of secFigs(b)) M(`![${fig.caption}](${fig.src})`, '');
+    H(`<section id="${slug(b.title)}" class="g-asm"><h2><span class="g-h-num">${String(i + 4).padStart(2, '0')}</span>${escHtml(b.title + times(b))}</h2>`,
+      many ? `<blockquote>${escHtml(many)}</blockquote>` : '',
       `<div class="g-asm-body"><div class="g-steps">${mdToHtml(dedent(b.assemble), { checks: b.id })}</div>`,
-      pic ? `<figure class="g-asm-pic"><img src="${src(pic)}" alt="${escHtml(b.title)}, highlighted on your robot"><figcaption>${escHtml(b.title)} on your robot</figcaption></figure>` : '',
-      `</div>`, gallery(figures(b), src), `</section>`);
+      pic ? (pics.sections?.[b.id]
+        ? `<figure class="g-asm-pic"><img src="${src(pic)}" alt="${escHtml(b.title)}, highlighted on your robot"><figcaption>${escHtml(b.title)} on your robot</figcaption></figure>`
+        : `<figure class="g-asm-pic"><img src="${src(pic)}" alt="${escHtml(b.extraFigures[0].caption)}"><figcaption>${escHtml(b.extraFigures[0].caption)}</figcaption></figure>`) : '',
+      `</div>`, gallery(secFigs(b), src), `</section>`);
   });
 
   if (connections.length) {
@@ -367,7 +383,7 @@ export function wireProgress(root, key) {
   show();
 }
 
-export function guideHtmlDocument(body, title, key) {
+export function guideHtmlDocument(body, title, key, { autoprint = false } = {}) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -378,11 +394,13 @@ export function guideHtmlDocument(body, title, key) {
 <style>${GUIDE_CSS}</style>
 </head>
 <body>
+<div class="g-toolbar"><span>This is your build guide. To keep it as a PDF, print it and choose <b>Save as PDF</b> as the printer.</span><button type="button" onclick="window.print()">Print or save as PDF</button></div>
 <main class="guide">
 ${body}
 </main>
 <script>
 (${wireProgress.toString()})(document, ${JSON.stringify(key)});
+${autoprint ? "addEventListener('load', () => setTimeout(() => print(), 300));" : ''}
 </script>
 </body>
 </html>
@@ -474,6 +492,10 @@ body:has(> .guide){margin:0;background:#eee4c3;
 .g-part img,.g-part-none{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fbf7ea;border:1px solid rgba(30,28,23,.15)}
 .g-part-none{display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .g-part-name{font-size:12.5px;line-height:1.2;overflow-wrap:anywhere}
+.g-part-qty{margin-left:6px;padding:0 5px;background:var(--ink);color:var(--panel);font-weight:400}
+.g-toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:10px clamp(16px,4vw,48px);
+  background:#1e1c17;color:#f6f0dc;font:14px/1.4 "Share Tech",system-ui,sans-serif}
+.g-toolbar button{min-height:40px;padding:0 16px;border:1px solid #f6f0dc;background:#b5391a;color:#fff;font:15px "Share Tech Mono",ui-monospace,monospace;letter-spacing:.06em;cursor:pointer}
 .g-chip{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--c);border:1px solid var(--ink);border-radius:50%}
 .g-legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-family:"Share Tech Mono",ui-monospace,monospace;font-size:13px;letter-spacing:.06em}
 .g-part-meta{font-size:11px;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
@@ -486,7 +508,9 @@ body:has(> .guide){margin:0;background:#eee4c3;
 .g-asm-pic{position:sticky;top:56px;border:1px solid var(--ink);background:radial-gradient(circle at 50% 60%,#fbf7ea,#f1e8cc 75%);padding:8px}
 .g-asm-pic img{display:block;width:100%}
 .g-steplist{list-style:none;padding:0;margin:0;counter-reset:step}
-.g-steplist>li{counter-increment:step;position:relative;display:flex;gap:12px;margin:0 0 10px;padding:12px 14px 12px 60px;border:1px solid var(--ink);background:var(--panel)}
+.g-steplist>li{counter-increment:step;position:relative;display:flex;gap:12px;margin:0 0 10px;padding:12px 14px 12px 60px;border:1px solid var(--ink);background:var(--panel);min-height:80px;box-sizing:border-box}
+.g-toolbar~.guide [id]{scroll-margin-top:72px}
+.g-toolbar~.guide .g-asm-pic{top:76px}
 .g-steplist>li::before{content:counter(step);position:absolute;left:12px;top:10px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid var(--accent);color:var(--accent);font:18px "Share Tech Mono",monospace;border-radius:50%}
 .g-steplist>li>.g-tick{position:absolute;left:21px;top:52px;margin:0}
 .g-steplist>li>div>p:first-child{margin-top:0}
@@ -504,9 +528,16 @@ body:has(> .guide){margin:0;background:#eee4c3;
   .g-asm-pic{position:static;order:-1}
 }
 @media print{
+  @page{margin:14mm}
   body:has(> .guide){background:#fff}
-  .g-progress{display:none}
-  .guide h2{break-before:page}
-  .g-hw-card,.g-part,.g-steplist>li,.g-gallery figure{break-inside:avoid}
+  .guide{max-width:none;padding:0;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .g-toolbar,.g-progress{display:none}
+  .guide h2{break-before:page;margin-top:0}
+  .guide h2,.guide h3{break-after:avoid}
+  .g-asm-body{grid-template-columns:1fr}
+  .g-asm-pic{position:static;max-width:12cm;margin:0 auto}
+  .g-gallery img,.g-cover-pics img{max-height:9cm;object-fit:contain}
+  .g-hw-card,.g-part,.g-steplist>li,.g-gallery figure,.g-tree,.guide figure,.guide blockquote{break-inside:avoid}
+  .guide a{color:inherit;text-decoration:none}
 }
 `;

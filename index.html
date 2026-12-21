@@ -320,6 +320,10 @@
             <span class="cfg-viewstatus" data-cfg-viewstatus>Loading preview</span>
             <span class="cfg-hint" data-cfg-hint aria-live="polite"></span>
             <button type="button" class="cfg-fit" data-cfg-fit title="Zoom to the selected parts">Fit</button>
+            <a class="cfg-inset" data-cfg-inset href="guides/actuator.html" hidden>
+              <img src="assets/img/actuator/still_hero.webp" alt="" width="584" height="635" loading="lazy">
+              <span><b data-cfg-inset-n>Leg actuator</b>Animated build guide →</span>
+            </a>
             <div class="cfg-lost" data-cfg-lost hidden>
               <p>The browser paused the 3D preview to save graphics memory.</p>
               <button type="button" class="btn btn--ghost btn--sm" onclick="location.reload()">Reload the preview</button>
@@ -339,7 +343,10 @@
     <dialog class="cfg-dialog" data-cfg-dialog aria-label="Build guide preview">
       <div class="cfg-dialog-head">
         <span>Build guide — preview</span>
-        <button type="button" class="btn btn--ghost btn--sm" data-cfg-close>Close</button>
+        <span class="cfg-dialog-actions">
+          <button type="button" class="btn btn--ghost btn--sm" data-cfg-print>Print or save as PDF</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-cfg-close>Close</button>
+        </span>
       </div>
       <div class="cfg-dialog-body guide" data-cfg-dialog-body></div>
     </dialog>

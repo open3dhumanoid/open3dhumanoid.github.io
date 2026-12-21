@@ -33,6 +33,12 @@
                become step cards with tick boxes in the HTML guide)
      figures   [{ src, caption }]: pictures from the repo shown with the
                section (skipped if the file isn't in the repo)
+     count     { per: { bundleId: n }, min, unit }: build this bundle several times
+               (n for each chosen bundle in `per`, at least `min`). Its hardware
+               and filament are multiplied, and the guide says how many to build
+     copies    { pattern: n }: print n of each matching file per build
+     siteFigures [{ src, caption }]: pictures or animations from this website
+               (paths from the site root), copied into the zip's guide/ folder
      picture   { with: [bundleIds], dir: [x, y, z] }: also highlight these
                bundles' parts, and/or look from direction dir (x front,
                y up, z robot's right)
@@ -70,7 +76,8 @@ export const ROWS = [
       { id: 'waist', label: 'Waist', sub: 'waist yaw joint',             default: true, bundles: ['waist', 'leg_actuator'] },
       { id: 'torso', label: 'Torso', sub: 'panels on a 2020 frame',      default: true, bundles: ['torso'] },
       { id: 'arms',  label: 'Arms',  sub: 'servo cartridges',            default: true, bundles: ['arms_common'] },
-      { id: 'head',  label: 'Head',  sub: 'dome, panels, brows',         default: true, bundles: ['head'] }
+      { id: 'head',  label: 'Head',  sub: 'dome, panels, brows',         default: true, bundles: ['head'] },
+      { id: 'actuator', label: 'Actuator kit', sub: 'one leg actuator, to build and test first', bundles: ['leg_actuator'] }
     ]
   },
   {
@@ -216,7 +223,6 @@ export const BUNDLES = {
       { src: 'Assets/legs_exploded.png', caption: 'Legs, exploded' }
     ],
     hardware: [
-      { item: 'Printed cycloidal actuator (files in STL/legs/actuator)', qty: 'TBC', where: 'One per powered leg joint' },
       { item: 'M3 heat-set insert (hole Ø4.0)', qty: 36, where: 'Hip roll link pocket floor (12 per leg) and thigh top face (6 per leg)' },
       { item: 'M3×35 socket head', qty: 24, where: 'Hip yaw actuator into the hip roll link (12 per leg; at least 6 per leg)' }
     ],
@@ -234,11 +240,59 @@ export const BUNDLES = {
 See \`STL/legs/HIP_YAW.md\` for the hip yaw details.`
   },
   leg_actuator: {
-    title: 'Printed cycloidal actuator',
+    title: 'Leg actuator',
     order: 11,
     files: ['STL/legs/actuator/**'],
+    docs: ['STL/legs/actuator/README.md'],
+    count: { per: { legs: 12, waist: 1 }, min: 1, unit: 'actuator' },
+    copies: { 'STL/legs/actuator/Cycloidal_Disk*.stl': 2, 'STL/legs/actuator/*Output_Shaft_Spacer*.stl': 6 },
+    siteFigures: [
+      { src: 'assets/img/actuator/still_exploded.webp', caption: 'Every part of one actuator, laid out in build order' },
+      { src: 'assets/img/actuator/loop_how.webp', caption: 'How it works: the input turns five times while the output turns a third of a turn' },
+      { src: 'assets/img/actuator/loop_output.webp', caption: 'Steps 1–4: output and housing front' },
+      { src: 'assets/img/actuator/loop_cycloid.webp', caption: 'Steps 5–8: the cycloidal stage' },
+      { src: 'assets/img/actuator/loop_close.webp', caption: 'Steps 9–12: closing the gearbox' },
+      { src: 'assets/img/actuator/loop_motor.webp', caption: 'Steps 13–16: motor and encoder' }
+    ],
+    hardware: [
+      { item: 'Brushless outrunner motor, 5010 size (check it fits the motor shell)', qty: 1, where: 'One per actuator' },
+      { item: 'B-G431B-ESC1 motor driver', qty: 1, where: 'One per actuator, on the CAN bus' },
+      { item: 'AS5600 magnetic encoder board with its diametric magnet', qty: 1, where: 'Under the motor; magnet on the motor shaft' },
+      { item: 'Bearing 6809 (45×58×7)', qty: 2, where: 'Output shaft, front and rear of the housing' },
+      { item: 'Bearing 6701 (12×18×4)', qty: 2, where: 'One in each cycloidal disc' },
+      { item: 'Bearing MR106 (6×10×3)', qty: 1, where: 'Input shaft tip, in the output shaft' },
+      { item: 'Brass M3 hex standoff', qty: 1, where: 'Input shaft hex socket, joins it to the motor shaft adapter' },
+      { item: 'M3 socket head, housing clamp (length: check Berkeley\'s list)', qty: 8, where: 'Through the counterbored holes in the housing rear' },
+      { item: 'M3 screw, output shaft (length: check Berkeley\'s list)', qty: 6, where: 'Output shaft front to rear, through the pins' },
+      { item: 'M3 screw, motor shell to housing', qty: 4, where: 'Motor shell posts into the housing' },
+      { item: 'M3 screw, motor to motor shell', qty: 4, where: 'Motor base' },
+      { item: 'M3 screw, motor shaft adapter', qty: 4, where: 'Adapter onto the motor' },
+      { item: 'Silicone wire and JST connectors for CAN, power and encoder', qty: 'TBC', where: 'See Berkeley\'s wiring guide' }
+    ],
     print: `
-- \`STL/legs/actuator/\` holds the printed actuator housing (front, middle, rear), motor shell and output shaft (front, rear), plus the original design files in the zip. Print one set per actuator.`
+- Berkeley print these in two ways. **Housing profile** (strong walls): housing front, middle and rear, output shaft front and rear, motor shell. **Shaft profile** (dense, for the parts that take the gear load): cycloidal discs, input shaft, motor shaft, spacers.
+- Per actuator print **2 cycloidal discs** and **6 output spacers**; one of everything else. The numbers on the cards below are for your whole selection.
+- The original Berkeley files, with their print profiles, are in \`5010+Cycloidal+Gear+Actuator.zip\`.
+- Print one set and check the bearings before printing more: they should press into their seats firmly by hand.`,
+    assemble: `
+1. **Output.** Press the MR106 bearing into the small pocket in the middle of the output shaft front.
+2. Press a 6809 bearing onto the output shaft front, against its flange.
+3. Lower the housing front over the bearing.
+4. Stack the housing middle (the ring of 16 pins) on top, lining up the 12 holes.
+5. **Cycloidal stage.** Press the brass hex standoff into the hex socket in the input shaft, then push the shaft's thin end into the MR106.
+6. Press a 6701 bearing into each cycloidal disc. Lower the first disc over the six output pins and onto the eccentric lobe nearest the output.
+7. Slide a printed spacer onto each of the six pins.
+8. Turn the second disc 180° to the first and lower it onto the other lobe. The input shaft should now turn the output slowly and smoothly by hand; if a disc binds, lift it, turn it a lobe and try again.
+9. **Close the gearbox.** Fit the output shaft rear onto the pins with the second 6809 bearing.
+10. Put the housing rear on top.
+11. Fit 8 M3 screws through the counterbored holes and tighten them evenly in a star pattern, just enough to clamp.
+12. Fit the 6 M3 screws through the output pins to join the output shaft front and rear.
+13. **Motor and encoder.** Screw the motor shaft adapter onto the motor and press the diametric magnet into its end.
+14. Screw the motor into the motor shell's base plate.
+15. Put the motor shell onto the gearbox so the adapter engages the standoff, and fit its 4 posts with M3 screws into the housing's plain holes.
+16. Fix the AS5600 board under the base plate, about 1 mm from the magnet. Wire the motor, encoder and CAN to the B-G431B-ESC1 (see the README), then test on a current-limited supply.
+
+The animated guide on the website shows each step: [open3dhumanoid.github.io/guides/actuator.html](https://open3dhumanoid.github.io/guides/actuator.html).`
   },
   knee_ankle: {
     title: 'Knee links (ankle version)',
@@ -271,11 +325,8 @@ See \`STL/legs/HIP_YAW.md\` for the hip yaw details.`
       { src: 'Assets/waist_cutaway.png', caption: 'Waist joint, cut away' },
       { src: 'Assets/waist_section.png', caption: 'Waist joint, section' }
     ],
-    hardware: [
-      { item: 'Printed cycloidal actuator (files in STL/legs/actuator)', qty: 1, where: 'Waist yaw' }
-    ],
     print: `
-- The waist yaw joint uses the same printed actuator as the legs.`,
+- The waist yaw joint uses the same printed actuator as the legs (see *Leg actuator*).`,
     assemble: `
 1. The waist joint is \`waist_stator_carrier\` plus \`waist_yaw_link_integrated\`, driven by one printed actuator. Both sit on the pelvis axis in \`robot_assembly.scad\`, and the torso stands on the waist yaw link.
 2. Use the \`waist\` pelvis halves with this joint (Pelvis row, under *More options*).`

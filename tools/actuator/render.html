@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- Renders the actuator build animations frame by frame (driven by render.py through headless Chrome).
+     Not part of the site; open it through a local server from the site root:
+     python -m http.server, then http://localhost:8000/tools/actuator/render.html -->
+<html><head><meta charset="utf-8"><title>actuator renderer</title>
+<style>html,body{margin:0;background:#efe6c8}canvas{display:block}</style></head>
+<body>
+<script type="module">
+import {
+  Scene, PerspectiveCamera, WebGLRenderer, BufferGeometry, BufferAttribute, Mesh, MeshLambertMaterial,
+  LineSegments, LineBasicMaterial, EdgesGeometry, Group, HemisphereLight, DirectionalLight, Box3, Vector3,
+  Color, Plane, SRGBColorSpace, DoubleSide
+} from '../../assets/configurator/vendor/three-bundle.min.js';
+import { ANIMS, STYLES } from './anims.js';
+
+const W = 960, H = 800;
+const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.outputColorSpace = SRGBColorSpace;
+renderer.localClippingEnabled = true;
+document.body.append(renderer.domElement);
+
+const scene = new Scene();
+scene.add(new HemisphereLight(0xfffaf0, 0x8a7d5c, 2.0));
+const key = new DirectionalLight(0xffffff, 1.6);
+scene.add(key, key.target);
+const camera = new PerspectiveCamera(24, W / H, 5, 5000);
+
+// actuator frame: z is the axis, output face at z = 0. `bench` turns it output-face-down (as it is built).
+const world = new Group();
+world.rotation.x = -Math.PI / 2;   // z-up -> y-up
+scene.add(world);
+const bench = new Group();
+world.add(bench);
+
+const parts = {};
+const b64 = (s, T) => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+const data = await (await fetch('actuator-parts.json')).json();
+for (const p of data.parts) {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(b64(p.pos, Float32Array), 3));
+  g.setIndex(new BufferAttribute(b64(p.idx, Uint32Array), 1));
+  g.computeVertexNormals();
+  g.computeBoundingBox();
+  const st = STYLES[p.style];
+  const fill = new MeshLambertMaterial({ color: st.fill, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const edge = new LineBasicMaterial({ color: st.edge });
+  const pivot = new Group();   // moved/turned by the animation
+  const mesh = new Mesh(g, fill);
+  const lines = new LineSegments(new EdgesGeometry(g, 30), edge);
+  pivot.add(mesh, lines);
+  bench.add(pivot);
+  parts[p.key] = { ...p, pivot, mesh, lines, fill, edge, centre: g.boundingBox.getCenter(new Vector3()) };
+}
+const byRef = (ref) => Object.values(parts).filter((p) => p.key === ref || p.group === ref).map((p) => p.key);
+const expand = (refs) => [...new Set((refs || []).flatMap(byRef))];
+const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+
+function setClip(plane) {
+  for (const p of Object.values(parts)) { p.fill.clippingPlanes = plane ? [plane] : []; p.edge.clippingPlanes = plane ? [plane] : []; p.fill.needsUpdate = p.edge.needsUpdate = true; }
+}
+
+/* frame n of animation `name` -> PNG data URL */
+window.renderFrame = (name, n) => {
+  const A = ANIMS[name];
+  if (A.benchRot) bench.rotation.set(...A.benchRot); else bench.rotation.set(A.bench === false ? 0 : Math.PI, 0, 0);  // output face down on the bench
+  const shown = new Set(expand(A.start));
+  const fitSet = new Set([...shown]);
+  for (const s of A.steps) expand(s.add).forEach((k) => fitSet.add(k));
+  (A.fit ? expand(A.fit) : [...fitSet]).forEach((k) => fitSet.add(k));
+  for (const p of Object.values(parts)) { p.pivot.visible = false; p.pivot.position.set(0, 0, 0); p.pivot.rotation.set(0, 0, 0); p.fill.opacity = 1; p.edge.opacity = 1; p.fill.transparent = p.edge.transparent = false; p.fill.depthWrite = true; }
+  for (const k of shown) parts[k].pivot.visible = true;
+  // steps: parts arrive along the axis from above the bench (in actuator z: from -z when the bench flips it)
+  for (const s of A.steps) {
+    if (n < s.f0) continue;
+    const t = ease((n - s.f0) / Math.max(1, (s.f1 - s.f0) * 0.72));
+    for (const k of expand(s.add)) {
+      const p = parts[k];
+      p.pivot.visible = true;
+      const from = s.from || [0, 0, -70];
+      p.pivot.position.set(from[0] * (1 - t), from[1] * (1 - t), from[2] * (1 - t));
+      if (s.spin) p.pivot.rotation.z = (s.spin * Math.PI / 180) * (1 - t);
+    }
+  }
+  for (const k of expand(A.ghost)) { const p = parts[k]; p.pivot.visible = true; p.fill.opacity = 0.18; p.edge.opacity = 0.25; p.fill.transparent = p.edge.transparent = true; p.fill.depthWrite = false; }
+  if (A.motion) A.motion(n, parts, expand);
+  setClip(A.clip ? new Plane(new Vector3(...A.clip.normal), A.clip.constant) : null);
+
+  // camera: fixed per animation, framed on everything that appears in it
+  scene.updateMatrixWorld(true);
+  const box = new Box3();
+  for (const k of fitSet) {
+    const p = parts[k];
+    if (A.fitMoved) { box.expandByObject(p.mesh); continue; }   // frame the parts where they are (exploded view)
+    const was = p.pivot.position.clone(); p.pivot.position.set(0, 0, 0); p.pivot.updateMatrixWorld(true); box.expandByObject(p.mesh); p.pivot.position.copy(was);
+  }
+  scene.updateMatrixWorld(true);
+  const c = box.getCenter(new Vector3());
+  const r = box.getSize(new Vector3()).length() / 2;
+  const d = new Vector3(...(A.dir || [1, 0.9, 1.25])).normalize();
+  const dist = r / Math.sin((camera.fov * Math.PI / 180) / 2) * (A.zoom || 1.0);
+  camera.position.copy(c).addScaledVector(d, dist);
+  if (A.lookOffset) c.add(new Vector3(...A.lookOffset));
+  camera.lookAt(c);
+  key.position.copy(camera.position).add(new Vector3(-d.z, 1.2, d.x).multiplyScalar(dist * 0.6));
+  key.target.position.copy(c);
+  scene.updateMatrixWorld(true);
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+};
+window.ANIMS = ANIMS;
+window.READY = true;
+</script>
+</body></html>

@@ -102,6 +102,12 @@ function resolve(state) {
   }
   const bundles = [...ids].filter((id) => BUNDLES[id]).map((id) => ({ id, ...BUNDLES[id] }))
     .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+  // how many of each bundle to build (e.g. 12 actuators for the legs + 1 for the waist)
+  for (const b of bundles) {
+    if (!b.count) continue;
+    const n = Object.entries(b.count.per || {}).reduce((a, [id, k]) => a + (ids.has(id) ? k : 0), 0);
+    b.n = Math.max(b.count.min || 1, n);
+  }
   return { bundles, flags };
 }
 
@@ -109,19 +115,64 @@ function resolve(state) {
 function collect(tree, bundles, flags) {
   const byPath = new Map(tree.map((f) => [f.path, f]));
   const out = new Map();
-  const add = (f, bundle, kind) => { if (!out.has(f.path)) out.set(f.path, { path: f.path, size: f.size, bundle, kind }); };
+  const add = (f, bundle, kind, qty = 1) => { if (!out.has(f.path)) out.set(f.path, { path: f.path, size: f.size, bundle, kind, qty }); };
   for (const b of bundles) {
     const excl = b.exclude || [];
-    for (const f of tree) if (matchAny(f.path, b.files) && !matchAny(f.path, excl)) add(f, b.id, 'part');
+    const qty = (path) => (b.n || 1) * (Object.entries(b.copies || {}).find(([g]) => matchAny(path, [g]))?.[1] || 1);
+    for (const d of b.docs || []) if (byPath.has(d)) add(byPath.get(d), b.id, 'doc');   // before parts, so a README inside a parts folder counts as a doc
+    for (const f of tree) if (matchAny(f.path, b.files) && !matchAny(f.path, excl)) add(f, b.id, 'part', qty(f.path));
     for (const flag of flags) {
       const globs = b.extras?.[flag];
       if (globs) for (const f of tree) if (matchAny(f.path, globs) && !matchAny(f.path, excl)) add(f, b.id, flag);
     }
-    for (const d of b.docs || []) if (byPath.has(d)) add(byPath.get(d), b.id, 'doc');
     for (const fig of b.figures || []) if (byPath.has(fig.src)) add(byPath.get(fig.src), b.id, 'image');
   }
   if (flags.has('assembly') && byPath.has('STL/robot_assembly.scad')) add(byPath.get('STL/robot_assembly.scad'), 'common', 'assembly');
   return { files: [...out.values()], byPath };
+}
+
+/* Pictures and animations from this website that a bundle shows in its guide section
+   (siteFigures). They go into the zip under guide/site/, so the guide works offline. */
+const SITE = new URL('../../', import.meta.url);
+const siteCache = new Map();
+async function addSiteFigures(bundles, blobs) {
+  for (const b of bundles) {
+    b.extraFigures = [];
+    for (const fig of b.siteFigures || []) {
+      const path = 'guide/site/' + fig.src.split('/').pop();
+      try {
+        if (!siteCache.has(fig.src)) {
+          siteCache.set(fig.src, fetch(new URL(fig.src, SITE)).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }));
+        }
+        blobs.set(path, await siteCache.get(fig.src));
+        b.extraFigures.push({ src: path, caption: fig.caption });
+      } catch (e) {
+        siteCache.delete(fig.src);
+        console.warn('Could not fetch', fig.src, e);
+      }
+    }
+  }
+}
+
+/* A plain note at the top of the zip, for people who don't know where to begin. */
+function startHere(name) {
+  return [
+    `OpenG1 parts: ${name}`,
+    '',
+    '1. Unzip everything first (the guide loads its pictures from the guide/ folder).',
+    '2. Open BUILD_GUIDE.html in a web browser. It is the illustrated build guide:',
+    '   shopping list, print list with colours and quantities, and every assembly step',
+    '   with tick boxes that remember your progress.',
+    '3. To get a PDF, press "Print or save as PDF" at the top of the guide and choose',
+    '   "Save as PDF" as the printer.',
+    '',
+    'BUILD_GUIDE.md is the same guide as plain text. config.json lists every file and',
+    'the commit it came from. The STL folders keep the same layout as the repository:',
+    `https://github.com/${REPO.owner}/${REPO.name}`,
+    '',
+    'Animated guides: https://open3dhumanoid.github.io/guides.html',
+    ''
+  ].join('\r\n');
 }
 
 /* Pictures the included READMEs link to (relative paths), so they render offline. */
@@ -430,7 +481,7 @@ function init(el) {
         ['$', `download ${name}.zip`],
         ['', `${files.length} files · ${stl} STL · ~${fmtBytes(bytes)} before zipping`],
         ['', `Illustrated build guide · ${shop} items to buy`],
-        ...bundles.filter((b) => b.id !== 'common' && (b.files || []).length).map((b) => ['+', b.title])
+        ...bundles.filter((b) => b.id !== 'common' && (b.files || []).length).map((b) => ['+', b.title + (b.n > 1 ? ` × ${b.n}` : '')])
       ];
       for (const [p, t] of lines) {
         const d = document.createElement('div');
@@ -440,6 +491,12 @@ function init(el) {
         out.append(d);
       }
       if (!hasParts) out.innerHTML = '<div class="pl"><span class="ln">!</span><span>Pick at least one section.</span></div>';
+    }
+    const act = bundles.find((b) => b.id === 'leg_actuator');
+    const inset = el.querySelector('[data-cfg-inset]');
+    if (inset) {
+      inset.hidden = !act;
+      if (act) inset.querySelector('[data-cfg-inset-n]').textContent = `Leg actuator × ${act.n || 1}`;
     }
     if (viewer) {
       viewer.setColours(coloursOf(state), roleOf);
@@ -453,6 +510,7 @@ function init(el) {
     const { files, byPath } = collect(t.files, bundles, flags);
     const colours = coloursOf(state);
     const { pics, blobs } = await makePictures(viewer, bundles, files, colours, onPictures);
+    await addSiteFigures(bundles, blobs);
     const volumes = new Map(tree.files.filter((f) => f.vol != null).map((f) => [f.path, f.vol]));
     const guide = buildGuide({
       config: configRows(state),
@@ -476,6 +534,15 @@ function init(el) {
   }
 
   let previewUrls = [];
+  let lastGuide = null;
+  // print / PDF from the preview: the same document as the zip's BUILD_GUIDE.html, in its own tab
+  dialog.querySelector('[data-cfg-print]')?.addEventListener('click', () => {
+    if (!lastGuide) return;
+    const doc = guideHtmlDocument(lastGuide.html, 'OpenG1 build guide — ' + lastGuide.name, 'openg1-guide-' + lastGuide.name, { autoprint: true });
+    const u = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
+    previewUrls.push(u);
+    if (!window.open(u, '_blank')) location.assign(u);
+  });
   guideBtn.addEventListener('click', async () => {
     if (!tree || busy) return;
     busy = true;
@@ -502,6 +569,7 @@ function init(el) {
         body.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
       }));
       wireProgress(body, 'openg1-guide-' + zipName(state));
+      lastGuide = { html: body.innerHTML, name: zipName(state) };
       dialog.showModal();
       body.scrollTop = 0;
     } catch (err) {
@@ -598,6 +666,7 @@ function init(el) {
     const { downloadZip } = await import('./vendor/client-zip.js');
     const prefix = name + '/';
     const meta = [
+      { name: prefix + 'START_HERE.txt', input: startHere(name) },
       { name: prefix + 'BUILD_GUIDE.md', input: g.md },
       { name: prefix + 'BUILD_GUIDE.html', input: guideHtmlDocument(g.html, 'OpenG1 build guide — ' + name, 'openg1-guide-' + name) },
       ...[...g.blobs].map(([p, blob]) => ({ name: prefix + p, input: blob })),

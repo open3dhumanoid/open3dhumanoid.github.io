@@ -40,6 +40,14 @@ Open `options.js`; the comment at the top explains every field. Typical cases:
 - **Pictures in the guide:** `figures` adds pictures from the repo to a section; `picture.with` and
   `picture.dir` control the rendered picture of that section on the robot. A hardware item can set
   `icon` (see `icons.js`) if the automatic guess from its name is wrong.
+- **Pictures from this website:** `siteFigures` (paths from the site root, e.g. the actuator
+  animations in `assets/img/actuator/`) are fetched from the site and put in the zip under
+  `guide/site/`, so the guide still works offline. A section without a robot picture uses the first one.
+- **Parts built several times:** `count: { per: { legs: 12, waist: 1 }, min: 1, unit: 'actuator' }`
+  builds a bundle once per chosen bundle in `per` (at least `min`). Its hardware, filament and print
+  quantities are multiplied, and its guide section says how many to build. `copies` sets how many of a
+  file go into one build (two cycloidal discs, six spacers). The `leg_actuator` bundle is the example:
+  13 with legs and waist, or 1 with only the *Actuator kit*.
 
 Files are glob patterns against the parts repo (`*`, `**`, `{a,b}`). Missing files are skipped, so you can
 list a README before it exists.
@@ -80,9 +88,11 @@ are listed in `EXTRA_PIECES` at the top of the script.
    that commit instead, so the files always match each other.
 2. It picks the files for the chosen bundles, adds the READMEs and the pictures they link to, draws the
    guide's pictures with the 3D viewer (the robot from both sides, each section highlighted, a thumbnail
-   of every part to print) into `guide/`, and writes `BUILD_GUIDE.md`, `BUILD_GUIDE.html` and
-   `config.json` (the choices, commit and file list). The HTML guide has tick boxes on every step and
-   part, remembered by the browser, with a progress bar.
+   of every part to print) into `guide/`, and writes `START_HERE.txt`, `BUILD_GUIDE.md`,
+   `BUILD_GUIDE.html` and `config.json` (the choices, commit and file list). The HTML guide has tick
+   boxes on every step and part, remembered by the browser, with a progress bar, and a *Print or save
+   as PDF* button with print styles (one section per page). The preview dialog on the page has the same
+   button.
 3. Files are fetched from `raw.githubusercontent.com` and streamed into the zip. In Chrome and Edge the
    zip is written straight to disk; other browsers build it in memory first (the full robot is about
    500 MB). Any file that fails is listed in `DOWNLOAD_REPORT.txt` inside the zip.

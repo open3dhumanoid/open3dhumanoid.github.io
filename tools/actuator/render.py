@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""
+Render the actuator build animations for guides/actuator.html and the download's build guide.
+
+    pip install playwright pillow trimesh pymeshlab numpy manifold3d
+    python tools/actuator/export.py            # after changing assembly.py (needs the humanoid repo)
+    python -m http.server 8765                 # from the site root, in another terminal
+    python tools/actuator/render.py [--only how,output] [--test]
+
+Writes assets/img/actuator/:
+  anim_<name>.webp     8 x 6 sprite sheet of 480 x 400 frames (the page's player)
+  loop_<name>.webp     the same frames as a looping animated WebP (used in the zip's build guide)
+  still_<name>.webp    hero, section and exploded pictures
+  actuator-data.js     frame layout and step texts for the page
+Chrome: set CHROME to its path if Playwright's own browser isn't installed.
+"""
+import base64, io, json, os, re, subprocess, sys
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SITE = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(SITE, 'assets', 'img', 'actuator')
+URL = os.environ.get('RENDER_URL', 'http://localhost:8765/tools/actuator/render.html')
+FW, FH, COLS, ROWS = 480, 400, 8, 6
+
+
+def anim_meta():
+    """Read titles, frame counts and step texts out of anims.js via node."""
+    js = "import('" + os.path.join(HERE, 'anims.js').replace('\\', '/') + "').then(m => console.log(JSON.stringify(Object.fromEntries(" \
+         "Object.entries(m.ANIMS).map(([k, a]) => [k, { title: a.title, frames: a.frames, steps: a.steps.map(s => ({ text: s.text, f0: s.f0, f1: s.f1 })) }])))))"
+    return json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], text=True))
+
+
+def main():
+    args = sys.argv[1:]
+    only = None
+    if '--only' in args:
+        only = set(args[args.index('--only') + 1].split(','))
+    test = '--test' in args
+    os.makedirs(OUT, exist_ok=True)
+    meta = anim_meta()
+    with sync_playwright() as p:
+        kw = {'args': ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}
+        if os.environ.get('CHROME'):
+            kw['executable_path'] = os.environ['CHROME']
+        browser = p.chromium.launch(**kw)
+        page = browser.new_page(viewport={'width': 960, 'height': 800})
+        page.goto(URL)
+        page.wait_for_function('window.READY === true', timeout=120000)
+        for name, a in meta.items():
+            if only and name not in only:
+                continue
+            frames = []
+            idx = [0, 12, 24, 36, 47] if test and a['frames'] > 1 else range(a['frames'])
+            for n in idx:
+                url = page.evaluate('([a, n]) => renderFrame(a, n)', [name, n])
+                im = Image.open(io.BytesIO(base64.b64decode(url.split(',', 1)[1]))).convert('RGBA')
+                frames.append(im)
+            if a['frames'] == 1:
+                im = frames[0]
+                box = im.getchannel('A').getbbox()   # crop to the drawing, with a margin
+                if box:
+                    m = 24
+                    im = im.crop((max(0, box[0] - m), max(0, box[1] - m), min(im.width, box[2] + m), min(im.height, box[3] + m)))
+                im.save(os.path.join(OUT, f'still_{name}.webp'), quality=88, method=6)
+                print('still', name)
+                continue
+            small = [f.resize((FW, FH), Image.LANCZOS) for f in frames]
+            if test:
+                strip = Image.new('RGBA', (FW * len(small), FH), (239, 230, 200, 255))
+                for i, f in enumerate(small):
+                    strip.alpha_composite(f, (FW * i, 0))
+                strip.save(os.path.join(OUT, f'test_{name}.png'))
+                print('test strip', name)
+                continue
+            sheet = Image.new('RGBA', (FW * COLS, FH * ROWS), (0, 0, 0, 0))
+            for i, f in enumerate(small):
+                sheet.paste(f, ((i % COLS) * FW, (i // COLS) * FH))
+            sheet.save(os.path.join(OUT, f'anim_{name}.webp'), quality=80, method=6)
+            durations = [100] * len(small)
+            durations[-1] = 1500 if name != 'how' else 100
+            small[0].save(os.path.join(OUT, f'loop_{name}.webp'), save_all=True, append_images=small[1:],
+                          duration=durations, loop=0, quality=72, method=6)
+            print('anim', name, os.path.getsize(os.path.join(OUT, f'anim_{name}.webp')) // 1024, 'kB')
+        browser.close()
+    if test:
+        return
+    data = {'anims': {k: {'sheet': f'anim_{k}.webp', 'loop': f'loop_{k}.webp', 'w': FW, 'h': FH, 'cols': COLS, 'rows': ROWS,
+                          'frames': v['frames'], 'title': v['title'], 'steps': v['steps']}
+                      for k, v in meta.items() if v['frames'] > 1}}
+    with open(os.path.join(OUT, 'actuator-data.js'), 'w') as fh:
+        fh.write('/* generated by tools/actuator/render.py */\nwindow.ACT = ' + json.dumps(data, ensure_ascii=False) + ';\n')
+    print('wrote actuator-data.js')
+
+
+if __name__ == '__main__':
+    main()
