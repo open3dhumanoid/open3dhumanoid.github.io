@@ -658,7 +658,7 @@ function init(el) {
         ['$', `download ${name}.zip`],
         ['', `${files.length} files · ${stl} STL · ~${fmtBytes(bytes)} before zipping`],
         ['', `Illustrated build guide · ${shop} items to buy`],
-        ...bundles.filter((b) => b.id !== 'common' && (b.files || []).length).map((b) => ['+', b.title + (b.n > 1 ? ` × ${b.n}` : '')])
+        ...bundles.filter((b) => b.id !== 'common' && ((b.files || []).length || b.assemble)).map((b) => ['+', b.title + (b.n > 1 ? ` × ${b.n}` : '')])
       ];
       for (const [p, t] of lines) {
         const d = document.createElement('div');

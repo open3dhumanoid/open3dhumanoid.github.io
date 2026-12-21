@@ -53,13 +53,14 @@ EXTRA_PIECES = [
     ("STL/head/cameras/pi_stereo/frame_mm.stl", "head", "head"),
     ("STL/head/cameras/pi_single/frame_mm.stl", "head", "head"),
     ("STL/head/cameras/event_evk4/frame_mm.stl", "head", "head"),
+    ("STL/head/cameras/skull/frame_mm.stl", "head", "head"),
 ]
 
 # Every other STL in the repo gets a "loose" piece (in its own, usually print, orientation) so the
 # build guide can show a thumbnail of it; loose pieces are never drawn on the robot. Files whose
 # name matches a placed piece (e.g. torso_frame/print/front_panel.stl) reuse that piece instead.
 # Reference meshes (metres, not printed) are skipped:
-LOOSE_SKIP = re.compile(r"^STL/(legs/stock/|torso/|torso_waist_parts_unmodified/|head/head_link|legs/feet/.*_ankle_roll_link)")
+LOOSE_SKIP = re.compile(r"^STL/(head/cameras/skull/source/|legs/stock/|torso/|torso_waist_parts_unmodified/|head/head_link|legs/feet/.*_ankle_roll_link)")
 
 # Simple boxes for bought parts that have no STL, so the preview shows them.
 # id: (frame, [xmin, ymin, zmin], [xmax, ymax, zmax], style). Head frame, mm.

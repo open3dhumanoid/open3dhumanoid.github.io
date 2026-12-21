@@ -78,7 +78,7 @@ export const ROWS = [
       { id: 'waist', label: 'Waist', sub: 'waist yaw joint',             default: true, bundles: ['waist', 'leg_actuator'] },
       { id: 'torso', label: 'Torso', sub: 'panels on a 2020 frame',      default: true, bundles: ['torso'] },
       { id: 'arms',  label: 'Arms',  sub: 'servo cartridges',            default: true, bundles: ['arms_common'] },
-      { id: 'head',  label: 'Head',  sub: 'dome, panels, brows',         default: true, bundles: ['head'] },
+      { id: 'head',  label: 'Head',  sub: 'dome or skull, camera',       default: true, bundles: ['head'] },
       { id: 'actuator', label: 'Actuator kit', sub: 'one leg actuator, to build and test first', bundles: ['leg_actuator'] }
     ]
   },
@@ -99,10 +99,11 @@ export const ROWS = [
     type: 'single',
     showIf: { sections: ['head'] },
     options: [
-      { id: 'd455',      label: 'RealSense D455', sub: 'depth, stock head', default: true, bundles: ['cam_d455'] },
-      { id: 'pi_stereo', label: 'Pi Camera 3 ×2', sub: 'stereo, 80 mm',     bundles: ['cam_pi_stereo'] },
-      { id: 'pi_single', label: 'Pi Camera 3',    sub: 'single',            bundles: ['cam_pi_single'] },
-      { id: 'evk4',      label: 'Prophesee EVK4', sub: 'event camera',      bundles: ['cam_evk4'] }
+      { id: 'd455',      label: 'RealSense D455', sub: 'depth, stock head', default: true, bundles: ['cam_d455', 'head_shell'] },
+      { id: 'pi_stereo', label: 'Pi Camera 3 ×2', sub: 'stereo, 80 mm',     bundles: ['cam_pi_stereo', 'head_shell'] },
+      { id: 'pi_single', label: 'Pi Camera 3',    sub: 'single',            bundles: ['cam_pi_single', 'head_shell'] },
+      { id: 'evk4',      label: 'Prophesee EVK4', sub: 'event camera',      bundles: ['cam_evk4', 'head_shell'] },
+      { id: 'skull',     label: 'Skull',          sub: '2 Pi cameras in the eyes', bundles: ['cam_skull'] }
     ]
   },
   { id: 'primary',   label: 'Colour 1',   type: 'colour', default: 'bone' },
@@ -498,25 +499,37 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
   head: {
     title: 'Head',
     order: 50,
-    files: ['STL/head/panel_{0,1,2,3,4}_mm.stl', 'STL/head/brow_{left,right}_mm.stl'],
+    files: [],
     extras: {
       source: ['tools/head/**'],
       reference: ['STL/head/head_link.STL']
     },
     docs: ['STL/head/README.md', 'STL/head/cameras/README.md'],
-    picture: { with: ['cam_d455', 'cam_pi_stereo', 'cam_pi_single', 'cam_evk4'], dir: [1, 0.35, 0.8] },
+    picture: { with: ['head_shell', 'cam_d455', 'cam_pi_stereo', 'cam_pi_single', 'cam_evk4', 'cam_skull'], dir: [1, 0.35, 0.8] },
+    hardware: [
+      { item: 'M3 heat-set insert (hole Ø4.0, up to 8 mm long)', qty: 4, where: 'Pressed up into the underside of the neck foot' },
+      { item: 'M3×16 socket head', qty: 4, where: 'Up through the top panel bosses into the neck inserts' }
+    ],
+    print: `
+- Every head is one frame (\`frame_mm.stl\`, or your camera's version of it) with the neck, hub and camera mounts. The STLs are in millimetres, in the head's own frame: orient them in the slicer.`,
+    assemble: `
+1. Fit the camera to the frame (see your camera's section below).`
+  },
+  head_shell: {
+    title: 'Head panels and brows',
+    order: 52,
+    files: ['STL/head/panel_{0,1,2,3,4}_mm.stl', 'STL/head/brow_{left,right}_mm.stl'],
     figures: [
-      { src: 'Assets/head_cameras_overview.png', caption: 'The camera heads' },
+      { src: 'Assets/head_cameras_overview.png', caption: 'The dome camera heads' },
       { src: 'Assets/head_camera_cable.png', caption: 'Camera cable route' }
     ],
     hardware: [
       { item: 'Head panel and brow fixings', qty: 'TBC', where: 'See STL/head/README.md' }
     ],
     print: `
-- The frame (\`frame_mm.stl\`, or your camera's version of it) is the dome, neck and camera cradle; \`panel_0..4_mm\` are the removable side panels and \`brow_left/right_mm\` the brows. They're in millimetres, in the head's own frame: orient them in the slicer. The panels and brows are the same for every camera.`,
+- \`panel_0..4_mm\` are the dome's removable side panels and \`brow_left/right_mm\` the brows. They are the same for every dome head (all but the skull).`,
     assemble: `
-1. Fit the camera to the frame (see your camera's section below).
-2. Fit the five side panels and the two brows.`
+1. Fit the five side panels and the two brows to the dome.`
   },
   cam_d455: {
     title: 'Camera: Intel RealSense D455',
@@ -534,6 +547,28 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
 2. Its USB-C port is on the underside, so a straight plug points down through one of the slots in the cradle floor (16 mm front to back, 10–56 mm out from the middle, one each side).
 3. Run the cable back under the cradle, in through the 16 × 12 mm opening in the front of the neck and down the Ø18 bore into the torso. A USB-A plug fits through, so you can feed it from either end.
 4. A right-angle USB-C plug can lie in the 9.7 mm gap under the camera and use the older Ø13 tube to the neck instead.`
+  },
+  cam_skull: {
+    title: 'Skull head',
+    order: 51,
+    files: ['STL/head/cameras/skull/frame_mm.stl'],
+    extras: { source: ['STL/head/cameras/skull/source/**'] },
+    picture: { dir: [1, 0.2, 0.3] },
+    figures: [],
+    hardware: [
+      { item: 'Raspberry Pi Camera Module 3', qty: 2, where: 'One in each eye socket, about 60 mm apart (a stereo pair)' },
+      { item: 'M2×6 self-tapping screw', qty: 8, where: 'Camera boards into the posts behind each eye (4 per camera)' },
+      { item: 'Pi camera ribbon, long enough to reach the torso (22-to-15 pin for a Pi 5)', qty: 2, where: 'Eyes → down the neck to the Pi' }
+    ],
+    print: `
+- The skull is a single print, \`cameras/skull/frame_mm.stl\`, on the same neck as the dome heads, and has no side panels or brows. It is about 198 × 156 × 222 mm, so it fits a 220 × 220 × 250 mm bed.
+- Print it upright on the neck foot. The face (eye sockets, nose and jaw) needs supports.
+- \`cameras/skull/source/\` holds the skull pieces it was made from (face, back, upper and lower jaw). They are not printed for this head; tick *Generator scripts* under Extras to include them.`,
+    assemble: `
+1. Plug a ribbon into each camera board and feed it in through the eye ahead of the board.
+2. Push each board in through its eye socket into the square pocket behind it (25 × 24 mm), connector at the bottom.
+3. Fix each board with four M2×6 self-tapping screws through its mounting holes into the posts behind it.
+4. Run both ribbons down inside the skull and down the Ø18 neck bore into the torso. A Raspberry Pi 5 has two camera ports, so one Pi runs both eyes.`
   },
   cam_pi_stereo: piBundle('stereo'),
   cam_pi_single: piBundle('single'),
@@ -585,7 +620,13 @@ The hub assumes the servo horn sits about 2 mm inboard of the pitch link face; c
   {
     need: ['torso', 'head'],
     title: 'Head to torso',
-    md: `The head's neck goes into the head socket in the top panel. Feed the camera cable (or ribbons) down the Ø18 neck bore into the torso before seating the head.`
+    md: `
+1. Bolt the top panel to the 2020 frame first, with the M5 bolts down its shafts: the neck foot covers their tops.
+2. Press the four M3 heat-set inserts into the underside of the neck foot.
+3. Feed the camera cable (or ribbons) down the Ø18 neck bore and through the top panel's centre hole.
+4. Sit the head on the panel. With the front panel off, put the four M3×16 screws up through the bosses from inside the torso into the inserts. A 2.5 mm ball-end key reaches them at an angle from below.
+
+Every head, the skull included, fixes on the same way.`
   }
 ];
 
