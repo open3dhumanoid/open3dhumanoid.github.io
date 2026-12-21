@@ -492,12 +492,6 @@ function init(el) {
       }
       if (!hasParts) out.innerHTML = '<div class="pl"><span class="ln">!</span><span>Pick at least one section.</span></div>';
     }
-    const act = bundles.find((b) => b.id === 'leg_actuator');
-    const inset = el.querySelector('[data-cfg-inset]');
-    if (inset) {
-      inset.hidden = !act;
-      if (act) inset.querySelector('[data-cfg-inset-n]').textContent = `Leg actuator × ${act.n || 1}`;
-    }
     if (viewer) {
       viewer.setColours(coloursOf(state), roleOf);
       viewer.setActive(previewIds(viewer.ids(), bundles), { refit });

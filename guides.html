@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="pages.css">
   <style>
     .page-intro{padding-inline:var(--gutter)}
-    .robots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:40px}
+    .robots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;margin-top:40px}
     .robots .card{flex:none}
     .robot-art{display:block;aspect-ratio:4/3;width:100%;object-fit:contain;padding:18px;border-bottom:1px solid var(--ink);
       background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(30,28,23,.06) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(30,28,23,.06) 23px 24px)}
@@ -53,13 +53,13 @@
   <section class="page-intro container">
     <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Build guides — choose a robot</p>
     <h1 class="page-title">Build it part by part</h1>
-    <p class="lede">There are two robots to build. OpenG1 is the full-size printed humanoid and is still being designed. The G1 micro is a 45 cm version made from the same G1 parts, driven by micro servos, and its guide is ready now.</p>
+    <p class="lede">There are two robots to build. OpenG1 is the full-size printed humanoid and is still being designed. The G1 micro is a 45 cm version made from the same G1 parts, driven by micro servos, and its guide is ready now. The leg actuator has a guide of its own, so you can build and test one before starting on OpenG1.</p>
   </section>
 
   <section class="section container">
     <header class="section-head">
       <span class="sec-num">§ 01</span>
-      <h2>Choose a robot</h2>
+      <h2>Choose a guide</h2>
       <span class="page-num">— 01 / 01 —</span>
     </header>
     <div class="robots">
@@ -75,9 +75,6 @@
             <div><dt>Guides</dt><dd>Build guide ready · not yet printed</dd></div>
           </dl>
           <a class="link-arrow" href="guides/openg1-build.html">OpenG1 build guide
-            <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg>
-          </a>
-          <a class="link-arrow" href="guides/actuator.html">Leg actuator guide, animated
             <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg>
           </a>
           <a class="link-arrow" href="guides/openg1.html">All OpenG1 guides
@@ -97,6 +94,25 @@
             <div><dt>Guide</dt><dd>Ready · not yet printed</dd></div>
           </dl>
           <a class="link-arrow" href="guides/g1-micro.html">G1 micro guide
+            <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg>
+          </a>
+        </div>
+      </article>
+      <article class="card">
+        <div class="card-head"><span>A.01</span><span class="accent">Guide ready</span></div>
+        <img class="robot-art" src="assets/img/actuator/still_hero.webp" alt="The OpenG1 leg actuator: printed cycloidal gearbox with its motor and encoder" loading="lazy">
+        <div class="card-body">
+          <h3>Leg actuator</h3>
+          <p>The printed cycloidal actuator that drives every leg joint and the waist of OpenG1, from the Berkeley Humanoid Lite. Every build step has an animation.</p>
+          <dl class="specs">
+            <div><dt>Reduction</dt><dd>15 : 1 cycloidal, Ø 70 mm</dd></div>
+            <div><dt>Parts</dt><dd>10 printed · 5 bearings · motor, encoder, driver</dd></div>
+            <div><dt>Guide</dt><dd>Ready · animated, 16 steps</dd></div>
+          </dl>
+          <a class="link-arrow" href="guides/actuator.html">Actuator build guide
+            <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg>
+          </a>
+          <a class="link-arrow" href="index.html?sections=actuator#download">Download the actuator kit
             <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg>
           </a>
         </div>
