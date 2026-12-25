@@ -15,6 +15,7 @@ Everything runs in the browser on GitHub Pages: no server, no build step for the
 | `configurator.js` | Draws the option rows, works out the files, writes the zip. |
 | `guide.js` | Builds `BUILD_GUIDE.md` and the illustrated `BUILD_GUIDE.html` for a configuration (also used for the on-page preview). |
 | `icons.js` | Line-drawn hardware icons for the guide's shopping list (screws drawn from their size, bearings, servos, inserts, cameras…). |
+| `demo-stl.js` | Writes the *Demo STL*: the robot in the preview as one coloured STL, for 3D viewers and humanoid-gym. |
 | `viewer.js` | The 3D preview (three.js). It also draws the guide's pictures off screen. |
 | `preview/` | `robot.pack`: a light copy of every part on the standing robot, with outlines, gzipped (what the live view draws). `detail.pack`: the same parts in more detail and `loose.pack`: parts that aren't on the robot; both only fetched to draw the guide's pictures. `index.json`: where each part is in the packs. Generated. |
 | `repo-tree.json` | Every file in the parts repo with its size, and each STL's solid volume (for filament estimates), at the commit the previews were built from. Generated. |
@@ -98,6 +99,17 @@ fetch the new versions together instead of mixing them with old cached copies.
   browser drops the context (low graphics memory), the preview says so and offers a reload.
 - The page scrolls over the preview as normal; clicking or tapping it turns on dragging and zooming,
   and clicking elsewhere or pressing Esc turns it off.
+
+## The demo STL
+
+**Demo STL** saves the assembled robot, with the chosen parts and colours, as one binary STL (about 8 MB, made in the
+browser from `detail.pack`). [humanoid-gym](https://github.com/OpenG1Humanoid/humanoid-gym) loads it with `demo="file.stl"`.
+
+- Triangles carry 15-bit colours, which MeshLab shows; many slicers ignore them. It's for looking at, not for printing.
+- Each part starts with a hidden marker giving its exact colour and the robot body it moves with. The format is at the top
+  of `demo-stl.js`; `src/openG1/demo.py` in humanoid-gym reads it. The `BODIES` lists in the two files must match.
+- The body comes from `body` in `preview/index.json`, which the build script takes from the joints in
+  `STL/robot_assembly.scad`, so new parts placed there are included after the usual rebuild.
 
 ## How a download works
 

@@ -437,6 +437,20 @@ export function createViewer(host, { base, onProgress, onState } = {}) {
     pieceFor: (path) => index && (index.pieces[path] ? path : index.alias?.[path]) || null,
     ensureDetail,
     picture,
+    /* parts as drawn, for the demo STL: detailed triangles (mm, z up), the colour they have in the
+       preview and the simulator body they move with */
+    async exportParts(ids) {
+      await ensureDetail(ids);
+      return ids.filter((id) => index.pieces[id]?.body).map((id) => {
+        const d = detail.get(id);
+        const { fill } = shade(d.style, colours[roleOf(id)] || colours.primary);
+        return { id, body: index.pieces[id].body, colour: '#' + fill.toString(16).padStart(6, '0'), pos: d.pos, idx: d.idx };
+      });
+    },
+    /* the colour of a part that isn't in the preview */
+    colourFor(path, style) {
+      return '#' + shade(style, colours[roleOf(path)] || colours.primary).fill.toString(16).padStart(6, '0');
+    },
     isLost: () => lost,
     /* colours: { primary, secondary } as #rrggbb; role(id) -> 'primary' | 'secondary' */
     setColours(c, role) {

@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech&amp;family=Share+Tech+Mono&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=20261225b">
+  <link rel="stylesheet" href="styles.css?v=20261225c">
   <script src="script.js" defer></script>
-  <script type="module" src="assets/configurator/configurator.js?v=20261225b"></script>
-  <link rel="modulepreload" href="assets/configurator/options.js?v=20261225b">
-  <link rel="modulepreload" href="assets/configurator/guide.js?v=20261225b">
-  <link rel="modulepreload" href="assets/configurator/icons.js?v=20261225b">
+  <script type="module" src="assets/configurator/configurator.js?v=20261225c"></script>
+  <link rel="modulepreload" href="assets/configurator/options.js?v=20261225c">
+  <link rel="modulepreload" href="assets/configurator/guide.js?v=20261225c">
+  <link rel="modulepreload" href="assets/configurator/icons.js?v=20261225c">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/favicon-180.png">
@@ -345,8 +345,10 @@
             <svg class="arrow arrow--down" width="10" height="22" viewBox="0 0 10 22" aria-hidden="true"><path d="M5 0V20M1 15L5 20L9 15"/></svg>
           </button>
           <button type="button" class="btn btn--ghost" data-cfg-guide disabled>Preview build guide</button>
+          <button type="button" class="btn btn--ghost" data-cfg-demo aria-describedby="cfg-demo-note" disabled>Demo STL</button>
           <button type="button" class="btn btn--ghost btn--sm" data-cfg-link>Copy link</button>
         </div>
+        <p class="cfg-note" id="cfg-demo-note">The demo STL is this robot assembled, in your colours. It's for 3D viewers and the <a href="https://github.com/OpenG1Humanoid/humanoid-gym#your-robot-from-the-website">simulator</a>, not for printing.</p>
         <progress class="cfg-bar" data-cfg-bar max="1" value="0" hidden></progress>
         <p class="cfg-status" data-cfg-status role="status" aria-live="polite"></p>
         <noscript><p class="cfg-status">The configurator needs JavaScript. All the files are on <a href="https://github.com/OpenG1Humanoid/humanoid">GitHub</a>.</p></noscript>

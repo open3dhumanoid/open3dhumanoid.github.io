@@ -14,7 +14,8 @@ github.com/OpenG1Humanoid/humanoid:
                                        guide's pictures
   assets/configurator/preview/loose.pack  detailed copies of STLs that aren't on the robot (actuator parts,
                                        fit tests...), only fetched to draw build-guide thumbnails
-  assets/configurator/preview/index.json  piece id (= STL path in the repo) -> pack, offsets, style
+  assets/configurator/preview/index.json  piece id (= STL path in the repo) -> pack, offsets, style, and the
+                                       simulator body the part moves with (for the coloured demo STL)
 
 Run it again whenever parts are added, moved or changed in the humanoid repo:
 
@@ -144,14 +145,17 @@ def parse_modules(src):
     return mods
 
 
-def walk(mods, name, parent, out):
+def walk(mods, name, parent, out, bodies):
+    """Follow one limb. The scad's joint modules are named after the G1 links, which are also the body
+    names in humanoid-gym's models (left_hip_pitch -> left_hip_pitch_link)."""
     frame, imports, calls = mods[name]
     world = parent @ frame
     for path, local in imports:
         out["STL/" + path] = world @ local
+        bodies["STL/" + path] = name if name.endswith("_link") else name + "_link"
     for c in calls:
         if c in mods:
-            walk(mods, c, world, out)
+            walk(mods, c, world, out, bodies)
 
 
 def frames():
@@ -161,28 +165,37 @@ def frames():
     return {"pelvis": pelvis, "torso": torso, "head": head}
 
 
+# simulator body of the parts that aren't in a limb, by the frame they sit in
+FRAME_BODY = {"pelvis": "pelvis", "torso": "torso_link", "head": "head_link"}
+
+
 def placements(repo):
+    """{part: 4x4 matrix onto the standing robot}, {part: simulator body it moves with}"""
     src = open(os.path.join(repo, "STL", "robot_assembly.scad")).read()
     mods = parse_modules(src)
     fr = frames()
-    out = {}
+    out, bodies = {}, {}
     # robot(): pelvis parts and the waist yaw link sit in the pelvis frame
     for p in re.findall(r'import\("(legs/(?:pelvis_[a-z_]+|waist_[a-z_]+)\.stl)"', src):
         out["STL/" + p] = fr["pelvis"]
+        bodies["STL/" + p] = "waist_yaw_link" if "waist_yaw_link" in p else "pelvis"
     for leg in ("left_hip_pitch", "right_hip_pitch"):
-        walk(mods, leg, fr["pelvis"], out)
+        walk(mods, leg, fr["pelvis"], out, bodies)
     # torso_link(): torso frame panels, both arms, head
     tl = re.search(r'for \(f=\[(.*?)\]\) import\(str\("torso_frame/"', src)
     for f in re.findall(r'"(\w+)"', tl.group(1)):
         out[f"STL/torso_frame/{f}.stl"] = fr["torso"]
+        bodies[f"STL/torso_frame/{f}.stl"] = "torso_link"
     for arm in ("left_shoulder_pitch_link", "right_shoulder_pitch_link"):
-        walk(mods, arm, fr["torso"], out)
+        walk(mods, arm, fr["torso"], out, bodies)
     for p in ["head/frame_mm.stl", "head/brow_left_mm.stl", "head/brow_right_mm.stl"] + \
              [f"head/panel_{i}_mm.stl" for i in range(5)]:
         out["STL/" + p] = fr["head"]
+        bodies["STL/" + p] = "head_link"
     for path, frame, _ in EXTRA_PIECES:
         out[path] = fr[frame]
-    return out
+        bodies[path] = FRAME_BODY[frame]
+    return out, bodies
 
 
 # ---------------------------------------------------------------- mesh output
@@ -318,19 +331,20 @@ def main():
     robot, detail, loose = Pack("robot.pack"), Pack("detail.pack"), Pack("loose.pack")
     styles = {p: s for p, _, s in EXTRA_PIECES}
     index = {}
-    for pid, matrix in sorted(placements(repo).items()):
+    placed, bodies = placements(repo)
+    for pid, matrix in sorted(placed.items()):
         if not os.path.exists(os.path.join(repo, pid)):
             print("  missing, skipped:", pid)
             continue
         v, f, diag = prepare(meshes(pid), matrix)
         vh, fh = decimate(v, f, detail_faces(diag), diag)
         vl, fl = decimate(vh, fh, live_faces(diag), diag)
-        index[pid] = {"style": styles.get(pid, style_for(pid)), "live": add_to(robot, vl, fl), "detail": add_to(detail, vh, fh)}
+        index[pid] = {"style": styles.get(pid, style_for(pid)), "body": bodies[pid], "live": add_to(robot, vl, fl), "detail": add_to(detail, vh, fh)}
         print(f"  {pid}: {len(fl)} / {len(fh)} tris")
     fr = frames()
     for bid, (frame, lo, hi, style) in BOXES.items():
         v, f, _ = prepare(box_mesh(lo, hi), fr[frame])
-        index[bid] = {"style": style, "live": add_to(robot, v, f), "detail": add_to(detail, v, f)}
+        index[bid] = {"style": style, "body": FRAME_BODY[frame], "live": add_to(robot, v, f), "detail": add_to(detail, v, f)}
 
     files = [p for p in subprocess.check_output(["git", "-C", repo, "ls-files"], text=True).split("\n") if p]
     placed_by_name = {}

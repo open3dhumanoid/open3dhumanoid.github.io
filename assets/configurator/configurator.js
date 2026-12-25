@@ -456,6 +456,7 @@ function init(el) {
   const out = el.querySelector('[data-cfg-out]');
   const btn = el.querySelector('[data-cfg-download]');
   const guideBtn = el.querySelector('[data-cfg-guide]');
+  const demoBtn = el.querySelector('[data-cfg-demo]');
   const linkBtn = el.querySelector('[data-cfg-link]');
   const status = el.querySelector('[data-cfg-status]');
   const bar = el.querySelector('[data-cfg-bar]');
@@ -465,6 +466,7 @@ function init(el) {
   const dialog = el.querySelector('[data-cfg-dialog]');
   let tree = null;
   let viewer = null;
+  let viewerReady = false;
   let busy = false;
   let showAdvanced = ROWS.some((r) => r.advanced && fromUrl && new URLSearchParams(location.search).has(r.id));
 
@@ -700,6 +702,7 @@ function init(el) {
     const hasParts = bundles.some((b) => b.id !== 'common' && (b.files || []).length);
     btn.disabled = busy || !hasParts;
     guideBtn.disabled = busy || !hasParts;
+    if (demoBtn) demoBtn.disabled = busy || !viewerReady || !previewIds(viewer.ids(), bundles).size;
     const name = zipName(state);
     if (tree) {
       const { files } = collect(tree.files, bundles, flags);
@@ -815,6 +818,33 @@ function init(el) {
     setTimeout(() => { linkBtn.textContent = 'Copy link'; }, 1800);
   });
 
+  /* demo STL: the robot in the preview as one coloured STL, for viewers and for humanoid-gym */
+  demoBtn?.addEventListener('click', async () => {
+    if (busy || !viewerReady) return;
+    busy = true;
+    btn.disabled = guideBtn.disabled = demoBtn.disabled = true;
+    try {
+      setStatus('Making the demo STL…');
+      const { demoStl } = await import('./demo-stl.js' + V);
+      const { bundles } = resolve(state);
+      const parts = await viewer.exportParts([...previewIds(viewer.ids(), bundles)]);
+      if (bundles.some((b) => b.id === 'leg_actuator')) {
+        parts.push({ body: 'leg_actuators', colour: viewer.colourFor('STL/legs/actuator/Motor_Shell_-_Motor_Shell.stl', 'actuator') });
+      }
+      const head = bundles.some((b) => b.id === 'head') ? state.camera : 'no-head';
+      const file = `OpenG1_demo_${head}_${state.design}_${state.ncolours}-colours.stl`;
+      const blob = demoStl(parts, `${head}, ${state.design}, ${state.ncolours} colours`);
+      saveBlob(blob, file);
+      setStatus(`Saved ${file} (${fmtBytes(blob.size)}). The humanoid-gym README shows how to load it.`);
+    } catch (err) {
+      console.error(err);
+      setStatus('Could not make the demo STL: ' + err.message, true);
+    } finally {
+      busy = false;
+      update(false);
+    }
+  });
+
   /* download */
   btn.addEventListener('click', () => download().catch((err) => {
     console.error(err);
@@ -822,6 +852,15 @@ function init(el) {
     finish();
   }));
 
+  function saveBlob(blob, file) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
   function setStatus(t, isErr) {
     status.textContent = t;
     status.classList.toggle('is-err', !!isErr);
@@ -931,14 +970,7 @@ function init(el) {
     if (writable) {
       await zip.body.pipeTo(writable);
     } else {
-      const blob = await zip.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name + '.zip';
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      saveBlob(await zip.blob(), name + '.zip');
     }
     bar.value = 1;
     setStatus(failed.length ? `Saved ${name}.zip, but ${failed.length} file(s) failed: see DOWNLOAD_REPORT.txt inside.` : `Saved ${name}.zip (${fmtBytes(total)}). Open BUILD_GUIDE.html to start.`, failed.length > 0);
@@ -977,6 +1009,7 @@ function init(el) {
       });
       viewer.setColours(coloursOf(state), roleFor(state));
       await viewer.ready;
+      viewerReady = true;
       update(true);
       el.querySelector('[data-cfg-fit]')?.addEventListener('click', () => viewer.fit());
     } catch (err) {
