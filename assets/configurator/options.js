@@ -6,6 +6,10 @@
 
    ROWS are the lines of the selector (like the PyTorch "install" table).
      type      "single" (one choice) or "multi" (any number)
+     art       (on an option) an inline SVG drawn on the option's card
+     showIf    (on an option) { rowId: [optionIds] }: the option is only offered
+               when that row has one of those choices; a choice that stops being
+               offered falls back to the row's first offered default
      showIf    { rowId: [optionIds] }: the row only shows (and only counts)
                when one of those options is chosen in that row
      advanced  true: hidden behind "More options"
@@ -94,16 +98,30 @@ export const ROWS = [
     ]
   },
   {
+    id: 'headtype',
+    label: 'Head type',
+    type: 'single',
+    showIf: { sections: ['head'] },
+    options: [
+      { id: 'dome',  label: 'Dome',  sub: 'panels, brows, camera face', default: true, art: '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M14 44 Q16 12 60 10 Q104 12 106 44 Z"/><path d="M8 44 H112 L110 48 H10 Z"/><rect x="38" y="30" width="44" height="11" rx="2"/><circle cx="46" cy="35.5" r="2.4"/><circle cx="74" cy="35.5" r="2.4"/><path d="M30 22 Q36 16 44 15 M90 22 Q84 16 76 15"/><path d="M52 48 Q54 58 50 64 H70 Q66 58 68 48"/><path d="M34 72 Q40 64 50 64 H70 Q80 64 86 72 Z"/></svg>' },
+      { id: 'skull', label: 'Skull', sub: 'one print, camera in the eyes', art: '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M60 4 C34 4 26 20 27 34 C28 42 32 46 36 48 L38 56 Q46 60 60 60 Q74 60 82 56 L84 48 C88 46 92 42 93 34 C94 20 86 4 60 4 Z"/><path d="M38 30 Q46 25 54 30 Q54 40 46 41 Q38 40 38 30 Z"/><path d="M66 30 Q74 25 82 30 Q82 40 74 41 Q66 40 66 30 Z"/><path d="M57 44 L60 38 L63 44 Q60 47 57 44 Z"/><path d="M44 52 H76 M48 50 V56 M54 50 V57 M60 50 V57 M66 50 V57 M72 50 V56"/><path d="M52 60 Q54 66 50 68 H70 Q66 66 68 60"/><path d="M34 76 Q40 68 50 68 H70 Q80 68 86 76 Z"/></svg>' }
+    ]
+  },
+  {
     id: 'camera',
     label: 'Head camera',
     type: 'single',
     showIf: { sections: ['head'] },
+    // which cameras each head type takes: the options not offered for the chosen head are hidden
     options: [
-      { id: 'd455',      label: 'RealSense D455', sub: 'depth, stock head', default: true, bundles: ['cam_d455', 'head_shell'] },
-      { id: 'pi_stereo', label: 'Pi Camera 3 ×2', sub: 'stereo, 80 mm',     bundles: ['cam_pi_stereo', 'head_shell'] },
-      { id: 'pi_single', label: 'Pi Camera 3',    sub: 'single',            bundles: ['cam_pi_single', 'head_shell'] },
-      { id: 'evk4',      label: 'Prophesee EVK4', sub: 'event camera',      bundles: ['cam_evk4', 'head_shell'] },
-      { id: 'skull',     label: 'Skull',          sub: '2 Pi cameras in the eyes', bundles: ['cam_skull'] }
+      { id: 'd455',      label: 'RealSense D455', sub: 'depth, stock head', default: true, showIf: { headtype: ['dome'] }, bundles: ['cam_d455', 'head_shell'] },
+      { id: 'pi_stereo', label: 'Pi Camera 3 ×2', sub: 'stereo, 80 mm',     showIf: { headtype: ['dome'] }, bundles: ['cam_pi_stereo', 'head_shell'] },
+      { id: 'pi_single', label: 'Pi Camera 3',    sub: 'single',            showIf: { headtype: ['dome'] }, bundles: ['cam_pi_single', 'head_shell'] },
+      { id: 'evk4',      label: 'Prophesee EVK4', sub: 'event camera',      showIf: { headtype: ['dome'] }, bundles: ['cam_evk4', 'head_shell'] },
+      { id: 'skull_realsense', label: 'RealSense D455', sub: 'depth, across the eyes', default: true, showIf: { headtype: ['skull'] }, bundles: ['cam_skull_realsense'] },
+      { id: 'skull_pi_stereo', label: 'Pi Camera 3 ×2', sub: 'one in each eye',        showIf: { headtype: ['skull'] }, bundles: ['cam_skull_pi_stereo'] },
+      { id: 'skull_none',      label: 'No camera',      sub: 'open eye sockets',       showIf: { headtype: ['skull'] }, bundles: ['cam_skull_none'] },
+      { id: 'skull',           label: 'Original skull', sub: '2 Pi cameras, with jaw and teeth', showIf: { headtype: ['skull'] }, bundles: ['cam_skull'] }
     ]
   },
   {
@@ -111,7 +129,7 @@ export const ROWS = [
     label: 'Head panels',
     type: 'single',
     // every dome head takes either set; the skull has no panels
-    showIf: { sections: ['head'], camera: ['d455', 'pi_stereo', 'pi_single', 'evk4'] },
+    showIf: { sections: ['head'], headtype: ['dome'] },
     options: [
       { id: 'standard', label: 'Standard', sub: 'plain removable panels', default: true, bundles: ['panels_std'] },
       { id: 'smart',    label: 'Smart',    sub: 'OLED, LED matrix, speaker, mic, pop-up lights', bundles: ['panels_smart'] }
@@ -262,6 +280,54 @@ export const COLOURS = {
 
 /* Always included, whatever is chosen. */
 export const ALWAYS = ['common'];
+
+/* The skulls in STL/head/cameras/skull/<variant>/: one print each, the same skull with a different
+   camera mount. */
+function skullBundle(v) {
+  const cam = {
+    realsense: {
+      title: 'Skull head: RealSense D455',
+      hardware: [
+        { item: 'Intel RealSense D455', qty: 1, where: 'Across the eye sockets' },
+        { item: 'USB-C cable (straight plug)', qty: 1, where: 'Camera → torso, down the neck' },
+        { item: 'Camera fixing', qty: 'TBC', where: 'No README for this skull yet' }
+      ],
+      steps: `
+1. Fit the D455 into its slot across the eye sockets, lenses to the front.
+2. Plug in the USB-C cable and run it down inside the skull and the Ø18 neck bore into the torso.`
+    },
+    pi_stereo: {
+      title: 'Skull head: Pi Camera 3 ×2',
+      hardware: [
+        { item: 'Raspberry Pi Camera Module 3', qty: 2, where: 'One in each eye socket, about 67 mm apart (a stereo pair)' },
+        { item: 'M2×6 self-tapping screw', qty: 8, where: 'Camera boards into the posts behind each eye (4 per camera)' },
+        { item: 'Pi camera ribbon, long enough to reach the torso (22-to-15 pin for a Pi 5)', qty: 2, where: 'Eyes → down the neck to the Pi' }
+      ],
+      steps: `
+1. Plug a ribbon into each camera board and feed it in through the eye ahead of the board.
+2. Push each board in through its eye socket into the square pocket behind it (25 × 24 mm).
+3. Fix each board with four M2×6 self-tapping screws through its mounting holes into the posts behind it.
+4. Run both ribbons down inside the skull and the Ø18 neck bore into the torso. A Raspberry Pi 5 has two camera ports, so one Pi runs both eyes.`
+    },
+    no_camera: {
+      title: 'Skull head: no camera',
+      hardware: [],
+      steps: `
+1. Nothing to fit: the eye sockets are open. The neck still has the Ø18 bore if you add a camera or lights later.`
+    }
+  }[v];
+  return {
+    title: cam.title,
+    order: 51,
+    files: [`STL/head/cameras/skull/${v}/frame_mm.stl`],
+    picture: { dir: [1, 0.2, 0.3] },
+    hardware: cam.hardware,
+    print: `
+- The skull is a single print, \`cameras/skull/${v}/frame_mm.stl\`, on the same neck as the dome heads, with no side panels or brows. It is about 190 × 158 × 240 mm: it fits a 220 × 220 × 250 mm bed, but only just in height.
+- Print it upright on the neck foot. The face (eye sockets, nose and jaw) needs supports.`,
+    assemble: cam.steps
+  };
+}
 
 export const BUNDLES = {
   common: {
@@ -522,7 +588,7 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
       reference: ['STL/head/head_link.STL']
     },
     docs: ['STL/head/README.md', 'STL/head/cameras/README.md'],
-    picture: { with: ['head_shell', 'panels_std', 'panels_smart', 'cam_d455', 'cam_pi_stereo', 'cam_pi_single', 'cam_evk4', 'cam_skull'], dir: [1, 0.35, 0.8] },
+    picture: { with: ['head_shell', 'panels_std', 'panels_smart', 'cam_d455', 'cam_pi_stereo', 'cam_pi_single', 'cam_evk4', 'cam_skull', 'cam_skull_realsense', 'cam_skull_pi_stereo', 'cam_skull_none'], dir: [1, 0.35, 0.8] },
     hardware: [
       { item: 'M3 heat-set insert (hole Ø4.0, up to 8 mm long)', qty: 4, where: 'Pressed up into the underside of the neck foot' },
       { item: 'M3×16 socket head', qty: 4, where: 'Up through the top panel bosses into the neck inserts' }
@@ -615,8 +681,11 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
 3. Run the cable back under the cradle, in through the 16 × 12 mm opening in the front of the neck and down the Ø18 bore into the torso. A USB-A plug fits through, so you can feed it from either end.
 4. A right-angle USB-C plug can lie in the 9.7 mm gap under the camera and use the older Ø13 tube to the neck instead.`
   },
+  cam_skull_realsense: skullBundle('realsense'),
+  cam_skull_pi_stereo: skullBundle('pi_stereo'),
+  cam_skull_none: skullBundle('no_camera'),
   cam_skull: {
-    title: 'Skull head',
+    title: 'Skull head (original)',
     order: 51,
     files: ['STL/head/cameras/skull/frame_mm.stl'],
     picture: { dir: [1, 0.2, 0.3] },
@@ -627,7 +696,7 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
       { item: 'Pi camera ribbon, long enough to reach the torso (22-to-15 pin for a Pi 5)', qty: 2, where: 'Eyes → down the neck to the Pi' }
     ],
     print: `
-- The skull is a single print, \`cameras/skull/frame_mm.stl\`, on the same neck as the dome heads, and has no side panels or brows. It is about 198 × 156 × 222 mm, so it fits a 220 × 220 × 250 mm bed.
+- The original skull is a single print, \`cameras/skull/frame_mm.stl\`, on the same neck as the dome heads, and has no side panels or brows. It is about 198 × 156 × 222 mm, so it fits a 220 × 220 × 250 mm bed.
 - Print it upright on the neck foot. The face (eye sockets, nose and jaw) needs supports.`,
     assemble: `
 1. Plug a ribbon into each camera board and feed it in through the eye ahead of the board.

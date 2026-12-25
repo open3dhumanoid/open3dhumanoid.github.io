@@ -77,6 +77,7 @@ export function createViewer(host, { base, onProgress, onState } = {}) {
   const live = new Map();    // id -> geometry data (light)
   const detail = new Map();  // id -> geometry data (detailed, for pictures)
   let active = new Set();
+  let hidden = new Set();  // not drawn at all (alternatives to the chosen parts)
   let colours = { primary: '#ece6d6', secondary: '#2d2c29' };
   let roleOf = () => 'primary';
 
@@ -202,7 +203,7 @@ export function createViewer(host, { base, onProgress, onState } = {}) {
     const ids = [...live.keys()];
     shown = {
       solid: batch(ids.filter((id) => active.has(id)), live, 'solid'),
-      ghost: batch(ids.filter((id) => !active.has(id)), live, 'ghost')
+      ghost: batch(ids.filter((id) => !active.has(id) && !hidden.has(id)), live, 'ghost')
     };
     robot.add(shown.solid.group, shown.ghost.group);
     kick();
@@ -444,10 +445,13 @@ export function createViewer(host, { base, onProgress, onState } = {}) {
       if (role) roleOf = role;
       if (roleChanged) rebuild(); else { paintMats(); kick(); }
     },
-    setActive(ids, { refit = false } = {}) {
+    setActive(ids, { refit = false, hidden: hide } = {}) {
       const next = new Set(ids);
-      const same = next.size === active.size && [...next].every((id) => active.has(id));
+      const nextHidden = new Set(hide || []);
+      const eq = (a, b) => a.size === b.size && [...a].every((id) => b.has(id));
+      const same = eq(next, active) && eq(nextHidden, hidden);
       active = next;
+      hidden = nextHidden;
       if (!same) rebuild();
       if (refit) fit();
     },

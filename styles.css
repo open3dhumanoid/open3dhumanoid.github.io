@@ -1026,6 +1026,11 @@ img.brand-mark { display: block; width: 52px; height: 52px; object-fit: contain;
 }
 .cfg-add:hover { border-style: solid; background: var(--band); }
 
+/* options with a drawing (head type) */
+.cfg-opt--art { align-items: center; text-align: center; gap: 6px; padding-top: 12px; }
+.cfg-art { display: block; line-height: 0; }
+.cfg-art svg { width: 110px; height: 72px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+
 /* colour designs: a little robot in the current colours on each card */
 .cfg-opts--designs { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
 .cfg-opt--design { justify-content: flex-start; align-items: center; gap: 6px; padding: 10px 8px 10px; text-align: center; }

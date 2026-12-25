@@ -24,6 +24,10 @@ Everything runs in the browser on GitHub Pages: no server, no build step for the
 
 Open `options.js`; the comment at the top explains every field. Typical cases:
 
+- **Head types:** the `headtype` row (Dome, Skull) has a drawing on each card (`art`, inline SVG). Each
+  camera option says which head type it belongs to with `showIf: { headtype: [...] }`, so the camera row
+  only offers that head's cameras; if the current camera isn't offered, it falls back to the first
+  default that is. A new skull is a new camera option with `showIf: { headtype: ['skull'] }`.
 - **A new camera or head:** add an option to the `camera` row and a `cam_new` entry in `BUNDLES` with its
   `files`, `hardware`, `print` and `assemble` text. Dome heads also list `head_shell` (the brows; the
   side panels come from the *Head panels* row, standard or smart): `bundles: ['cam_new', 'head_shell']`. A head without them, like the skull, leaves it out.

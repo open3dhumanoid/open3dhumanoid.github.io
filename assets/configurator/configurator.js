@@ -128,6 +128,7 @@ function defaults() {
     s[r.id] = r.type === 'multi' ? new Set(def) : (def[0] || r.options.find((o) => !o.disabled)?.id);
   }
   s.ncolours = minColours();
+  fixChoices(s);
   return s;
 }
 
@@ -155,6 +156,14 @@ function fromQuery(state) {
     if (r.type === 'multi') state[r.id] = new Set(vals);
     else if (vals[0]) state[r.id] = vals[0];
   }
+  // a link that names an option but not the row it depends on (camera=skull from before head types
+  // existed) switches that row over, rather than losing the option
+  for (const r of ROWS) {
+    const o = r.type === 'single' && q.has(r.id) && r.options.find((x) => x.id === state[r.id]);
+    if (!o || !o.showIf || optVisible(state, o)) continue;
+    for (const [rid, ids] of Object.entries(o.showIf)) if (!q.has(rid)) state[rid] = ids[0];
+  }
+  fixChoices(state);
   return any;
 }
 
@@ -162,6 +171,25 @@ function fromQuery(state) {
 const chosen = (state, row) => row.type === 'multi'
   ? row.options.map((o) => o.id).filter((id) => state[row.id].has(id))
   : [state[row.id]]; // single: option id; colour: #rrggbb
+
+/* Options can depend on another row too (the cameras each head type takes). */
+function optVisible(state, o) {
+  if (!o.showIf) return true;
+  return Object.entries(o.showIf).every(([rid, ids]) => {
+    const r = ROWS.find((x) => x.id === rid);
+    return r && chosen(state, r).some((v) => ids.includes(v));
+  });
+}
+const offered = (state, r) => r.options.filter((o) => !o.disabled && optVisible(state, o));
+// a single choice that is no longer offered falls back to the row's first offered default
+function fixChoices(state) {
+  for (const r of ROWS) {
+    if (r.type !== 'single') continue;
+    const ok = offered(state, r);
+    if (!ok.length || ok.some((o) => o.id === state[r.id])) continue;
+    state[r.id] = (ok.find((o) => o.default) || ok[0]).id;
+  }
+}
 
 function rowVisible(state, row) {
   if (!row.showIf) return true;
@@ -288,6 +316,23 @@ function previewIds(allIds, bundles) {
   return on;
 }
 
+/* Parts of the alternatives you didn't pick (the other head frames and panel sets, the other knee
+   links...), so the preview leaves them out instead of drawing their outlines on top of yours. */
+function alternativeIds(allIds, state, on) {
+  const bundlesOf = (opts) => opts.flatMap((o) => o.bundles || []).map((id) => ({ id, ...BUNDLES[id] })).filter((b) => b.files);
+  const off = new Set();
+  for (const r of ROWS) {
+    if (r.type !== 'single' || !r.options) continue;
+    // a row switched off by another choice (the panels when the head is a skull) hides all its options
+    const ruledOut = r.showIf && Object.entries(r.showIf).some(([rid, ids]) =>
+      rid !== 'sections' && !chosen(state, ROWS.find((x) => x.id === rid)).some((v) => ids.includes(v)));
+    const pick = ruledOut ? [] : r.options.filter((o) => o.id === state[r.id]);
+    const keep = previewIds(allIds, bundlesOf(pick));   // e.g. "both arms" covers the left and right arm
+    for (const id of previewIds(allIds, bundlesOf(r.options.filter((o) => !pick.includes(o))))) if (!keep.has(id)) off.add(id);
+  }
+  return new Set([...off].filter((id) => !on.has(id)));
+}
+
 /* Pictures for the build guide, drawn by the 3D viewer: the whole configuration from two sides,
    each section highlighted on the robot, and a thumbnail of every part in the print list.
    Drawn one at a time with a pause between, so the page stays responsive; if the preview isn't
@@ -350,7 +395,7 @@ const activeConnections = (bundles) => CONNECTIONS.filter((c) => c.need.every((n
 function zipName(state) {
   const parts = [];
   for (const r of ROWS) {
-    if (!rowVisible(state, r) || r.id === 'extras' || isStyle(r)) continue;
+    if (!rowVisible(state, r) || r.id === 'extras' || r.id === 'headtype' || isStyle(r)) continue;
     const vals = chosen(state, r);
     const def = r.options.filter((o) => o.default).map((o) => o.id);
     if (r.type === 'multi') { if (vals.length) parts.push(vals.join('-')); }
@@ -447,8 +492,10 @@ function init(el) {
       row.append(lg);
       const opts = document.createElement('div');
       opts.className = 'cfg-opts';
-      opts.style.setProperty('--n', r.options.length);
-      for (const o of r.options) {
+      const shownOpts = r.options.filter((o) => optVisible(state, o));
+      opts.style.setProperty('--n', shownOpts.length);
+      if (shownOpts.some((o) => o.art)) opts.classList.add('cfg-opts--art');
+      for (const o of shownOpts) {
         const id = `cfg-${r.id}-${o.id}`;
         const input = document.createElement('input');
         input.type = r.type === 'multi' ? 'checkbox' : 'radio';
@@ -460,6 +507,7 @@ function init(el) {
         input.addEventListener('change', () => {
           if (r.type === 'multi') input.checked ? state[r.id].add(o.id) : state[r.id].delete(o.id);
           else state[r.id] = o.id;
+          fixChoices(state);
           renderRows();
           update(r.id === 'sections' || r.id === 'arms');
           document.getElementById(id)?.focus();
@@ -467,8 +515,9 @@ function init(el) {
         const label = document.createElement('label');
         label.htmlFor = id;
         label.className = 'cfg-opt';
-        label.innerHTML = `<span class="cfg-tick" aria-hidden="true"></span><span class="cfg-name">${o.label}</span>` +
-          (o.sub || o.note ? `<small>${o.note || o.sub}</small>` : '');
+        label.innerHTML = `<span class="cfg-tick" aria-hidden="true"></span>` + (o.art ? `<span class="cfg-art">${o.art}</span>` : '') +
+          `<span class="cfg-name">${o.label}</span>` + (o.sub || o.note ? `<small>${o.note || o.sub}</small>` : '');
+        if (o.art) label.classList.add('cfg-opt--art');
         opts.append(input, label);
       }
       row.append(opts);
@@ -675,7 +724,8 @@ function init(el) {
     }
     if (viewer) {
       viewer.setColours(coloursOf(state), roleFor(state));
-      viewer.setActive(previewIds(viewer.ids(), bundles), { refit });
+      const on = previewIds(viewer.ids(), bundles);
+      viewer.setActive(on, { refit, hidden: alternativeIds(viewer.ids(), state, on) });
     }
   }
 
