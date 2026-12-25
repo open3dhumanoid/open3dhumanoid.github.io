@@ -54,6 +54,9 @@ EXTRA_PIECES = [
     ("STL/head/cameras/pi_single/frame_mm.stl", "head", "head"),
     ("STL/head/cameras/event_evk4/frame_mm.stl", "head", "head"),
     ("STL/head/cameras/skull/frame_mm.stl", "head", "head"),
+    # smart head: panels, pop-up flaps and their servo gears, all in the head frame like the standard panels
+    *[(f"STL/head/smart_head/panel_{i}_mm.stl", "head", "head") for i in range(5)],
+    *[(f"STL/head/smart_head/popup_{p}_{s}.stl", "head", "head") for p in ("flap", "servo_gear") for s in ("left", "right")],
 ]
 
 # Every other STL in the repo gets a "loose" piece (in its own, usually print, orientation) so the

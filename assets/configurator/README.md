@@ -25,8 +25,8 @@ Everything runs in the browser on GitHub Pages: no server, no build step for the
 Open `options.js`; the comment at the top explains every field. Typical cases:
 
 - **A new camera or head:** add an option to the `camera` row and a `cam_new` entry in `BUNDLES` with its
-  `files`, `hardware`, `print` and `assemble` text. Dome heads also list `head_shell` (the side panels
-  and brows): `bundles: ['cam_new', 'head_shell']`. A head without them, like the skull, leaves it out.
+  `files`, `hardware`, `print` and `assemble` text. Dome heads also list `head_shell` (the brows; the
+  side panels come from the *Head panels* row, standard or smart): `bundles: ['cam_new', 'head_shell']`. A head without them, like the skull, leaves it out.
   If its frame isn't placed by `robot_assembly.scad`, add it to `EXTRA_PIECES` in the build script so
   the preview can draw it.
 - **A new section** (e.g. hands): add an option to the `sections` row and a bundle for it. If it needs

@@ -106,6 +106,17 @@ export const ROWS = [
       { id: 'skull',     label: 'Skull',          sub: '2 Pi cameras in the eyes', bundles: ['cam_skull'] }
     ]
   },
+  {
+    id: 'panels',
+    label: 'Head panels',
+    type: 'single',
+    // every dome head takes either set; the skull has no panels
+    showIf: { sections: ['head'], camera: ['d455', 'pi_stereo', 'pi_single', 'evk4'] },
+    options: [
+      { id: 'standard', label: 'Standard', sub: 'plain removable panels', default: true, bundles: ['panels_std'] },
+      { id: 'smart',    label: 'Smart',    sub: 'OLED, LED matrix, speaker, mic, pop-up lights', bundles: ['panels_smart'] }
+    ]
+  },
   { id: 'primary',   label: 'Colour 1',   type: 'colour', default: 'bone' },
   { id: 'secondary', label: 'Colour 2',   type: 'colour', default: 'charcoal' },
   { id: 'third',     label: 'Colour 3',   type: 'colour', default: 'orange', extra: true },
@@ -168,8 +179,8 @@ export const COLOURS = {
     { id: 'upper_arm',   parts: ['STL/arms/**/*_shoulder_yaw_link.stl'] },
     { id: 'forearm',     parts: ['STL/arms/**/*_elbow_link.stl'] },
     { id: 'hand',        parts: ['STL/arms/**/*_wrist_*_link.stl'] },
-    { id: 'brows',       parts: ['STL/head/brow_*'] },
-    { id: 'head_panels', parts: ['STL/head/panel_*'] },
+    { id: 'brows',       parts: ['STL/head/brow_*', 'STL/head/smart_head/popup_flap_*'] },
+    { id: 'head_panels', parts: ['STL/head/panel_*', 'STL/head/smart_head/panel_*'] },
     { id: 'head',        parts: ['STL/head/**'] },
     { id: 'torso_trim',  parts: ['STL/torso_frame/**/{hatch,shoulder_block}_*.stl'] },
     { id: 'torso',       parts: ['STL/torso/**', 'STL/torso_frame/**'] },
@@ -511,7 +522,7 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
       reference: ['STL/head/head_link.STL']
     },
     docs: ['STL/head/README.md', 'STL/head/cameras/README.md'],
-    picture: { with: ['head_shell', 'cam_d455', 'cam_pi_stereo', 'cam_pi_single', 'cam_evk4', 'cam_skull'], dir: [1, 0.35, 0.8] },
+    picture: { with: ['head_shell', 'panels_std', 'panels_smart', 'cam_d455', 'cam_pi_stereo', 'cam_pi_single', 'cam_evk4', 'cam_skull'], dir: [1, 0.35, 0.8] },
     hardware: [
       { item: 'M3 heat-set insert (hole Ø4.0, up to 8 mm long)', qty: 4, where: 'Pressed up into the underside of the neck foot' },
       { item: 'M3×16 socket head', qty: 4, where: 'Up through the top panel bosses into the neck inserts' }
@@ -524,7 +535,7 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
   head_shell: {
     title: 'Head panels and brows',
     order: 52,
-    files: ['STL/head/panel_{0,1,2,3,4}_mm.stl', 'STL/head/brow_{left,right}_mm.stl'],
+    files: ['STL/head/brow_{left,right}_mm.stl'],
     figures: [
       { src: 'Assets/head_cameras_overview.png', caption: 'The dome camera heads' },
       { src: 'Assets/head_camera_cable.png', caption: 'Camera cable route' }
@@ -533,9 +544,59 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
       { item: 'Head panel and brow fixings', qty: 'TBC', where: 'See STL/head/README.md' }
     ],
     print: `
-- \`panel_0..4_mm\` are the dome's removable side panels and \`brow_left/right_mm\` the brows. They are the same for every dome head (all but the skull).`,
+- \`brow_left/right_mm\` are the brows, the same for every dome head (all but the skull). The five side panels are listed under your choice of panels.`,
     assemble: `
 1. Fit the five side panels and the two brows to the dome.`
+  },
+  panels_std: {
+    title: 'Standard head panels',
+    order: 52.5,
+    files: ['STL/head/panel_{0,1,2,3,4}_mm.stl'],
+    print: `
+- \`panel_0..4_mm\` are the dome's five removable side panels. They are in the head frame, already in place: orient them in the slicer.`
+  },
+  panels_smart: {
+    title: 'Smart head panels',
+    order: 51.5,
+    files: ['STL/head/smart_head/*.stl'],
+    docs: ['STL/head/smart_head/README.md'],
+    figures: [
+      { src: 'Assets/smart_head_overview.png', caption: 'Smart head, lights shut and open' },
+      { src: 'Assets/smart_head_popup.png', caption: 'Pop-up light' }
+    ],
+    hardware: [
+      { item: 'TowerPro MG92B (or 23 × 12 micro servo)', qty: 2, where: 'Pop-up lights' },
+      { item: '5 mm LED (+ resistor)', qty: 8, where: 'Pop-up lights, 4 each', icon: 'board' },
+      { item: '3 mm LED (+ resistor)', qty: 5, where: 'Power LEDs: back left 2, back 2, back right 1', icon: 'board' },
+      { item: '0.96" SSD1306 OLED, I²C', qty: 1, where: 'Back left panel', icon: 'board' },
+      { item: 'LM2596 buck regulator module', qty: 1, where: 'Shelf on the back left panel', icon: 'board' },
+      { item: 'INA219 (or similar) current sensor', qty: 1, where: 'Shelf on the back left panel', icon: 'board' },
+      { item: 'MAX7219 8 × 8 LED matrix module (32 mm 1088AS)', qty: 1, where: 'Back right panel', icon: 'board' },
+      { item: '28 mm speaker, 8 Ω', qty: 1, where: 'Back panel', icon: 'board' },
+      { item: 'MAX98357A I²S amplifier (or similar)', qty: 1, where: 'Inside the head, on foam tape', icon: 'board' },
+      { item: 'INMP441 I²S MEMS microphone board', qty: 1, where: 'Back panel', icon: 'board' },
+      { item: 'BH1750 light sensor (GY-302)', qty: 1, where: 'Back panel', icon: 'board' },
+      { item: 'M3×10 socket head', qty: 4, where: 'Flap axles, 2 per flap' },
+      { item: 'M2×6 self-tapping', qty: 6, where: 'Pop-up servo ears (4), matrix strap (2)' },
+      { item: 'M3×12 screw, 2 washers and a nut', qty: 4, where: 'Shelf boards (or M2.5 for small boards)' },
+      { item: 'M2×5 self-tapping', qty: 4, where: 'OLED strap, speaker ring' },
+      { item: 'M2×4 self-tapping', qty: 4, where: 'Microphone strap, light sensor strap' },
+      { item: 'Epoxy', qty: 'TBC', where: 'Servo horn into each pop-up servo gear' }
+    ],
+    print: `
+- Print the five \`panel_*_mm\` from \`smart_head/\` **instead of** the standard panels: they fit the same frame, brows and screws. They print the same way as the standard panels; the pads, bosses, brackets and the shelf are all on the inside.
+- **Flaps:** on their flat front end, the face with the LEDs.
+- **Gears, straps and the speaker ring:** flat as they are. The panels, flaps and gears are in the head frame, already in place; the straps and the ring are flat at the origin.`,
+    assemble: `
+1. **Pop-up gear.** Trim each servo's cross horn arms to 5.5 mm from the centre and epoxy the horn into the pocket in the back of \`popup_servo_gear\`, flat face first.
+2. **LEDs.** Put 4 × 5 mm LEDs into each flap's block from the cavity behind it, dome first, until each flange stops. Glue them, solder the leads, and bring the wires out with a loose loop, because the flap turns 90°.
+3. **Flap.** Set each flap in its opening in a front panel from inside the head and fit its two M3×10 axle screws through the brackets. Check it swings freely.
+4. **Servo.** Turn the servo to the "shut" end of its travel, push the gear onto the spline and fit the horn screw through the middle of the gear.
+5. **Mesh.** Slide the servo into its bracket's U-slot from the inside so the gears mesh as it goes home, and screw both ears down with M2×6 self-tappers.
+6. **Back left.** Fit the OLED in its pocket behind the window with \`oled_strap\` and 2 × M2×5. Push the two 3 mm power LEDs in from behind. Screw the LM2596 and the current sensor to the shelf rails with M3×12, washers and nuts.
+7. **Back right.** Fit the 8 × 8 matrix in its socket with \`matrix_strap\` and 2 × M2×6, and its power LED.
+8. **Back.** Fit the speaker under \`speaker_ring\` (2 × M2×5), the INMP441 over the 7-hole port with a thin foam ring under \`mic_strap\` (2 × M2×4), the BH1750 behind its slot with \`light_strap\` (2 × M2×4), and the two power LEDs. Stick the amplifier inside with foam tape.
+9. Wire it up: the OLED, current sensor and light sensor share one I²C bus, the matrix is on SPI, the microphone and amplifier on I²S. One ESP32-S3 or the head's Raspberry Pi runs all of it.`
   },
   cam_d455: {
     title: 'Camera: Intel RealSense D455',
