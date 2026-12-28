@@ -42,7 +42,7 @@
   <section class="page-intro container">
     <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><a href="../guides.html">Build guides</a> / OpenG1 — status: planned</p>
     <h1 class="page-title">OpenG1, part by part</h1>
-    <p class="lede">Four guides take you from a single actuator to a robot running a policy trained in simulation. Each guide lists the files, tools and steps you need.</p>
+    <p class="lede">Five guides take you from a single actuator to a robot running a policy trained in simulation. Each guide lists the files, tools and steps you need.</p>
   </section>
 
   <section class="section container">
@@ -55,7 +55,8 @@
       <a href="#actuators"><div><dt>G.01 — Actuators</dt><dd>Jump to guide</dd></div></a>
       <a href="#3d-design"><div><dt>G.02 — 3D design</dt><dd>Jump to guide</dd></div></a>
       <a href="#construction"><div><dt>G.03 — Robotic construction</dt><dd>Jump to guide</dd></div></a>
-      <a href="#sim2real"><div><dt>G.04 — Sim2real</dt><dd>Jump to guide</dd></div></a>
+      <a href="battery.html"><div><dt>G.04 — Battery</dt><dd>Open guide</dd></div></a>
+      <a href="#sim2real"><div><dt>G.05 — Sim2real</dt><dd>Jump to guide</dd></div></a>
     </dl>
   </section>
 
@@ -149,10 +150,40 @@
     </div>
   </section>
 
-  <section class="section section--wide container guide" id="sim2real">
+  <section class="section section--wide container guide" id="battery">
     <div class="split">
       <div class="split-copy">
         <span class="sec-num">G.04</span>
+        <h2>Battery</h2>
+        <p class="body-lg">Build the clip-on battery backpack: two LiPos, a board that protects them and charge bars on the back. Or run the robot from a mains supply, and add the backpack later.</p>
+        <dl class="specs">
+          <div><dt>You need</dt><dd>Printer, soldering iron, multimeter</dd></div>
+          <div><dt>Status</dt><dd>Guide ready · animated, with a wiring diagram</dd></div>
+        </dl>
+        <div class="actions" style="margin-top:24px"><a class="btn btn--solid" href="battery.html">Open guide <svg class="arrow" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5H20M15 1L20 5L15 9"/></svg></a></div>
+      </div>
+
+      <div class="printout">
+        <div class="sprockets" aria-hidden="true"></div>
+        <div class="print-body">
+          <div class="pl pl--muted">**** Battery ****</div>
+          <div class="pl"><span class="ln">0010</span><span>Fit the rails to the torso</span></div>
+          <div class="pl"><span class="ln">0020</span><span>Build the pack</span></div>
+          <div class="pl"><span class="ln">0030</span><span>Clip it on the robot</span></div>
+          <div class="pl"><span class="ln">0040</span><span>Wire batteries and BMS</span></div>
+          <div class="pl"><span class="ln">0050</span><span>Set up the charge bars</span></div>
+          <div class="pl"><span class="ln">0060</span><span>Check, charge, power up</span></div>
+          <div class="pl pl--muted">**** End of guide ****</div>
+        </div>
+        <div class="sprockets sprockets--right" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--wide container guide" id="sim2real">
+    <div class="split">
+      <div class="split-copy">
+        <span class="sec-num">G.05</span>
         <h2>Sim2real</h2>
         <p class="body-lg">Move from simulation to the physical robot: load the model, match the actuators, train a policy, and deploy it safely.</p>
         <dl class="specs">

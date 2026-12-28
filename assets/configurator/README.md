@@ -41,6 +41,8 @@ Open `options.js`; the comment at the top explains every field. Typical cases:
 - **A different robot** (e.g. G1 micro): add a `robot` row at the top and make the other rows
   `showIf: { robot: ['openg1'] }`. All bundles currently come from the one repo in `REPO`; parts that
   live in another repo would need `configurator.js` to load a second file list.
+- **A note under a row:** `note` puts a line of text under a row's options, and `link: { href, text }` a link after it (see the
+  `power` row: mains supply or battery backpack).
 - `disabled: true, note: 'coming soon'` shows an option greyed out.
 - **Colours:** people pick 2 colours, and can add a third and fourth (`extra` colour rows), then a
   colour design. `COLOURS` in `options.js` has the swatches, the part `groups` (head panels, shins,

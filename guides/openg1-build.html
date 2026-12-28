@@ -378,7 +378,7 @@
             <li>A CAN interface for the compute board (CAN HAT or USB–CAN adapter)</li>
             <li>16-channel PCA9685 servo driver for the 14 arm servos</li>
             <li>Intel RealSense D455 for the head</li>
-            <li>Battery and power distribution: see § 12</li>
+            <li>Mains supply or battery backpack: see the <a href="battery.html">Battery guide</a></li>
           </ul>
         </div>
       </div>
@@ -705,13 +705,13 @@ print("all channels centred")</pre>
       </div>
       <div>
         <div class="art-prose"><h3>Power</h3>
-          <p>The battery and power distribution aren’t fixed in the design files yet. Whatever you choose has to cover three loads:</p>
+          <p>The robot runs from a mains supply or from a clip-on battery backpack. Both use the same plug at its back, so you can start with one and change later. The <a href="battery.html">Battery guide</a> covers building the pack, its wiring, and the mains supply. The supply feeds three loads:</p>
           <ul>
-            <li><em>Actuators:</em> the B-G431B-ESC1 runs from a 3S–6S LiPo, so pick the battery voltage to suit your motors.</li>
+            <li><em>Actuators:</em> the B-G431B-ESC1 takes a 6S LiPo at most (25.2 V), so both supplies are 6S or below.</li>
             <li><em>Servos:</em> the DS3235 is rated 35 kg·cm at 7.4 V, but MG90S and MG92B are 6 V servos. Either run every servo from a 6 V regulator and accept some lost torque on the big ones, or use two rails: 7.4 V for the standard servos and the HV shoulder-yaw servos, 6 V for the wrists.</li>
             <li><em>Compute:</em> a 5 V supply for the Pi 5 (5 A), or the supply your Jetson needs, plus the D455 over USB.</li>
           </ul>
-          <p>Put a main switch and a fuse on the battery, and a separate emergency stop for the actuators.</p>
+          <p>The backpack has its own fuses and power button. Add a separate emergency stop for the actuators.</p>
         </div>
       </div>
     </div>
@@ -722,6 +722,7 @@ print("all channels centred")</pre>
         <li>Bring the leg and waist cables up through the holes in the bottom plate, and each arm’s servo leads in through the opening at its shoulder.</li>
         <li>Plug the servos in by the channel map and the actuators onto their buses.</li>
         <li>Run the D455 cable down through the neck hole in the top panel.</li>
+        <li>Bring the main power cable out through the 16 mm hole in the back panel and fit its XT90 plug. If you’re using the backpack, put its <a href="battery.html#rails">rails</a> on with the back panel’s bolts.</li>
         <li>Fit the back and front panels last.</li>
       </ol>
     </div>

@@ -93,7 +93,7 @@ def style_for(path):
     if any(k in p for k in ("cartridge", "_cap", "hornplate", "hornhub", "horn_hub", "horn_cup",
                             "horn_clamp", "idler_pin", "backcap", "/actuator")):
         return "actuator"
-    if "torso_frame" in p:
+    if "torso_frame" in p or "/backpack/" in p:
         return "torso"
     return "link"
 
@@ -181,11 +181,11 @@ def placements(repo):
         bodies["STL/" + p] = "waist_yaw_link" if "waist_yaw_link" in p else "pelvis"
     for leg in ("left_hip_pitch", "right_hip_pitch"):
         walk(mods, leg, fr["pelvis"], out, bodies)
-    # torso_link(): torso frame panels, both arms, head
-    tl = re.search(r'for \(f=\[(.*?)\]\) import\(str\("torso_frame/"', src)
-    for f in re.findall(r'"(\w+)"', tl.group(1)):
-        out[f"STL/torso_frame/{f}.stl"] = fr["torso"]
-        bodies[f"STL/torso_frame/{f}.stl"] = "torso_link"
+    # torso_link(): torso frame panels, the battery backpack, both arms, head
+    for names, folder in re.findall(r'for \(f=\[([^\]]*)\]\) import\(str\("(torso_frame|backpack)/"', src):
+        for f in re.findall(r'"(\w+)"', names):
+            out[f"STL/{folder}/{f}.stl"] = fr["torso"]
+            bodies[f"STL/{folder}/{f}.stl"] = "torso_link"
     for arm in ("left_shoulder_pitch_link", "right_shoulder_pitch_link"):
         walk(mods, arm, fr["torso"], out, bodies)
     for p in ["head/frame_mm.stl", "head/brow_left_mm.stl", "head/brow_right_mm.stl"] + \

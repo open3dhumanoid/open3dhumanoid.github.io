@@ -10,6 +10,7 @@
      showIf    (on an option) { rowId: [optionIds] }: the option is only offered
                when that row has one of those choices; a choice that stops being
                offered falls back to the row's first offered default
+     note      a line of text under the row's options; link { href, text } goes after it
      showIf    { rowId: [optionIds] }: the row only shows (and only counts)
                when one of those options is chosen in that row
      advanced  true: hidden behind "More options"
@@ -135,6 +136,19 @@ export const ROWS = [
       { id: 'smart',    label: 'Smart',    sub: 'OLED, LED matrix, speaker, mic, pop-up lights', bundles: ['panels_smart'] }
     ]
   },
+  {
+    id: 'power',
+    label: 'Power',
+    type: 'single',
+    showIf: { sections: ['torso'] },
+    // shown under the options
+    note: 'You can always change later: both use the same plug on the robot, and the backpack clips on without reprinting the torso.',
+    link: { href: 'guides/battery.html', text: 'Battery guide' },
+    options: [
+      { id: 'mains',   label: 'Mains supply',     sub: '24 V, on a cable', default: true, bundles: ['power_mains'], art: '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M44 22 H76 V38 Q76 52 60 52 Q44 52 44 38 Z"/><path d="M52 22 V10 M68 22 V10"/><path d="M60 52 V60 Q60 70 72 70 H104"/><path d="M52 34 H68"/></svg>' },
+      { id: 'battery', label: 'Battery backpack', sub: 'clips on, 2 × 6S LiPo, charge bars', bundles: ['power_battery'], art: '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M40 20 Q40 14 46 14 H74 Q80 14 80 20 L84 32 V66 L78 72 H42 L36 66 V32 Z"/><path d="M50 14 V8 H70 V14"/><path d="M50 28 H70 M50 34 H70"/><path d="M42 42 H46 M42 48 H46 M42 54 H46 M42 60 H46 M74 48 H78 M74 54 H78 M74 60 H78 M74 42 H78"/><path d="M63 40 L55 53 H61 L57 65 L67 50 H60 Z"/></svg>' }
+    ]
+  },
   { id: 'primary',   label: 'Colour 1',   type: 'colour', default: 'bone' },
   { id: 'secondary', label: 'Colour 2',   type: 'colour', default: 'charcoal' },
   { id: 'third',     label: 'Colour 3',   type: 'colour', default: 'orange', extra: true },
@@ -202,6 +216,8 @@ export const COLOURS = {
     { id: 'head',        parts: ['STL/head/**'] },
     { id: 'torso_trim',  parts: ['STL/torso_frame/**/{hatch,shoulder_block}_*.stl'] },
     { id: 'torso',       parts: ['STL/torso/**', 'STL/torso_frame/**'] },
+    { id: 'pack_trim',   parts: ['STL/backpack/**/*{rail,clip,handle}*'] },
+    { id: 'pack',        parts: ['STL/backpack/**'] },
     { id: 'actuator',    parts: ['STL/legs/actuator/**'] },
     { id: 'waist',       parts: ['STL/legs/waist_*', 'STL/legs/stock/waist*'] },
     { id: 'pelvis',      parts: ['STL/legs/pelvis_*'] },
@@ -219,6 +235,8 @@ export const COLOURS = {
     {
       id: 'accents', label: 'G1 accents', sub: 'joints picked out',
       rules: [
+        { groups: ['pack'], colour: [1, 1, 1] },
+        { groups: ['pack_trim'], colour: [0, 2, 3] },
         { parts: ['**/*_shoulder_roll_*.stl', '**/actuators/elbow/*_elbow_{cap,cartridge,horn_hub}.stl', '**/*_wrist_pitch_*.stl',
                   'STL/legs/*_hip_roll_link_*.stl', 'STL/legs/*_ankle_roll_link_*.stl', 'STL/legs/waist_*.stl'], colour: [1, 1, 1] },
         { groups: ['torso_trim', 'brows'], colour: [1, 2, 2] },
@@ -228,6 +246,8 @@ export const COLOURS = {
     {
       id: 'blocks', label: 'Colour blocks', sub: 'head, arms, legs',
       rules: [
+        { groups: ['pack'], colour: [1, 1, 3] },
+        { groups: ['pack_trim'], colour: [0, 2, 1] },
         { groups: ['head', 'head_panels', 'brows'], colour: [1, 1, 1] },
         { groups: ['shoulder', 'upper_arm', 'forearm', 'hand', 'arm_joint'], colour: [1, 1, 2] },
         { groups: ['hip', 'thigh', 'shin', 'foot', 'actuator'], colour: [0, 2, 3] }
@@ -237,6 +257,8 @@ export const COLOURS = {
       id: 'bands', label: 'Bands', sub: 'alternating down each limb',
       // bands count outwards from the torso (band 0), so neighbouring parts always differ
       rules: [
+        { groups: ['pack'], colour: 1 },
+        { groups: ['pack_trim'], colour: 2 },
         { groups: ['head', 'shoulder', 'pelvis', 'torso_trim'], colour: 1 },
         { groups: ['head_panels', 'upper_arm', 'hip'], colour: 2 },
         { groups: ['brows', 'forearm', 'thigh'], colour: 3 },
@@ -250,6 +272,8 @@ export const COLOURS = {
       // 3: the torso itself (not the shoulders or the neck) takes colour 3.
       // 4: the head panels and the motor horn hubs take colour 4.
       rules: [
+        { groups: ['pack'], colour: [0, 0, 0] },
+        { groups: ['pack_trim'], colour: [1, 1, 3] },
         { parts: ['STL/arms/**/shoulder_pitch/*_{hornhub,horn_clamp}.stl'], colour: [1, 1, 3] },
         { parts: ['STL/arms/**/*_{horn_hub,hornhub,horn_clamp}.stl'], colour: [0, 0, 3] },
         { groups: ['head_panels'], colour: [1, 1, 3] },
@@ -262,6 +286,8 @@ export const COLOURS = {
     {
       id: 'joints', label: 'Joints and links', sub: 'every joint stands out',
       rules: [
+        { groups: ['pack_trim'], colour: [1, 1, 1] },
+        { groups: ['pack'], colour: [0, 2, 2] },
         { groups: ['arm_joint', 'shoulder', 'hip', 'waist', 'actuator'], colour: [1, 1, 1] },
         { groups: ['head_panels', 'torso_trim', 'brows'], colour: [0, 2, 2] },
         { groups: ['hand', 'foot'], colour: [0, 0, 3] }
@@ -270,6 +296,7 @@ export const COLOURS = {
     {
       id: 'details', label: 'Highlights', sub: 'mostly one colour, small details',
       rules: [
+        { groups: ['pack_trim'], colour: [1, 1, 1] },
         { groups: ['brows', 'torso_trim'], colour: [1, 1, 1] },
         { groups: ['hand', 'foot'], colour: [1, 2, 2] },
         { groups: ['arm_joint'], colour: [0, 0, 3] }
@@ -723,6 +750,83 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
 1. Slide the EVK4 in from the front through its eye (30 × 30 mm, plus 0.25 mm clearance). The body sits on a platform in the cradle with its front flush with the face and the lens standing out in front.
 2. From under the head, put a 1/4-20 screw (about 1/2") with a washer up through the 27 mm slot in the cradle floor into the camera's tripod thread. The slot lets you find the thread, as Prophesee don't publish where it is.
 3. If the USB-C port is on the back of the body, there's 26 mm in front of the neck hub for a straight plug. Run the cable back over the hub and down the Ø18 neck bore.`
+  },
+
+  /* ------------------------------------------------------------ power */
+  power_mains: {
+    title: 'Power: mains supply',
+    order: 60,
+    files: [],
+    siteFigures: [
+      { src: 'assets/img/battery/still_mains.webp', caption: 'The robot’s power cable at its back, with the backpack rails fitted (they’re optional on mains)' }
+    ],
+    hardware: [
+      { item: 'Adjustable 24 V supply, 30 A or more', qty: 1, where: 'Set to 23 V. Use a current-limited bench supply for first tests' },
+      { item: 'Regen clamp with its resistor (e.g. ODrive Regen Clamp)', qty: 1, where: 'In the supply’s lead: takes the power the motors push back' },
+      { item: 'XT90-S (anti-spark) plug', qty: 1, where: 'End of the supply’s lead' },
+      { item: 'XT90 plug', qty: 1, where: 'Robot’s power cable' },
+      { item: '10 AWG silicone wire, red and black (m)', qty: 3, where: 'Robot’s power cable and the supply’s lead' }
+    ],
+    assemble: `
+1. Run a 10 AWG power cable from the motor drivers out through the 16 mm hole in the back panel, and put the XT90 on its end.
+2. Turn the supply down to 23 V. Fit the regen clamp in its lead, then the XT90-S, and check the polarity with a multimeter.
+3. Hang the robot from its stand, plug it in, and keep the cable clear of the legs.
+
+You can add the battery backpack later: it uses the same plug and clips on without reprinting the torso. See [open3dhumanoid.github.io/guides/battery.html](https://open3dhumanoid.github.io/guides/battery.html).`
+  },
+  power_battery: {
+    title: 'Power: battery backpack',
+    order: 60,
+    files: ['STL/backpack/print/*.stl', 'tools/backpack_leds/backpack.yaml'],
+    preview: ['STL/backpack/*.stl'],
+    extras: { assembly: ['STL/backpack/*.stl'], source: ['tools/torso_fixes/battery_pack.py'] },
+    docs: ['STL/backpack/README.md'],
+    copies: { '**/*_x4.stl': 4, '**/*_x2.stl': 2 },
+    picture: { dir: [-1, 0.45, -0.8] },
+    siteFigures: [
+      { src: 'assets/img/battery/still_exploded.webp', caption: 'Every part, in the order it goes together' },
+      { src: 'assets/img/battery/loop_rails.webp', caption: 'Step 1: rails on the torso' },
+      { src: 'assets/img/battery/loop_body.webp', caption: 'Step 2: pack body' },
+      { src: 'assets/img/battery/loop_cells.webp', caption: 'Step 3: batteries and wiring bay' },
+      { src: 'assets/img/battery/loop_cover.webp', caption: 'Step 4: cover, LED bars and BMS' },
+      { src: 'assets/img/battery/wiring.svg', caption: 'Step 5: wiring' },
+      { src: 'assets/img/battery/loop_shut.webp', caption: 'Step 6: close the pack' },
+      { src: 'assets/img/battery/loop_dock.webp', caption: 'Step 7: clip it on' }
+    ],
+    hardware: [
+      { item: '6S 5000 mAh LiPo battery (up to 158×51×57 mm)', qty: 2, where: 'Side by side in the pack, wired in parallel' },
+      { item: 'JK-B1A8S10P battery management system (BMS)', qty: 1, where: 'In the cover. Measure it before printing the cover' },
+      { item: 'MAXI fuse holder with 60 A fuse', qty: 2, where: 'One in each battery’s positive lead' },
+      { item: '2 A resettable fuse (PTC), 30 V or more', qty: 14, where: 'One in each balance wire' },
+      { item: 'Battery plug and 6S JST-XH balance lead, to match your batteries', qty: 2, where: 'Battery harness' },
+      { item: 'XT90-S (anti-spark) plug', qty: 1, where: 'Pack output' },
+      { item: 'XT90 plug', qty: 1, where: 'Robot’s power cable' },
+      { item: '8-LED WS2812 stick (51×10 mm)', qty: 2, where: 'Charge bars in the cover' },
+      { item: 'ESP32-S3 board', qty: 1, where: 'Wiring bay: reads the BMS, drives the charge bars' },
+      { item: '5 V step-down converter, 30 V input, 2 A', qty: 1, where: 'Wiring bay' },
+      { item: '10 AWG silicone wire, red and black (m)', qty: 2, where: 'Battery, BMS and output leads' },
+      { item: 'M5×30 socket head', qty: 4, where: 'Rails, in place of the back panel’s bolts' },
+      { item: 'M3 heat-set insert (hole Ø4.0)', qty: 18, where: 'Backpack: clips 6, cover 4, BMS clips 4, handle 4' },
+      { item: 'M3×8 countersunk', qty: 10, where: 'Backpack clips and handle' },
+      { item: 'M3×8 socket head', qty: 8, where: 'Backpack cover and BMS clips' },
+      { item: '25 mm velcro strap', qty: 2, where: 'Round the batteries' },
+      { item: 'Foam sheet, 3–5 mm', qty: 1, where: 'Behind and beside the batteries, over the BMS' }
+    ],
+    print: `
+- **PETG or ASA**, not PLA: the clips have to flex and the pack gets warm.
+- Print \`fit_test_pack_corner_L\`, one rail and one clip first, and check they hook on, drop and click.
+- Rails: 5 walls, 40 % infill. Clips: on edge, solid, 8 mm brim. Body and cover: 4 walls.
+- Four \`pack_bms_clip_x4\` and two \`pack_led_diffuser_x2\` (white or clear).`,
+    assemble: `
+1. **Rails.** Swap the back panel's four bolts, one at a time, for M5×30 through the two rails. Bring the robot's power cable out of the 16 mm hole.
+2. **Body.** Press in the M3 inserts, then fit the two clips, the handle and the BMS power button.
+3. **Batteries.** Foam on the front wall, batteries in with their leads down through the shelf, a strap round both at each height. Fuses, converter and ESP32 go in the bay below. Dry fit it, then take the batteries out for the wiring.
+4. **Cover.** Diffusers, LED sticks (first LED at the bottom), then the BMS on its ribs with four clips.
+5. **Wiring.** Batteries unplugged and fuses out. Wire both packs in **parallel**, never in series, each through its own 60 A fuse. The BMS goes in the negative lead, and everything on the robot side returns to P−, never B−. Check every connection with a multimeter before plugging in a battery.
+6. **Settings.** In the JK app: Li-ion, 6 cells, 10 Ah, 4.20 V over-voltage, 3.10 V under-voltage. Flash \`tools/backpack_leds/backpack.yaml\` to the ESP32.
+7. **Close and clip on.** Hook the cover's top edge in, fit its 4 screws. Hold the pack against the rails 10 mm high and let it drop until both clips click, then plug it in.
+
+Do the wiring from the full guide, which has the diagram, the checks and the charging advice: [open3dhumanoid.github.io/guides/battery.html](https://open3dhumanoid.github.io/guides/battery.html).`
   }
 };
 

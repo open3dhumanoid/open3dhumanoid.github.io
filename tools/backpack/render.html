@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- Renders the backpack animations frame by frame (driven by render.py through headless Chrome).
+     Not part of the site; see README.md. -->
+<html><head><meta charset="utf-8"><title>backpack renderer</title>
+<style>html,body{margin:0;background:#efe6c8}canvas{display:block}</style></head>
+<body>
+<script type="module">
+import {
+  Scene, PerspectiveCamera, WebGLRenderer, BufferGeometry, BufferAttribute, Mesh, MeshLambertMaterial,
+  LineSegments, LineBasicMaterial, EdgesGeometry, Group, HemisphereLight, DirectionalLight, Box3, Vector3,
+  SRGBColorSpace, DoubleSide
+} from '../../assets/configurator/vendor/three-bundle.min.js';
+import { ANIMS, STYLES } from './anims.js';
+
+const W = 960, H = 800;
+const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.outputColorSpace = SRGBColorSpace;
+document.body.append(renderer.domElement);
+
+const scene = new Scene();
+scene.add(new HemisphereLight(0xfffaf0, 0x8a7d5c, 2.0));
+const key = new DirectionalLight(0xffffff, 1.6);
+scene.add(key, key.target);
+const camera = new PerspectiveCamera(24, W / H, 5, 8000);
+const table = new Group();          // turned by M.turn
+const world = new Group();
+world.rotation.x = -Math.PI / 2;    // z up -> y up
+table.add(world);
+scene.add(table);
+
+const parts = {};
+const b64 = (s, T) => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+const data = await (await fetch('backpack-parts.json')).json();
+for (const p of data.parts) {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(b64(p.pos, Float32Array), 3));
+  g.setIndex(new BufferAttribute(b64(p.idx, Uint32Array), 1));
+  g.computeBoundingBox();
+  const st = STYLES[p.style];
+  const fill = new MeshLambertMaterial({ color: st.fill, side: DoubleSide, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const pivot = new Group();
+  const mesh = new Mesh(g, fill);
+  const lines = new LineSegments(new EdgesGeometry(g, 32), new LineBasicMaterial({ color: st.edge }));
+  pivot.add(mesh, lines);
+  world.add(pivot);
+  parts[p.key] = { ...p, pivot, mesh, lines, fill, rest: g.attributes.position.array.slice() };
+}
+const byRef = (ref) => { const r = Object.values(parts).filter((p) => p.key === ref || p.group === ref).map((p) => p.key); if (!r.length) throw new Error('no part ' + ref); return r; };
+const expand = (refs) => [...new Set((refs || []).flatMap(byRef))];
+const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+
+/* what an animation's motion() can do */
+let bent = 0;
+const M = {
+  move(refs, [x, y, z]) { for (const k of expand(refs)) parts[k].pivot.position.set(x, y, z); },
+  show(refs, on) { for (const k of expand(refs)) parts[k].pivot.visible = on; },
+  tint(k, hex) { parts[k].fill.color.set(hex); },
+  turn(a) { table.rotation.y = a; },
+  // turn about an axis along y through `at`, then shift
+  hinge(refs, at, a, [x, y, z]) {
+    const c = Math.cos(a), s = Math.sin(a);
+    for (const k of expand(refs)) {
+      const p = parts[k].pivot;
+      p.rotation.y = a;
+      p.position.set(at[0] - (c * at[0] + s * at[2]) + x, y, at[2] - (-s * at[0] + c * at[2]) + z);
+    }
+  },
+  // flex the clips' fingers outwards, k = 0..1
+  bend(k) {
+    if (k === bent) return;
+    bent = k;
+    for (const [n, side] of [['pack_clip_L', 1], ['pack_clip_R', -1]]) {
+      const p = parts[n], a = p.mesh.geometry.attributes.position, r = p.rest;
+      for (let i = 0; i < r.length; i += 3) {
+        const up = r[i] > -81.5 && r[i + 2] > 148 ? (r[i + 2] - 148) / 33 : 0;
+        a.array[i + 1] = r[i + 1] + side * 3.1 * k * up * up * (3 - Math.min(up, 1)) / 2;
+      }
+      a.needsUpdate = true;
+      p.lines.geometry.dispose();
+      p.lines.geometry = new EdgesGeometry(p.mesh.geometry, 32);
+    }
+  }
+};
+
+/* frame n of animation `name` -> PNG data URL */
+window.renderFrame = (name, n) => {
+  const A = ANIMS[name];
+  const shown = new Set(expand(A.start));
+  const fit = new Set(A.fit ? expand(A.fit) : shown);
+  table.rotation.y = 0; table.position.set(0, 0, 0);
+  M.bend(0);
+  for (const p of Object.values(parts)) { p.pivot.visible = shown.has(p.key); p.pivot.position.set(0, 0, 0); p.pivot.rotation.set(0, 0, 0); p.pivot.scale.set(1, 1, 1); p.fill.color.set(STYLES[p.style].fill); }
+  for (const s of A.steps) {
+    if (n < s.f0) continue;
+    const t = ease((n - s.f0) / Math.max(1, (s.f1 - s.f0) * 0.72));
+    for (const k of expand(s.add)) {
+      const p = parts[k];
+      p.pivot.visible = true;
+      let from = s.from || [0, 0, 0];
+      if (s.each) from = s.each[k] || s.each[p.group] || from;
+      if (s.sides) from = [0, (/_R/.test(k) ? -1 : 1) * s.sides * (/screw/.test(k) ? 1.7 : 1), 0];
+      p.pivot.position.set(...from.map((v) => v * (1 - t)));
+      if (s.spread === k) { const f = 1 + 0.75 * (1 - t); p.pivot.scale.set(1, f, 1); }       // both sides at once
+      if (s.grow) { p.pivot.position.set(45 * (1 - t), 0, 60 * (1 - t)); }                     // the cable comes out of the panel
+    }
+  }
+  if (A.motion) A.motion(n, M);
+
+  // camera: fixed per animation, framed on `fit`
+  const turned = table.rotation.y; table.rotation.y = 0;
+  scene.updateMatrixWorld(true);
+  const box = new Box3();
+  for (const k of fit) {
+    const p = parts[k];
+    if (A.fitMoved) { box.expandByObject(p.mesh); continue; }
+    const was = p.pivot.position.clone(), rot = p.pivot.rotation.y; p.pivot.position.set(0, 0, 0); p.pivot.rotation.y = 0; p.pivot.updateMatrixWorld(true); box.expandByObject(p.mesh); p.pivot.position.copy(was); p.pivot.rotation.y = rot;
+  }
+  const c = box.getCenter(new Vector3());
+  const r = box.getSize(new Vector3()).length() / 2;
+  // turn about the middle of what's shown
+  if (turned) { const co = Math.cos(turned), si = Math.sin(turned); table.rotation.y = turned; table.position.set(c.x - (co * c.x + si * c.z), 0, c.z - (-si * c.x + co * c.z)); }
+  const d = new Vector3(...A.dir).normalize();
+  const dist = r / Math.sin((camera.fov * Math.PI / 180) / 2) * (A.zoom || 1);
+  camera.position.copy(c).addScaledVector(d, dist);
+  camera.lookAt(c);
+  key.position.copy(camera.position).add(new Vector3(-d.z, 1.2, d.x).multiplyScalar(dist * 0.6));
+  key.target.position.copy(c);
+  scene.updateMatrixWorld(true);
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+};
+window.READY = true;
+</script>
+</body></html>

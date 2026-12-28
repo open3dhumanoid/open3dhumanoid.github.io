@@ -523,6 +523,20 @@ function init(el) {
         opts.append(input, label);
       }
       row.append(opts);
+      if (r.note && vis) {
+        const note = document.createElement('p');
+        note.className = 'cfg-rownote';
+        note.textContent = r.note;
+        if (r.link) {
+          const a = document.createElement('a');
+          a.href = r.link.href;
+          a.textContent = r.link.text;
+          note.append(' ', a);
+        }
+        const box = document.createElement('div');   // the options and their note share the row's second column
+        opts.replaceWith(box);
+        box.append(opts, note);
+      }
       grid.append(row);
     }
     if (moreBtn) {

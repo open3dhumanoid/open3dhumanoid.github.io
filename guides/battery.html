@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build the battery backpack — OpenG1</title>
+  <meta name="description" content="Step-by-step, animated guide to OpenG1’s clip-on battery backpack: printing it, fitting two 6S LiPos, a battery management board and LED charge bars, wiring it, and clipping it on the robot.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech&amp;family=Share+Tech+Mono&amp;display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../pages.css">
+  <script src="../script.js" defer></script>
+  <style>
+    /* ---------- article components (same as development/RL.html) ---------- */
+    .art-prose { max-width: 70ch; display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
+    .art-prose p, .art-prose li { margin: 0; font-family: var(--sans); font-size: 18px; line-height: 1.6; color: var(--muted-dark); }
+    .art-prose ul, .art-prose ol { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 8px; }
+    .art-prose h3 { margin: 16px 0 0; font-weight: 400; font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+    .art-prose em { font-style: normal; color: var(--ink); }
+    .art-prose strong { font-weight: 400; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+    .art-prose code, .data-table code { font-family: var(--mono); font-size: 0.88em; padding: 0 4px; background: var(--panel); border: 1px solid var(--rule-soft); }
+    .art-specs { max-width: 760px; margin-top: 36px; }
+    .art-fig { margin: 40px 0 0; border: 1px solid var(--ink); background: var(--panel); }
+    .art-fig-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; border-bottom: 1px solid var(--ink); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .art-fig-head span:last-child { color: var(--muted); }
+    .art-fig-body { position: relative; padding: 20px clamp(12px, 3vw, 28px) 24px; background: #fff; }
+    .art-fig-body img { display: block; width: 100%; height: auto; margin-inline: auto; }
+    .art-fig-body img.narrow { max-width: 340px; }
+    .art-fig-body img.mid { max-width: 820px; }
+    .art-fig figcaption { padding: 12px 14px; border-top: 1px solid var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; color: var(--muted); }
+    .art-callout { max-width: 70ch; margin-top: 32px; padding: 16px 20px; border-left: 3px solid var(--accent); background: rgba(246, 240, 220, 0.7); font-family: var(--sans); font-size: 18px; line-height: 1.55; color: var(--ink); }
+    .art-callout span { display: block; margin-bottom: 4px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+    .art-code { max-width: 860px; margin: 28px 0 0; padding: 18px 20px; overflow-x: auto; background: var(--ink); color: var(--card); font-family: var(--mono); font-size: 14px; line-height: 1.65; }
+    .art-code .c { color: #b9ae8c; }
+    .art-code-head { max-width: 860px; margin-top: 28px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 14px; border: 1px solid var(--ink); border-bottom: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .art-code-head + .art-code { margin-top: 0; }
+    .art-two { display: flex; flex-wrap: wrap; gap: 32px 48px; margin-top: 8px; }
+    .art-two > * { flex: 1 1 340px; min-width: 0; }
+    .table-wrap { margin-top: 28px; overflow-x: auto; border: 1px solid var(--ink); background: var(--panel); }
+    .data-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 14px; }
+    .data-table th, .data-table td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule-soft); }
+    .data-table th { border-bottom: 1px solid var(--ink); font-weight: 400; font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+    .data-table tr:last-child td { border-bottom: 0; }
+    .data-table td.r, .data-table th.r { text-align: right; }
+    .data-table .tag { display: inline-block; padding: 0 6px; border: 1px solid currentColor; font-size: 11px; letter-spacing: 0.1em; }
+    .tag--legs { color: #2f4f9f; } .tag--arms { color: #0a8f7c; } .tag--pro { color: #b5391a; }
+    .steps { counter-reset: step; list-style: none; padding: 0 !important; }
+    .steps > li { counter-increment: step; position: relative; padding-left: 52px !important; }
+    .steps > li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 2px; font-family: var(--mono); font-size: 13px; letter-spacing: 0.1em; color: var(--accent); border: 1px solid var(--accent); padding: 1px 6px; }
+    .toc { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 32px; }
+    .toc a { text-decoration: none; }
+    .toc a:hover dt { text-decoration: underline; }
+    
+    .page-intro { padding-inline: var(--gutter); }   /* pages.css zeroes the container gutter */
+    .cols-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 8px 48px; margin-top: 12px; }
+    .cols-2 .data-table { margin-top: 12px; }
+
+    /* ---------- animation players ---------- */
+    .ap-wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px 40px; margin-top: 28px; align-items: start; }
+    @media (max-width: 860px) { .ap-wrap { grid-template-columns: minmax(0, 1fr); } }
+    .ap { border: 1px solid var(--ink); background: var(--panel); }
+    .ap-stage { position: relative; aspect-ratio: 480 / 400; background:
+                repeating-linear-gradient(0deg, transparent 0 23px, rgba(30,28,23,.06) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, rgba(30,28,23,.06) 23px 24px), #f3ebcf; }
+    .ap-sprite { position: absolute; inset: 0; background-repeat: no-repeat; }
+    .ap-load { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .ap-load[hidden] { display: none; }
+    .ap-ctrl { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--ink); }
+    .ap-ctrl button { min-width: 44px; min-height: 40px; padding: 0 12px; border: 1px solid var(--ink); background: var(--ink); color: var(--card); font: inherit; font-size: 13px; letter-spacing: 0.08em; cursor: pointer; }
+    .ap-ctrl input[type=range] { flex: 1 1 120px; accent-color: var(--accent); min-height: 40px; }
+    .ap-ctrl .fr { font-size: 12px; letter-spacing: 0.1em; color: var(--muted); min-width: 5ch; text-align: right; }
+    .ap-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .ap-steps li { display: flex; gap: 12px; padding: 10px 12px; border: 1px solid var(--rule-soft); border-left: 3px solid var(--rule-soft); background: rgba(246, 240, 220, 0.5);
+                   font-family: var(--sans); font-size: 17px; line-height: 1.5; color: var(--muted-dark); cursor: pointer; }
+    .ap-steps li b { font-family: var(--mono); font-weight: 400; font-size: 13px; letter-spacing: 0.1em; color: var(--accent); padding-top: 3px; }
+    .ap-steps li:hover { border-left-color: var(--ink); }
+    .ap-steps li.on { border-color: var(--ink); border-left-color: var(--accent); background: var(--card); color: var(--ink); }
+    .ap-intro { max-width: 70ch; margin: 24px 0 0; font-family: var(--sans); font-size: 18px; line-height: 1.6; color: var(--muted-dark); }
+    .ap-cap { max-width: 70ch; margin: 14px 0 0; font-family: var(--sans); font-size: 15px; color: var(--muted); }
+    /* ---------- wiring diagram: steps light up their wires ---------- */
+    .wd { margin-top: 28px; border: 1px solid var(--ink); background: #fff; }
+    .wd-scroll { overflow-x: auto; }
+    .wd svg { display: block; width: 100%; min-width: 760px; height: auto; }
+    .wd g[data-w] { transition: opacity .2s; }
+    .wd.is-step g[data-w] { opacity: .13; }
+    .wd.is-step g[data-w].on { opacity: 1; }
+    .wd-note { margin: 0; padding: 10px 14px; border-top: 1px solid var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; color: var(--muted); }
+    .wd-note button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+    .wd-steps { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+    .wd-steps button { all: unset; align-self: flex-start; cursor: pointer; }
+    .wd-steps button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+    .cap-l { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--ink); vertical-align: -1px; margin-right: 8px; }
+    .art-fig-body img.half { max-width: 460px; }
+    @media (prefers-reduced-motion: reduce) { .wd g[data-w] { transition: none; } }
+    @media print { .site-header, .site-footer, .ruler, .ap-ctrl { display: none; } .art-fig, .ap-wrap { break-inside: avoid; } }
+  </style>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="../assets/favicon-180.png">
+</head>
+<body>
+
+<div class="ruler" aria-hidden="true"></div>
+
+<!-- ============ Header ============ -->
+<header class="site-header container">
+  <nav class="nav" aria-label="Primary">
+    <a class="brand" href="../index.html">
+      <img class="brand-mark" src="../assets/logo-mark.png" width="52" height="52" alt="OpenG1 logo">
+      <span class="brand-name">OpenG1</span>
+    </a>
+    <div class="nav-links">
+      <a href="../index.html#robot"><span class="num">01</span>Robot</a>
+      <a href="../development.html"><span class="num">02</span>Development</a>
+      <a href="../guides.html" aria-current="page"><span class="num">03</span>Build guides</a>
+      <a href="../team.html"><span class="num">04</span>Team</a>
+    </div>
+    <a class="btn btn--ghost btn--sm nav-gh" href="https://github.com/OpenG1Humanoid"><svg class="gh-mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+    <a class="btn btn--solid btn--sm" href="../index.html#follow">Follow the project</a>
+  </nav>
+</header>
+
+<main>
+  <section class="page-intro container">
+    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><a href="../guides.html" style="color:inherit">Build guides</a> / <a href="openg1.html" style="color:inherit">OpenG1</a> / G.04 · status: guide ready, not yet built by us</p>
+    <h1 class="page-title">Battery</h1>
+    <p class="lede">OpenG1 can run from a mains supply or from a battery backpack that clips onto its back. The backpack holds two 6S LiPos, a board that watches every cell, and two LED bars that show the charge. This guide builds the pack, puts it on the robot, then wires it up.</p>
+    <dl class="specs art-specs">
+      <div><dt>Batteries</dt><dd>2 × 6S 5000 mAh LiPo, in parallel · about 220 Wh</dd></div>
+      <div><dt>Output</dt><dd>22.2 V nominal, 25.2 V full · XT90-S plug</dd></div>
+      <div><dt>Protection</dt><dd>JK-B1A8S10P battery management system (BMS), 60 A fuse per battery</dd></div>
+      <div><dt>Charge display</dt><dd>2 × 8 LEDs, driven by an ESP32</dd></div>
+      <div><dt>Size and weight</dt><dd>138 × 90 × 210 mm plus the handle · about 2.6 kg</dd></div>
+      <div><dt>On the robot</dt><dd>Two printed rails on the back panel’s existing bolts</dd></div>
+      <div><dt>Files</dt><dd><a href="https://github.com/OpenG1Humanoid/humanoid/tree/main/STL/backpack"><code>STL/backpack/</code></a> · or <a href="../index.html?power=battery#download">pick it in the customizer</a></dd></div>
+    </dl>
+    <div class="art-callout"><span>LiPo safety</span>A LiPo can catch fire if it’s shorted, punctured or overcharged. Work with the batteries unplugged until the wiring has been checked, take off rings and watches, and never leave a charging battery alone.</div>
+  </section>
+
+  <section class="section container">
+    <header class="section-head">
+      <span class="sec-num">§ 00</span>
+      <h2>Contents</h2>
+      <span class="page-num">— 00 / 13 —</span>
+    </header>
+    <dl class="specs toc">
+      <a href="#choose"><div><dt>§ 01 — Battery or mains</dt><dd>Read</dd></div></a>
+      <a href="#parts"><div><dt>§ 02 — Parts</dt><dd>Read</dd></div></a>
+      <a href="#print"><div><dt>§ 03 — Print the parts</dt><dd>Read</dd></div></a>
+      <a href="#rails"><div><dt>§ 04 — Rails on the torso</dt><dd>Animation</dd></div></a>
+      <a href="#body"><div><dt>§ 05 — Pack body</dt><dd>Animation</dd></div></a>
+      <a href="#cells"><div><dt>§ 06 — Batteries and wiring bay</dt><dd>Animation</dd></div></a>
+      <a href="#cover"><div><dt>§ 07 — Cover, LED bars and BMS</dt><dd>Animation</dd></div></a>
+      <a href="#shut"><div><dt>§ 08 — Close the pack</dt><dd>Animation</dd></div></a>
+      <a href="#dock"><div><dt>§ 09 — Clip it on and off</dt><dd>Animation</dd></div></a>
+      <a href="#wire"><div><dt>§ 10 — Wire it up</dt><dd>Diagram</dd></div></a>
+      <a href="#setup"><div><dt>§ 11 — Set up the BMS and charge bars</dt><dd>Read</dd></div></a>
+      <a href="#power"><div><dt>§ 12 — Charging, and running on mains</dt><dd>Read</dd></div></a>
+      <a href="#first"><div><dt>§ 13 — First power-up</dt><dd>Read</dd></div></a>
+    </dl>
+  </section>
+
+  <!-- ============ § 01 ============ -->
+  <section class="section container" id="choose">
+    <header class="section-head">
+      <span class="sec-num">§ 01</span>
+      <h2>Battery or mains</h2>
+      <span class="page-num">— 01 / 13 —</span>
+    </header>
+    <div class="art-prose">
+      <p>The robot has one power plug, an XT90 on a short cable at its back. Either supply goes into the same plug, so they can never be connected together.</p>
+      <p><strong>You can always change later.</strong> Start on mains while you test the robot on its stand, and add the backpack when it needs to walk around. The rails can stay on the torso either way.</p>
+    </div>
+    <div class="cols-2">
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 1 — Battery backpack</span><span>Clipped on</span></div>
+      <div class="art-fig-body"><img class="half" src="../assets/img/battery/still_robot.webp" alt="The robot from behind with the orange backpack clipped on its rails and its cable plugged in underneath" loading="lazy"></div>
+      <figcaption>For walking. An estimate for a robot this size is 35–70 minutes of walking, or 1.5–3 hours standing. Nobody has measured it yet.</figcaption>
+    </figure>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 2 — Mains supply</span><span>Rails only</span></div>
+      <div class="art-fig-body"><img class="half" src="../assets/img/battery/still_mains.webp" alt="The robot from behind with only the two rails fitted and the power cable hanging between them" loading="lazy"></div>
+      <figcaption>For the bench. It never runs flat, but the robot is tied to a cable. You need a 24 V supply and a regen clamp (§ 12).</figcaption>
+    </figure>
+    </div>
+  </section>
+
+  <!-- ============ § 02 ============ -->
+  <section class="section container" id="parts">
+    <header class="section-head">
+      <span class="sec-num">§ 02</span>
+      <h2>Parts</h2>
+      <span class="page-num">— 02 / 13 —</span>
+    </header>
+    <figure class="art-fig">
+      <div class="art-fig-head"><span>Fig. 3 — Every part, in the order it goes together</span><span>Robot on the left</span></div>
+      <div class="art-fig-body"><img class="mid" src="../assets/img/battery/still_exploded.webp" alt="Exploded view: rails, orange body with its handle and clips, grey foam, two blue batteries with straps, fuses and controller, green BMS with its clips, LED sticks and diffusers, and the cover" loading="lazy"></div>
+      <figcaption><span class="cap-l" style="background:#d27a2c"></span>Printed body and cover. <span class="cap-l" style="background:#54606e"></span>Rails and handle. <span class="cap-l" style="background:#e2c25a"></span>Clips and plugs. <span class="cap-l" style="background:#2f4f9f"></span>Batteries. <span class="cap-l" style="background:#4e9a57"></span>BMS. <span class="cap-l" style="background:#b5391a"></span>Fuses.</figcaption>
+    </figure>
+    <div class="cols-2">
+      <div>
+        <div class="art-prose"><h3>Electronics</h3></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Part</th><th class="r">Qty</th><th>Notes</th></tr></thead><tbody><tr><td>6S 5000 mAh LiPo</td><td class="r">2</td><td>Same make and age. Up to 158 × 51 × 57 mm each</td></tr><tr><td>JK-B1A8S10P BMS</td><td class="r">1</td><td>4S–8S, 100 A, with Bluetooth. Comes with a power button, balance wires and a temperature sensor</td></tr><tr><td>MAXI fuse holder with a 60 A fuse</td><td class="r">2</td><td>One per battery</td></tr><tr><td>2 A resettable fuse (PTC)</td><td class="r">14</td><td>Rated 30 V or more. One in each balance wire</td></tr><tr><td>Battery plugs and 6S JST-XH leads</td><td class="r">2 each</td><td>To match your batteries</td></tr><tr><td>XT90-S (anti-spark) plug</td><td class="r">1</td><td>On the pack’s output</td></tr><tr><td>XT90 plug</td><td class="r">1</td><td>On the robot’s cable</td></tr><tr><td>8-LED WS2812 stick, 51 × 10 mm</td><td class="r">2</td><td>Adafruit NeoPixel Stick or the same size</td></tr><tr><td>ESP32-S3 board</td><td class="r">1</td><td>Reads the BMS and drives the LEDs</td></tr><tr><td>5 V step-down converter</td><td class="r">1</td><td>Rated for 30 V or more in, 2 A out</td></tr><tr><td>10 AWG silicone wire, red and black</td><td class="r">≈1 m each</td><td>Battery, BMS and output</td></tr><tr><td>22–24 AWG wire</td><td class="r">—</td><td>Balance leads, converter, LEDs</td></tr></tbody></table></div>
+      </div>
+      <div>
+        <div class="art-prose"><h3>Fixings</h3></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Part</th><th class="r">Qty</th><th>Where</th></tr></thead><tbody><tr><td>M5×30 socket head</td><td class="r">4</td><td>Rails, in place of the back panel’s bolts</td></tr><tr><td>M3 heat-set insert (hole Ø4.0)</td><td class="r">18</td><td>Clips 6, cover 4, BMS clips 4, handle 4</td></tr><tr><td>M3×8 countersunk</td><td class="r">10</td><td>Clips 6, handle 4</td></tr><tr><td>M3×8 socket head</td><td class="r">8</td><td>Cover 4, BMS clips 4</td></tr><tr><td>25 mm velcro strap</td><td class="r">2</td><td>Round the batteries</td></tr><tr><td>3–5 mm foam sheet</td><td class="r">1</td><td>Behind and beside the batteries, and over the BMS</td></tr></tbody></table></div>
+        <div class="art-prose"><h3>Tools</h3><p>Soldering iron that can heat 10 AWG wire, an insert tip, hex drivers, wire strippers, heat-shrink, a 16 mm drill bit (if your back panel is already printed) and a <em>multimeter</em>. Don’t build this without one.</p></div>
+      </div>
+    </div>
+    <div class="art-callout"><span>Why these batteries</span>The B-G431B-ESC1 motor drivers take a 6S LiPo at most. Two 6S batteries in <strong>parallel</strong> stay at 6S and double the capacity and current. In series they would be 12S and destroy every driver.</div>
+    <div class="art-callout"><span>Measure your BMS</span>The cover is drawn for a board of 154 × 107 × 17.6 mm. Sellers quote different sizes for this model, so measure yours before you print the cover.</div>
+  </section>
+
+  <!-- ============ § 03 ============ -->
+  <section class="section container" id="print">
+    <header class="section-head">
+      <span class="sec-num">§ 03</span>
+      <h2>Print the parts</h2>
+      <span class="page-num">— 03 / 13 —</span>
+    </header>
+    <div class="art-prose">
+      <p>Use <em>PETG or ASA</em>, not PLA: the clips have to flex and the pack gets warm. Every part fits a 220 × 220 mm bed, and the files in <code>STL/backpack/print/</code> are already turned the right way up.</p>
+    </div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>File</th><th class="r">Qty</th><th>How</th></tr></thead><tbody><tr><td><code>fit_test_pack_corner_L</code></td><td class="r">1</td><td>Print this first, with one rail and one clip</td></tr><tr><td><code>pack_rail_L</code>, <code>pack_rail_R</code></td><td class="r">1 each</td><td>On their side, 5 walls, 40 % infill</td></tr><tr><td><code>pack_clip_L</code>, <code>pack_clip_R</code></td><td class="r">1 each</td><td>On edge, solid, 8 mm brim</td></tr><tr><td><code>pack_body</code></td><td class="r">1</td><td>Front face down, 4 walls. The recesses and hook pockets bridge</td></tr><tr><td><code>pack_cover</code></td><td class="r">1</td><td>Back face down, 4 walls</td></tr><tr><td><code>pack_handle</code></td><td class="r">1</td><td>Flat, 5 walls</td></tr><tr><td><code>pack_bms_clip_x4</code></td><td class="r">4</td><td>Flat</td></tr><tr><td><code>pack_led_diffuser_x2</code></td><td class="r">2</td><td>Flat, white or clear, 0.8 mm thick</td></tr></tbody></table></div>
+    <div class="art-prose">
+      <p>Try the fit test on the rail before the long prints. It should hook on, drop 10 mm and click. If it’s tight, clean the hooks up with a file; if the clip doesn’t reach, check it for warping.</p>
+    </div>
+  </section>
+
+  <!-- ============ § 04 ============ -->
+  <section class="section container" id="rails">
+    <header class="section-head">
+      <span class="sec-num">§ 04</span>
+      <h2>Rails on the torso</h2>
+      <span class="page-num">— 04 / 13 —</span>
+    </header>
+    <p class="ap-intro">The rails are the only part that stays on the robot. They reuse the four bolts of the back panel, so nothing has to be reprinted. Click a step to jump to it.</p>
+    <div class="ap-wrap"><div class="ap" data-anim="rails"></div><ol class="ap-steps" data-steps="rails"></ol></div>
+    <div class="art-callout"><span>The cable hole</span>New back panels have the 16 mm hole. If yours is already printed, drill it on the centre line, 42 mm below the line between the two upper bolts. Take the panel off first so you don’t drill into the electronics.</div>
+  </section>
+
+  <!-- ============ § 05 ============ -->
+  <section class="section container" id="body">
+    <header class="section-head">
+      <span class="sec-num">§ 05</span>
+      <h2>Pack body</h2>
+      <span class="page-num">— 05 / 13 —</span>
+    </header>
+    <div class="ap-wrap"><div class="ap" data-anim="body"></div><ol class="ap-steps" data-steps="body"></ol></div>
+  </section>
+
+  <!-- ============ § 06 ============ -->
+  <section class="section container" id="cells">
+    <header class="section-head">
+      <span class="sec-num">§ 06</span>
+      <h2>Batteries and wiring bay</h2>
+      <span class="page-num">— 06 / 13 —</span>
+    </header>
+    <div class="ap-wrap"><div class="ap" data-anim="cells"></div><ol class="ap-steps" data-steps="cells"></ol></div>
+    <div class="art-callout"><span>Dry fit first</span>Put everything in once without wiring it, so you know how long to cut the wires. Then take the batteries out again and do § 10 with them unplugged.</div>
+  </section>
+
+  <!-- ============ § 07 ============ -->
+  <section class="section container" id="cover">
+    <header class="section-head">
+      <span class="sec-num">§ 07</span>
+      <h2>Cover, LED bars and BMS</h2>
+      <span class="page-num">— 07 / 13 —</span>
+    </header>
+    <div class="ap-wrap"><div class="ap" data-anim="cover"></div><ol class="ap-steps" data-steps="cover"></ol></div>
+    <div class="art-callout"><span>Sticks this way round</span>The bar fills from the bottom, so the first LED of each stick, the end marked DIN, goes at the bottom. Solder the wires on before you glue the sticks in.</div>
+  </section>
+
+  <!-- ============ § 08 ============ -->
+  <section class="section container" id="shut">
+    <header class="section-head">
+      <span class="sec-num">§ 08</span>
+      <h2>Close the pack</h2>
+      <span class="page-num">— 08 / 13 —</span>
+    </header>
+    <div class="ap-wrap"><div class="ap" data-anim="shut"></div><ol class="ap-steps" data-steps="shut"></ol></div>
+    <div class="art-callout"><span>Not yet</span>Leave the cover open until the wiring (§ 10) and the first checks (§ 13) are done. Lay 3–5 mm foam over the BMS so it can’t press on the batteries.</div>
+  </section>
+
+  <!-- ============ § 09 ============ -->
+  <section class="section container" id="dock">
+    <header class="section-head">
+      <span class="sec-num">§ 09</span>
+      <h2>Clip it on and off</h2>
+      <span class="page-num">— 09 / 13 —</span>
+    </header>
+    <p class="ap-intro">Have the robot sitting or hanging on its stand, with its motors off.</p>
+    <div class="ap-wrap"><div class="ap" data-anim="dock"></div><ol class="ap-steps" data-steps="dock"></ol></div>
+    <div class="ap-wrap" style="margin-top:44px">
+      <div class="ap" data-anim="latch" data-loop aria-label="Animation: the clip riding over the ridge on the rail and snapping under it"></div>
+      <div class="art-prose" style="margin-top:0">
+        <h3 style="margin-top:0">How it holds</h3>
+        <p>Four <em>hooks</em> on the rails carry the weight. The pack’s front wall drops behind them, so it can’t come off backwards.</p>
+        <p>The two yellow <em>clips</em> only stop it lifting back up. Each one bends out over a ridge on the rail and springs in underneath. Pull the tab out and it lets go.</p>
+      </div>
+    </div>
+    <div class="art-prose"><h3>Taking it off</h3></div>
+    <div class="ap-wrap"><div class="ap" data-anim="undock"></div><ol class="ap-steps" data-steps="undock"></ol></div>
+    <div class="art-callout"><span>Mind the arms</span>A hanging arm clears the pack by 35 mm, but an arm swinging straight back hits it from about 70° of shoulder pitch. Rolled 10° outwards, it clears all the way round. Limit shoulder pitch in software while the pack is on, and add the pack’s 2.6 kg to the balance model.</div>
+  </section>
+
+  <!-- ============ § 10 ============ -->
+  <section class="section container" id="wire">
+    <header class="section-head">
+      <span class="sec-num">§ 10</span>
+      <h2>Wire it up</h2>
+      <span class="page-num">— 10 / 13 —</span>
+    </header>
+    <div class="art-prose">
+      <p>The two batteries sit side by side in <em>parallel</em>. The BMS goes in the negative lead, where it can cut the robot off, and it reads every cell through the thin balance wires. Do the steps in order, with <strong>both batteries unplugged and both fuses out</strong>. Click a step to light up its wires.</p>
+    </div>
+    <div class="wd" id="wd">
+      <div class="wd-scroll"><!-- wiring --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 610" role="img" aria-label="Wiring diagram: two 6S batteries in parallel through a 60 A fuse each, a BMS in the negative lead, the XT90-S output, and a 5 V converter, ESP32 and LED bars on the output side" font-family="'Share Tech Mono', ui-monospace, Menlo, Consolas, monospace"><g data-w="1"><path d="M50 125 H22 V432 H470" fill="none" stroke="#1e1c17" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M50 325 H22" fill="none" stroke="#1e1c17" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="22" cy="325" r="6" fill="#1e1c17"/><rect x="220.2" y="422" width="59.599999999999994" height="19" fill="#fff"/><text x="250" y="436" font-size="13" text-anchor="middle" fill="#1e1c17">10 AWG</text></g><g data-w="2"><path d="M210 90 H262 M338 90 H800" fill="none" stroke="#b5391a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M210 290 H262 M338 290 H380 V90" fill="none" stroke="#b5391a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="380" cy="90" r="6" fill="#b5391a"/><rect x="262" y="74" width="76" height="32" rx="4" fill="#fff" stroke="#b5391a" stroke-width="1.5"/><text x="300" y="95" font-size="14" text-anchor="middle" fill="#b5391a">60 A</text><rect x="262" y="274" width="76" height="32" rx="4" fill="#fff" stroke="#b5391a" stroke-width="1.5"/><text x="300" y="295" font-size="14" text-anchor="middle" fill="#b5391a">60 A</text><path d="M565 90 V190" fill="none" stroke="#b5391a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="565" cy="90" r="5" fill="#b5391a"/><rect x="571.6" y="132" width="76.8" height="19" fill="#fff"/><text x="610" y="146" font-size="13" text-anchor="middle" fill="#b5391a">B+ sense</text></g><g data-w="3"><path d="M660 250 H760 V160 H800" fill="none" stroke="#1e1c17" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></g><g data-w="4"><path d="M210 125 H262 M338 125 H372 M388 125 H420 V230 H470" fill="none" stroke="#2f4f9f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M210 325 H262 M338 325 H420 V230" fill="none" stroke="#2f4f9f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="420" cy="230" r="5" fill="#2f4f9f"/><rect x="262" y="112" width="76" height="26" rx="4" fill="#fff" stroke="#2f4f9f" stroke-width="1.5"/><text x="300" y="130" font-size="13" text-anchor="middle" fill="#2f4f9f">7 × PTC</text><rect x="262" y="312" width="76" height="26" rx="4" fill="#fff" stroke="#2f4f9f" stroke-width="1.5"/><text x="300" y="330" font-size="13" text-anchor="middle" fill="#2f4f9f">7 × PTC</text><path d="M372 125 A8 8 0 0 1 388 125" fill="none" stroke="#2f4f9f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g><g data-w="5"><path d="M700 90 V241 A9 9 0 0 1 700 259 V340" fill="none" stroke="#b5391a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="700" cy="90" r="5" fill="#b5391a"/><path d="M760 250 V340" fill="none" stroke="#1e1c17" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="760" cy="250" r="5" fill="#1e1c17"/><path d="M715 400 V450" fill="none" stroke="#b5391a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M745 400 V450" fill="none" stroke="#1e1c17" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><text x="708" y="430" font-size="13" text-anchor="end" fill="#b5391a">5 V</text><text x="752" y="430" font-size="13" text-anchor="start" fill="#1e1c17">GND</text></g><g data-w="6"><path d="M790 360 H930 V382" fill="none" stroke="#b5391a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M865 360 V382" fill="none" stroke="#b5391a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="865" cy="360" r="4" fill="#b5391a"/><path d="M790 382 H803 V566 H930 V552 M865 566 V552" fill="none" stroke="#1e1c17" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="865" cy="566" r="4" fill="#1e1c17"/><path d="M790 490 H836 V528 H846" fill="none" stroke="#3e7a52" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M884 402 H897 V528 H911" fill="none" stroke="#3e7a52" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g><g data-w="7"><path d="M565 460 V500" fill="none" stroke="#b8791c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g><g><rect x="50" y="70" width="160" height="110" rx="0" fill="#dfe5f2" stroke="#2f4f9f" stroke-width="1.5"/><text x="130" y="108" font-size="16" text-anchor="middle" fill="#1e1c17">Battery 1</text><text x="130" y="130" font-size="14" text-anchor="middle" fill="#1e1c17">6S LiPo</text><text x="130" y="150" font-size="14" text-anchor="middle" fill="#1e1c17">5000 mAh</text><text x="203" y="95" font-size="18" text-anchor="end" fill="#b5391a">+</text><text x="58" y="130" font-size="20" text-anchor="start" fill="#1e1c17">−</text><text x="203" y="130" font-size="12" text-anchor="end" fill="#2f4f9f">bal</text><rect x="50" y="270" width="160" height="110" rx="0" fill="#dfe5f2" stroke="#2f4f9f" stroke-width="1.5"/><text x="130" y="308" font-size="16" text-anchor="middle" fill="#1e1c17">Battery 2</text><text x="130" y="330" font-size="14" text-anchor="middle" fill="#1e1c17">6S LiPo</text><text x="130" y="350" font-size="14" text-anchor="middle" fill="#1e1c17">5000 mAh</text><text x="203" y="295" font-size="18" text-anchor="end" fill="#b5391a">+</text><text x="58" y="330" font-size="20" text-anchor="start" fill="#1e1c17">−</text><text x="203" y="330" font-size="12" text-anchor="end" fill="#2f4f9f">bal</text><rect x="470" y="190" width="190" height="270" rx="0" fill="#e0ecdf" stroke="#3e7a52" stroke-width="1.5"/><text x="565" y="312" font-size="22" text-anchor="middle" fill="#1e1c17">BMS</text><text x="565" y="336" font-size="14" text-anchor="middle" fill="#1e1c17">JK-B1A8S10P</text><text x="480" y="235" font-size="13" text-anchor="start" fill="#2f4f9f">balance</text><text x="480" y="437" font-size="17" text-anchor="start" fill="#1e1c17">B−</text><text x="650" y="256" font-size="17" text-anchor="end" fill="#1e1c17">P−</text><text x="565" y="210" font-size="14" text-anchor="middle" fill="#b5391a">B+</text><text x="565" y="452" font-size="13" text-anchor="middle" fill="#b8791c">switch</text><rect x="800" y="70" width="76" height="110" rx="6" fill="#f3dc9a" stroke="#6e5a17" stroke-width="1.5"/><text x="838" y="120" font-size="15" text-anchor="middle" fill="#1e1c17">XT90-S</text><text x="838" y="140" font-size="13" text-anchor="middle" fill="#1e1c17">output</text><text x="808" y="96" font-size="18" text-anchor="start" fill="#b5391a">+</text><text x="808" y="166" font-size="20" text-anchor="start" fill="#1e1c17">−</text><path d="M876 90 H905" fill="none" stroke="#b5391a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M876 160 H905" fill="none" stroke="#1e1c17" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><rect x="905" y="70" width="76" height="110" rx="0" fill="#e9e3d2" stroke="#1e1c17" stroke-width="1.5"/><text x="943" y="112" font-size="14" text-anchor="middle" fill="#1e1c17">Robot’s</text><text x="943" y="130" font-size="14" text-anchor="middle" fill="#1e1c17">power</text><text x="943" y="148" font-size="14" text-anchor="middle" fill="#1e1c17">cable</text><rect x="680" y="340" width="110" height="60" rx="0" fill="#dfe5f2" stroke="#2f4f9f" stroke-width="1.5"/><text x="735" y="366" font-size="15" text-anchor="middle" fill="#1e1c17">5 V</text><text x="735" y="386" font-size="14" text-anchor="middle" fill="#1e1c17">converter</text><rect x="680" y="450" width="110" height="90" rx="0" fill="#26272b" stroke="#1e1c17" stroke-width="1.5"/><text x="735" y="490" font-size="15" text-anchor="middle" fill="#f6f0dc">ESP32-S3</text><text x="735" y="512" font-size="12" text-anchor="middle" fill="#9fd3a6">data: GPIO4</text><rect x="846" y="382" width="38" height="170" rx="0" fill="#26272b" stroke="#1e1c17" stroke-width="1.5"/><rect x="857" y="392" width="16" height="13" fill="#55534c"/><rect x="857" y="412" width="16" height="13" fill="#55534c"/><rect x="857" y="432" width="16" height="13" fill="#4fbf5f"/><rect x="857" y="452" width="16" height="13" fill="#4fbf5f"/><rect x="857" y="472" width="16" height="13" fill="#4fbf5f"/><rect x="857" y="492" width="16" height="13" fill="#4fbf5f"/><rect x="857" y="512" width="16" height="13" fill="#4fbf5f"/><rect x="857" y="532" width="16" height="13" fill="#4fbf5f"/><rect x="911" y="382" width="38" height="170" rx="0" fill="#26272b" stroke="#1e1c17" stroke-width="1.5"/><rect x="922" y="392" width="16" height="13" fill="#55534c"/><rect x="922" y="412" width="16" height="13" fill="#55534c"/><rect x="922" y="432" width="16" height="13" fill="#4fbf5f"/><rect x="922" y="452" width="16" height="13" fill="#4fbf5f"/><rect x="922" y="472" width="16" height="13" fill="#4fbf5f"/><rect x="922" y="492" width="16" height="13" fill="#4fbf5f"/><rect x="922" y="512" width="16" height="13" fill="#4fbf5f"/><rect x="922" y="532" width="16" height="13" fill="#4fbf5f"/><text x="897" y="590" font-size="14" text-anchor="middle" fill="#1e1c17">LED bars, chained</text><rect x="510" y="500" width="110" height="40" rx="20" fill="#fff" stroke="#b8791c" stroke-width="1.5"/><text x="565" y="525" font-size="13" text-anchor="middle" fill="#1e1c17">power button</text><path d="M664 420 q8 24 0 48" fill="none" stroke="#2f4f9f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 4"/><text x="655" y="492" font-size="13" text-anchor="end" fill="#2f4f9f">Bluetooth</text><text x="22" y="40" font-size="14" text-anchor="start" fill="#b5391a">Battery side: always live</text><text x="981" y="40" font-size="14" text-anchor="end" fill="#3e7a52">Robot side: powered only when the BMS is on</text></g></svg><!-- /wiring --></div>
+      <p class="wd-note">Thick lines are 10 AWG. A bump means the wires cross without touching. <button type="button" id="wdAll" hidden>Show all the wires</button></p>
+    </div>
+    <ol class="ap-steps wd-steps" id="wdSteps">
+      <li data-w="1"><b>01</b><button type="button" aria-pressed="false"><strong>Battery negatives.</strong> Join both negative leads to the BMS’s B− pad with 10 AWG wire. Use plugs that match your batteries, and leave the batteries unplugged.</button></li>
+      <li data-w="2"><b>02</b><button type="button" aria-pressed="false"><strong>Battery positives.</strong> Run each positive lead through its own fuse holder, then join them. One wire goes on to the XT90-S, a thin one to B+ on the BMS (on the JK it’s in the balance plug). Leave the fuses out.</button></li>
+      <li data-w="3"><b>03</b><button type="button" aria-pressed="false"><strong>Output negative.</strong> Run 10 AWG from the BMS’s P− pad to the XT90-S negative. Everything the robot uses returns through P−, so the BMS can switch it off.</button></li>
+      <li data-w="4"><b>04</b><button type="button" aria-pressed="false"><strong>Balance leads.</strong> Put a 2 A PTC in each of the seven wires of both leads, then join them wire for wire: 0 to 0, 1 to 1, up to 6 to 6. They go to B0–B6. Check the JK manual for what to do with the inputs a 6-cell battery doesn’t use.</button></li>
+      <li data-w="5"><b>05</b><button type="button" aria-pressed="false"><strong>Converter and ESP32.</strong> Feed the 5 V converter from the fused positive and from P−, never from B−. Set it to 5.0 V before you connect the ESP32’s 5V and GND pins.</button></li>
+      <li data-w="6"><b>06</b><button type="button" aria-pressed="false"><strong>LED sticks.</strong> 5 V and ground to both sticks. GPIO4 goes through a 330 Ω resistor to DIN on the first stick, and its DOUT goes to DIN on the second.</button></li>
+      <li data-w="7"><b>07</b><button type="button" aria-pressed="false"><strong>Power button.</strong> Plug the BMS’s button into its switch socket. Fix the temperature sensor flat against a battery with tape.</button></li>
+    </ol>
+    <div class="art-callout"><span>B− and P− are not the same</span>The BMS works by opening the link between them. If any wire joins the robot’s ground to B−, such as a serial cable from the BMS to the ESP32 or the Jetson, the robot stays connected after the BMS has cut out. That’s why the ESP32 reads the BMS over Bluetooth.</div>
+    <div class="art-callout"><span>Why so many fuses</span>If one battery shorts, the other would push hundreds of amps into it; the 60 A fuses stop that. If a 60 A fuse then blows, that battery is still joined to the other through its balance leads, and the PTCs stop those thin wires burning.</div>
+    <div class="art-prose">
+      <h3>Check it before you plug anything in</h3>
+      <ol class="steps"><li>With the multimeter on continuity, check there is no short between plus and minus on the XT90-S, between B+ and B−, or between any two neighbouring balance wires.</li><li>Charge both batteries fully on a balance charger, then measure them. They must be within <em>0.05 V</em> of each other before they are joined; otherwise one dumps current into the other.</li><li>Unplug the balance connector from the BMS. Plug in the batteries’ balance leads and measure the connector from wire 0: it should climb by about 4.2 V per wire, up to about 25 V. If any step is wrong or negative, stop and fix it.</li><li>Unplug the balance leads. Plug in the battery power leads, then fit both fuses.</li><li>Connect the balance leads and then the balance connector to the BMS, in the order the JK manual gives.</li></ol>
+    </div>
+  </section>
+
+  <!-- ============ § 11 ============ -->
+  <section class="section container" id="setup">
+    <header class="section-head">
+      <span class="sec-num">§ 11</span>
+      <h2>Set up the BMS and charge bars</h2>
+      <span class="page-num">— 11 / 13 —</span>
+    </header>
+    <div class="split" style="margin-top:28px">
+      <div class="split-copy">
+        <div class="art-prose" style="margin-top:0">
+          <h3 style="margin-top:0">BMS settings</h3>
+          <p>Press the button, connect with the JK app on your phone, and set these <strong>before the robot is plugged in</strong>. The board may arrive set for LiFePO4 cells, which is wrong for LiPo.</p>
+        </div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Setting</th><th>Value</th></tr></thead><tbody><tr><td>Battery type</td><td>Li-ion (ternary)</td></tr><tr><td>Cell count · capacity</td><td>6 · 10 Ah</td></tr><tr><td>Cell over-voltage · recovery</td><td>4.20 V · 4.15 V</td></tr><tr><td>Cell under-voltage · recovery</td><td>3.10 V · 3.50 V</td></tr><tr><td>Discharge over-current</td><td>80 A for 5 s to start with</td></tr><tr><td>Charge over-current</td><td>10 A</td></tr><tr><td>Balance trigger · start</td><td>0.01 V · 3.9 V</td></tr></tbody></table></div>
+      </div>
+      <div class="split-copy">
+        <div class="art-prose" style="margin-top:0">
+          <h3 style="margin-top:0">Charge bars</h3>
+          <p>The ESP32 runs <a href="https://github.com/OpenG1Humanoid/humanoid/blob/main/tools/backpack_leds/backpack.yaml"><code>backpack.yaml</code></a>, an ESPHome setup. Put your BMS’s Bluetooth address in <code>bms_mac</code> (the JK app shows it), then flash it over USB:</p>
+        </div>
+        <pre class="art-code">pip install esphome
+esphome run backpack.yaml</pre>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Bars show</th><th>Meaning</th></tr></thead><tbody><tr><td>Green, amber, red</td><td>Over 50 %, 25–50 %, under 25 %. One segment is 12.5 %</td></tr><tr><td>Flashing amber</td><td>A cell has been under 3.5 V for 5 s: sit the robot down</td></tr><tr><td>All flashing red</td><td>A cell is under 3.35 V: unplug now</td></tr><tr><td>Moving blue dot</td><td>No data. Close the phone app: the BMS talks to one device at a time</td></tr></tbody></table></div>
+      </div>
+    </div>
+    <div class="art-callout"><span>Don’t rely on the cut-out</span>When the BMS cuts out, every motor loses power at once and the robot falls. Stop at the flashing amber. The ESP32 also prints the charge and state on its USB port once a second, so the Jetson can sit the robot down by itself.</div>
+    <div class="art-callout"><span>Not tested yet</span>The LED setup passes ESPHome’s own check, but nobody has run it on a board yet. Trust the JK app until you’ve seen the bars agree with it.</div>
+  </section>
+
+  <!-- ============ § 12 ============ -->
+  <section class="section container" id="power">
+    <header class="section-head">
+      <span class="sec-num">§ 12</span>
+      <h2>Charging, and running on mains</h2>
+      <span class="page-num">— 12 / 13 —</span>
+    </header>
+    <div class="art-two">
+      <div class="art-prose">
+        <h3>Charging</h3>
+        <ol class="steps"><li>Take the pack off the robot and stand it on something that can’t burn, away from anything that can.</li><li>Charge through the XT90 with a 25.2 V Li-ion (CC/CV) charger at 5–10 A. The BMS balances the cells. Or open the cover and use a balance charger.</li><li>If the charger is adjustable, stop at 24.6 V. A completely full battery can’t take the energy the motors push back when they brake.</li><li>Stay with it. Unplug it when it’s done, and store it at about half charge.</li></ol>
+      </div>
+      <div class="art-prose">
+        <h3>Mains supply</h3>
+        <ol class="steps"><li>Use an adjustable 24 V supply rated for 30 A or more, turned down to 23 V.</li><li>Fit a <em>regen clamp</em> in its lead, such as ODrive’s. Braking motors push power back, and most mains supplies can’t absorb it, so the voltage jumps. The clamp burns it off in a resistor.</li><li>Put an XT90-S on the end, the same way round as the pack’s. Check the polarity with the multimeter.</li><li>Plug it into the robot’s cable. Hang the cable from the stand so the robot can’t trip on it.</li></ol>
+        <p>For the first tests, use a bench supply with a low current limit instead.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ § 13 ============ -->
+  <section class="section container" id="first">
+    <header class="section-head">
+      <span class="sec-num">§ 13</span>
+      <h2>First power-up</h2>
+      <span class="page-num">— 13 / 13 —</span>
+    </header>
+    <div class="art-prose">
+      <ol class="steps"><li>With the robot unplugged, switch the pack on. Measure the XT90-S: it should match the voltage in the JK app, with plus where it’s marked.</li><li>Switch it off and check the output drops away. If it stays on, something joins B− to P−: find it before going further.</li><li>Close the cover, clip the pack on and tug the handle.</li><li>Hang the robot from its stand with the feet off the floor (OpenG1 build guide, <a href="openg1-build.html#test">§ 16</a>), plug in, and switch on.</li><li>Move one joint at a time and watch the current in the app. After ten minutes, feel the fuses, plugs and BMS. Anything too hot to hold has a bad joint.</li><li>Once you know what the robot really draws, lower the over-current limit to just above it.</li></ol>
+    </div>
+    <div class="art-callout"><span>After a fall</span>A hard fall backwards lands on the batteries. Take the pack off, carry it outside, and look for swelling, dents or a sweet smell before you use or charge it again. Never use a damaged LiPo.</div>
+    <div class="art-callout"><span>Status</span>The backpack has been checked in CAD, but not printed, loaded or run. If you build one, tell us what you had to change.</div>
+    <div class="art-prose">
+      <h3>Sources</h3>
+      <p>6S limit: <a href="https://www.st.com/en/evaluation-tools/b-g431b-esc1.html">ST’s B-G431B-ESC1 page</a>. Bluetooth link to the BMS: <a href="https://github.com/syssi/esphome-jk-bms">esphome-jk-bms</a>. Regen clamp: <a href="https://docs.odriverobotics.com/v/latest/hardware/regen-clamp-datasheet.html">ODrive’s datasheet</a>. Every size and the generator script are in the <a href="https://github.com/OpenG1Humanoid/humanoid/tree/main/STL/backpack">backpack README</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer container">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="brand">
+        <img class="brand-mark" src="../assets/logo-mark.png" width="52" height="52" alt="OpenG1 logo">
+        <span class="brand-name">OpenG1</span>
+      </div>
+      <p>An open-source, 3D-printable humanoid robot based on the Unitree G1. Not affiliated with Unitree.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Project">
+      <h3>Project</h3>
+      <ul>
+        <li><a href="../index.html#robot">The robot</a></li>
+        <li><a href="../index.html#status">Roadmap</a></li>
+        <li><a href="../index.html#follow">Updates</a></li>
+        <li><a href="#">FAQ</a></li>
+      </ul>
+    </nav>
+    <nav class="footer-nav" aria-label="Learn">
+      <h3>Learn</h3>
+      <ul>
+        <li><a href="../development.html">Development log</a></li>
+        <li><a href="../guides.html">Build guides</a></li>
+        <li><a href="#parts">Bill of materials</a></li>
+        <li><a href="#first">Safety</a></li>
+      </ul>
+    </nav>
+    <nav class="footer-nav" aria-label="Community">
+      <h3>Community</h3>
+      <ul>
+        <li><a href="../team.html">Team</a></li>
+        <li><a href="../team.html#collaborators">Collaborators</a></li>
+        <li><a href="https://github.com/OpenG1Humanoid">GitHub</a></li>
+        <li><a href="#">Contact</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <dl class="title-block title-block--footer">
+    <div class="wide"><dt>Project</dt><dd class="caps">OpenG1 battery guide</dd></div>
+    <div><dt>Sheet</dt><dd>G-04</dd></div>
+    <div><dt>Size</dt><dd>A2</dd></div>
+    <div><dt>Scale</dt><dd>1 : 1</dd></div>
+    <div><dt>Date</dt><dd>28.12.26</dd></div>
+    <div><dt>Rev</dt><dd class="accent">R0</dd></div>
+  </dl>
+
+  <div class="footer-bottom">
+    <span>© OpenG1 project contributors</span>
+    <div class="scale" aria-hidden="true">
+      <div class="scale-bar"><span></span><span></span><span></span><span></span></div>
+      <div class="scale-labels"><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span></div>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/img/battery/battery-data.js"></script>
+<script>
+/* Inline animation players: each .ap[data-anim] shows a sprite sheet from battery-data.js.
+   Players run while on screen; clicking a step in the list next to one jumps to that step. */
+{
+  const D = window.BAT, IMG = '../assets/img/battery/';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  document.querySelectorAll('.ap[data-anim]').forEach(el => {
+    const name = el.dataset.anim, a = D.anims[name], loop = el.hasAttribute('data-loop');
+    if (!a) return;
+    el.innerHTML = '<div class="ap-stage"><div class="ap-load">Loading frames…</div><div class="ap-sprite" role="img" aria-label="' + esc(a.title) + ' animation"></div></div>' +
+      '<div class="ap-ctrl"><button type="button">Play</button><input type="range" min="0" max="' + (a.frames - 1) + '" value="0" aria-label="Animation frame"><span class="fr"></span></div>';
+    const spr = el.querySelector('.ap-sprite'), load = el.querySelector('.ap-load'), btn = el.querySelector('button'), scrub = el.querySelector('input'), fr = el.querySelector('.fr');
+    const list = document.querySelector('.ap-steps[data-steps="' + name + '"]');
+    if (list) list.innerHTML = a.steps.map((s, i) => '<li data-f0="' + s.f0 + '" data-f1="' + s.f1 + '"><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(s.text) + '</span></li>').join('');
+    spr.style.backgroundSize = (a.cols * 100) + '% ' + (a.rows * 100) + '%';
+    let frame = 0, timer = null, hold = 0, loaded = false, playing = false, wanted = !reduce, visible = false;
+    const draw = () => {
+      const c = frame % a.cols, r = Math.floor(frame / a.cols);
+      spr.style.backgroundPosition = (c / (a.cols - 1) * 100) + '% ' + (r / (a.rows - 1) * 100) + '%';
+      scrub.value = frame; fr.textContent = String(frame + 1).padStart(2, '0') + '/' + a.frames;
+      if (list) list.querySelectorAll('li').forEach(li => li.classList.toggle('on', frame >= +li.dataset.f0 && frame <= +li.dataset.f1));
+    };
+    const tick = () => {
+      if (frame >= a.frames - 1) { if (!loop && ++hold < 16) return; hold = 0; frame = 0; } else frame++;
+      draw();
+    };
+    const set = on => {
+      playing = on && loaded; clearInterval(timer);
+      if (playing) timer = setInterval(tick, 100);
+      btn.textContent = on ? 'Pause' : 'Play';
+    };
+    const ensure = () => {
+      if (loaded || el.dataset.loading) return;
+      el.dataset.loading = '1';
+      const im = new Image();
+      im.onload = () => { loaded = true; load.hidden = true; spr.style.backgroundImage = 'url("' + IMG + a.sheet + '")'; draw(); set(wanted && visible); };
+      im.onerror = () => { load.textContent = 'Could not load the frames.'; };
+      im.src = IMG + a.sheet;
+    };
+    btn.addEventListener('click', () => { wanted = !playing; ensure(); set(wanted); });
+    scrub.addEventListener('input', () => { wanted = false; set(false); frame = +scrub.value; draw(); });
+    if (list) list.addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; wanted = false; set(false); ensure(); frame = +li.dataset.f1; draw(); });
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) ensure(); set(wanted && visible); }, { rootMargin: '200px' }).observe(el);
+    draw();
+  });
+}
+
+/* Wiring diagram: a step in the list lights up its wires; clicking it again shows them all. */
+{
+  const wd = document.getElementById('wd'), list = document.getElementById('wdSteps'), all = document.getElementById('wdAll');
+  let cur = null;
+  const pick = n => {
+    cur = n === cur ? null : n;
+    wd.classList.toggle('is-step', cur !== null);
+    wd.querySelectorAll('g[data-w]').forEach(g => g.classList.toggle('on', g.dataset.w === cur));
+    list.querySelectorAll('li').forEach(li => { li.classList.toggle('on', li.dataset.w === cur); li.querySelector('button').setAttribute('aria-pressed', String(li.dataset.w === cur)); });
+    all.hidden = cur === null;
+  };
+  list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) pick(li.dataset.w); });
+  all.addEventListener('click', () => { cur = null; pick(null); });
+}
+</script>
+
+</body>
+</html>
