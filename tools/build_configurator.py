@@ -61,7 +61,7 @@ EXTRA_PIECES = [
     ("STL/head/cameras/cyber_brain/realsense/frame_mm.stl", "head", "head"),
     ("STL/head/cameras/cyber_brain/pi_stereo/frame_mm.stl", "head", "head"),
     ("STL/head/cameras/cyber_brain/no_camera/frame_mm.stl", "head", "head"),
-    ("STL/head/cameras/cyber_brain/dome_mm.stl", "head", "head"),
+    ("STL/head/cameras/cyber_brain/dome_mm.stl", "head", "glass"),   # drawn see-through (viewer.js)
     # smart head: panels, pop-up flaps and their servo gears, all in the head frame like the standard panels
     *[(f"STL/head/smart_head/panel_{i}_mm.stl", "head", "head") for i in range(5)],
     *[(f"STL/head/smart_head/popup_{p}_{s}.stl", "head", "head") for p in ("flap", "servo_gear") for s in ("left", "right")],

@@ -19,20 +19,23 @@ const {
 const INK = 0x1e1c17;
 const GHOST = 0x5a5240;
 const CAMERA = { fill: 0x8ea3d6, edge: 0x1f3570 }; // bought parts (camera stand-ins) keep their own colour
+const GLASS = { fill: 0xcfeaff, edge: 0x7fa8c8 };    // clear parts (the cyber brain dome): see-through, own colour
+const GLASS_OPACITY = 0.16, GLASS_EDGE_OPACITY = 0.3;
 const HOME = { target: [0, 700, 0], pos: [2300, 1250, 2900] };
 
 /* Fill and outline colours for a part: its role colour (primary / secondary), a little darker for
    the actuator parts inside the joints so they read as separate pieces. */
 function shade(style, hex) {
   if (style === 'camera') return CAMERA;
+  if (style === 'glass') return GLASS;
   const c = new Color(hex);
   if (style === 'actuator') c.multiplyScalar(0.82);
   const hsl = c.getHSL({});
   const edge = hsl.l < 0.32 ? new Color().setHSL(hsl.h, hsl.s * 0.6, Math.min(0.62, hsl.l + 0.32)) : new Color(INK);
   return { fill: c.getHex(), edge: edge.getHex() };
 }
-const bucketOf = (style, role) => style === 'camera' ? 'camera' : (style === 'actuator' ? 'act:' : 'part:') + role;
-const styleOfBucket = (b) => b === 'camera' ? 'camera' : b.startsWith('act:') ? 'actuator' : 'link';
+const bucketOf = (style, role) => style === 'camera' || style === 'glass' ? style : (style === 'actuator' ? 'act:' : 'part:') + role;
+const styleOfBucket = (b) => b === 'camera' || b === 'glass' ? b : b.startsWith('act:') ? 'actuator' : 'link';
 const roleOfBucket = (b) => b.split(':')[1] || 'primary';
 
 export function createViewer(host, { base, onProgress, onState } = {}) {
@@ -136,9 +139,12 @@ export function createViewer(host, { base, onProgress, onState } = {}) {
   const mats = new Map();
   function matsFor(bucket) {
     if (!mats.has(bucket)) {
+      const glass = bucket === 'glass';     // see-through: drawn after the solid parts, without hiding them
       mats.set(bucket, {
-        fill: new MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
-        edge: new LineBasicMaterial()
+        fill: new MeshLambertMaterial(glass
+          ? { transparent: true, opacity: GLASS_OPACITY, depthWrite: false, side: DoubleSide }
+          : { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+        edge: new LineBasicMaterial(glass ? { transparent: true, opacity: GLASS_EDGE_OPACITY, depthWrite: false } : {})
       });
     }
     return mats.get(bucket);
@@ -190,7 +196,9 @@ export function createViewer(host, { base, onProgress, onState } = {}) {
       mg.setIndex(new BufferAttribute(tri, 1));
       geoms.push(mg);
       const m = matsFor(key);
-      out.add(new Mesh(mg, m.fill), new LineSegments(eg, m.edge));
+      const mesh = new Mesh(mg, m.fill), lines = new LineSegments(eg, m.edge);
+      if (key === 'glass') mesh.renderOrder = lines.renderOrder = 1;
+      out.add(mesh, lines);
     }
     paintMats();
     return { group: out, geoms };
