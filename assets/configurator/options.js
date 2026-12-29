@@ -83,7 +83,7 @@ export const ROWS = [
       { id: 'waist', label: 'Waist', sub: 'waist yaw joint',             default: true, bundles: ['waist', 'leg_actuator'] },
       { id: 'torso', label: 'Torso', sub: 'panels on a 2020 frame',      default: true, bundles: ['torso'] },
       { id: 'arms',  label: 'Arms',  sub: 'servo cartridges',            default: true, bundles: ['arms_common'] },
-      { id: 'head',  label: 'Head',  sub: 'dome or skull, camera',       default: true, bundles: ['head'] },
+      { id: 'head',  label: 'Head',  sub: 'dome, skull or cyber brain, camera',       default: true, bundles: ['head'] },
       { id: 'actuator', label: 'Actuator kit', sub: 'one leg actuator, to build and test first', bundles: ['leg_actuator'] }
     ]
   },
@@ -105,7 +105,8 @@ export const ROWS = [
     showIf: { sections: ['head'] },
     options: [
       { id: 'dome',  label: 'Dome',  sub: 'panels, brows, camera face', default: true, art: '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M14 44 Q16 12 60 10 Q104 12 106 44 Z"/><path d="M8 44 H112 L110 48 H10 Z"/><rect x="38" y="30" width="44" height="11" rx="2"/><circle cx="46" cy="35.5" r="2.4"/><circle cx="74" cy="35.5" r="2.4"/><path d="M30 22 Q36 16 44 15 M90 22 Q84 16 76 15"/><path d="M52 48 Q54 58 50 64 H70 Q66 58 68 48"/><path d="M34 72 Q40 64 50 64 H70 Q80 64 86 72 Z"/></svg>' },
-      { id: 'skull', label: 'Skull', sub: 'one print, camera in the eyes', art: '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M60 4 C34 4 26 20 27 34 C28 42 32 46 36 48 L38 56 Q46 60 60 60 Q74 60 82 56 L84 48 C88 46 92 42 93 34 C94 20 86 4 60 4 Z"/><path d="M38 30 Q46 25 54 30 Q54 40 46 41 Q38 40 38 30 Z"/><path d="M66 30 Q74 25 82 30 Q82 40 74 41 Q66 40 66 30 Z"/><path d="M57 44 L60 38 L63 44 Q60 47 57 44 Z"/><path d="M44 52 H76 M48 50 V56 M54 50 V57 M60 50 V57 M66 50 V57 M72 50 V56"/><path d="M52 60 Q54 66 50 68 H70 Q66 66 68 60"/><path d="M34 76 Q40 68 50 68 H70 Q80 68 86 76 Z"/></svg>' }
+      { id: 'skull', label: 'Skull', sub: 'one print, camera in the eyes', art: '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M60 4 C34 4 26 20 27 34 C28 42 32 46 36 48 L38 56 Q46 60 60 60 Q74 60 82 56 L84 48 C88 46 92 42 93 34 C94 20 86 4 60 4 Z"/><path d="M38 30 Q46 25 54 30 Q54 40 46 41 Q38 40 38 30 Z"/><path d="M66 30 Q74 25 82 30 Q82 40 74 41 Q66 40 66 30 Z"/><path d="M57 44 L60 38 L63 44 Q60 47 57 44 Z"/><path d="M44 52 H76 M48 50 V56 M54 50 V57 M60 50 V57 M66 50 V57 M72 50 V56"/><path d="M52 60 Q54 66 50 68 H70 Q66 66 68 60"/><path d="M34 76 Q40 68 50 68 H70 Q80 68 86 76 Z"/></svg>' },
+      { id: 'cyberbrain', label: 'Cyber brain', sub: 'brain in a clear dome, sensor ring', art: '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M26 40 Q26 6 60 6 Q94 6 94 40"/><path d="M40 38 C34 36 33 26 40 22 C40 14 50 12 55 16 C58 11 66 11 68 16 C74 12 82 16 81 23 C88 26 87 36 80 38 Z"/><path d="M60 16 V38 M47 24 Q52 27 49 32 M71 24 Q67 28 72 32"/><path d="M58 38 V44 H62 V38"/><rect x="22" y="40" width="76" height="12" rx="3"/><circle cx="48" cy="46" r="2.4"/><circle cx="72" cy="46" r="2.4"/><path d="M52 52 Q54 60 50 64 H70 Q66 60 68 52"/><path d="M34 72 Q40 64 50 64 H70 Q80 64 86 72 Z"/></svg>' }
     ]
   },
   {
@@ -122,14 +123,17 @@ export const ROWS = [
       { id: 'skull_realsense', label: 'RealSense D455', sub: 'depth, across the eyes', default: true, showIf: { headtype: ['skull'] }, bundles: ['cam_skull_realsense'] },
       { id: 'skull_pi_stereo', label: 'Pi Camera 3 ×2', sub: 'one in each eye',        showIf: { headtype: ['skull'] }, bundles: ['cam_skull_pi_stereo'] },
       { id: 'skull_none',      label: 'No camera',      sub: 'open eye sockets',       showIf: { headtype: ['skull'] }, bundles: ['cam_skull_none'] },
-      { id: 'skull',           label: 'Original skull', sub: '2 Pi cameras, with jaw and teeth', showIf: { headtype: ['skull'] }, bundles: ['cam_skull'] }
+      { id: 'skull',           label: 'Original skull', sub: '2 Pi cameras, with jaw and teeth', showIf: { headtype: ['skull'] }, bundles: ['cam_skull'] },
+      { id: 'brain_realsense', label: 'RealSense D455', sub: 'depth, front of the ring', default: true, showIf: { headtype: ['cyberbrain'] }, bundles: ['cam_brain_realsense'] },
+      { id: 'brain_pi_stereo', label: 'Pi Camera 3 ×2', sub: 'stereo, 80 mm, front of the ring', showIf: { headtype: ['cyberbrain'] }, bundles: ['cam_brain_pi_stereo'] },
+      { id: 'brain_none',      label: 'No camera',      sub: 'plain ring',                showIf: { headtype: ['cyberbrain'] }, bundles: ['cam_brain_none'] }
     ]
   },
   {
     id: 'panels',
     label: 'Head panels',
     type: 'single',
-    // every dome head takes either set; the skull has no panels
+    // every dome head takes either set; the skull and the cyber brain have no panels
     showIf: { sections: ['head'], headtype: ['dome'] },
     options: [
       { id: 'standard', label: 'Standard', sub: 'plain removable panels', default: true, bundles: ['panels_std'] },
@@ -353,6 +357,64 @@ function skullBundle(v) {
 - The skull is a single print, \`cameras/skull/${v}/frame_mm.stl\`, on the same neck as the dome heads, with no side panels or brows. It is about 190 × 158 × 240 mm: it fits a 220 × 220 × 250 mm bed, but only just in height.
 - Print it upright on the neck foot. The face (eye sockets, nose and jaw) needs supports.`,
     assemble: cam.steps
+  };
+}
+
+/* The cyber brain heads in STL/head/cameras/cyber_brain/<variant>/: neck, sensor ring and brain as one
+   print, the same for every variant but the camera mount, plus the clear dome (cyber_brain/dome_mm.stl). */
+function brainBundle(v) {
+  const common = [
+    { item: 'M3 heat-set insert (hole Ø4.0)', qty: 4, where: 'Ring top, for the dome' },
+    { item: 'M3×8 socket head', qty: 4, where: 'Dome flange → ring top' },
+    { item: 'Clear PETG filament', qty: 'about 150 g', where: 'The dome' }
+  ];
+  const cam = {
+    realsense: {
+      title: 'Cyber brain head: RealSense D455',
+      hardware: [
+        { item: 'Intel RealSense D455', qty: 1, where: 'Pod on the front of the ring' },
+        { item: '1/4-20 UNC × 3/8" screw', qty: 1, where: 'Up through the pod floor into the camera\'s tripod thread' },
+        { item: 'USB-C cable, right-angle plug', qty: 1, where: 'Camera → torso, into the ring and down the neck' }
+      ],
+      steps: `
+1. Plug the right-angle USB-C cable into the D455 and feed it back through the opening at that end of the pod into the ring.
+2. Slide the D455 into the pod from the front, lenses forward.
+3. Screw the 1/4-20 screw up through the hole in the pod floor into the camera's tripod thread.
+4. Run the cable across the ring floor and down the Ø18 neck bore into the torso.`
+    },
+    pi_stereo: {
+      title: 'Cyber brain head: Pi Camera 3 ×2',
+      hardware: [
+        { item: 'Raspberry Pi Camera Module 3', qty: 2, where: 'Pods on the front of the ring, 80 mm apart (a stereo pair)' },
+        { item: 'M2×6 self-tapping screw', qty: 8, where: 'Camera boards into the posts behind each eye (4 per camera)' },
+        { item: 'Pi camera ribbon, long enough to reach the torso (22-to-15 pin for a Pi 5)', qty: 2, where: 'Pods → ring → down the neck to the Pi' }
+      ],
+      steps: `
+1. Plug a ribbon into each camera board and feed it in through the pod ahead of the board; it goes back through the channel into the ring.
+2. Push each board into its pod (25 × 24 mm) and fix it with four M2×6 self-tapping screws into the posts behind it.
+3. Run both ribbons across the ring floor and down the Ø18 neck bore into the torso. A Raspberry Pi 5 has two camera ports, so one Pi runs both.`
+    },
+    no_camera: {
+      title: 'Cyber brain head: no camera',
+      hardware: [],
+      steps: `
+1. Nothing to fit at the front. The ring's six side bosses and the Ø18 neck bore are there for sensors or a camera later.`
+    }
+  }[v];
+  return {
+    title: cam.title,
+    order: 51,
+    files: [`STL/head/cameras/cyber_brain/${v}/frame_mm.stl`, 'STL/head/cameras/cyber_brain/dome_mm.stl'],
+    figures: [{ src: 'Assets/head_cyber_brain.png', caption: 'The cyber brain heads, with and without the dome' }],
+    picture: { dir: [1, 0.35, 0.6] },
+    hardware: [...cam.hardware, ...common,
+      { item: 'M3 heat-set insert (hole Ø4.0), optional', qty: 6, where: 'Sensor bosses round the ring, for sensors or lights' }],
+    print: `
+- The neck, sensor ring and brain are one print, \`cameras/cyber_brain/${v}/frame_mm.stl\`, on the same neck as the other heads, with no side panels or brows. It is about 188 × 176 × 198 mm. Print it upright on the neck foot. The brain needs supports under it.
+- The dome, \`cameras/cyber_brain/dome_mm.stl\`, is a separate print in clear PETG: 176 × 176 × 102 mm, 2 mm wall. Print it flange down with 2 walls and no infill, so it stays as clear as possible.`,
+    assemble: cam.steps + `
+${cam.steps.trim().split('\n').length + 1}. Press the four M3 heat-sets into the bosses in the top of the ring.
+${cam.steps.trim().split('\n').length + 2}. Put the dome on the ring and screw its flange down with four M3×8 screws.`
   };
 }
 
@@ -615,7 +677,7 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
       reference: ['STL/head/head_link.STL']
     },
     docs: ['STL/head/README.md', 'STL/head/cameras/README.md'],
-    picture: { with: ['head_shell', 'panels_std', 'panels_smart', 'cam_d455', 'cam_pi_stereo', 'cam_pi_single', 'cam_evk4', 'cam_skull', 'cam_skull_realsense', 'cam_skull_pi_stereo', 'cam_skull_none'], dir: [1, 0.35, 0.8] },
+    picture: { with: ['head_shell', 'panels_std', 'panels_smart', 'cam_d455', 'cam_pi_stereo', 'cam_pi_single', 'cam_evk4', 'cam_skull', 'cam_skull_realsense', 'cam_skull_pi_stereo', 'cam_skull_none', 'cam_brain_realsense', 'cam_brain_pi_stereo', 'cam_brain_none'], dir: [1, 0.35, 0.8] },
     hardware: [
       { item: 'M3 heat-set insert (hole Ø4.0, up to 8 mm long)', qty: 4, where: 'Pressed up into the underside of the neck foot' },
       { item: 'M3×16 socket head', qty: 4, where: 'Up through the top panel bosses into the neck inserts' }
@@ -711,6 +773,9 @@ Full steps, cable routes, torque figures and checks: \`STL/arms/README.md\`.
   cam_skull_realsense: skullBundle('realsense'),
   cam_skull_pi_stereo: skullBundle('pi_stereo'),
   cam_skull_none: skullBundle('no_camera'),
+  cam_brain_realsense: brainBundle('realsense'),
+  cam_brain_pi_stereo: brainBundle('pi_stereo'),
+  cam_brain_none: brainBundle('no_camera'),
   cam_skull: {
     title: 'Skull head (original)',
     order: 51,

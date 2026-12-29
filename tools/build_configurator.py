@@ -58,6 +58,10 @@ EXTRA_PIECES = [
     ("STL/head/cameras/skull/realsense/frame_mm.stl", "head", "head"),
     ("STL/head/cameras/skull/pi_stereo/frame_mm.stl", "head", "head"),
     ("STL/head/cameras/skull/no_camera/frame_mm.stl", "head", "head"),
+    ("STL/head/cameras/cyber_brain/realsense/frame_mm.stl", "head", "head"),
+    ("STL/head/cameras/cyber_brain/pi_stereo/frame_mm.stl", "head", "head"),
+    ("STL/head/cameras/cyber_brain/no_camera/frame_mm.stl", "head", "head"),
+    ("STL/head/cameras/cyber_brain/dome_mm.stl", "head", "head"),
     # smart head: panels, pop-up flaps and their servo gears, all in the head frame like the standard panels
     *[(f"STL/head/smart_head/panel_{i}_mm.stl", "head", "head") for i in range(5)],
     *[(f"STL/head/smart_head/popup_{p}_{s}.stl", "head", "head") for p in ("flap", "servo_gear") for s in ("left", "right")],
@@ -67,7 +71,7 @@ EXTRA_PIECES = [
 # build guide can show a thumbnail of it; loose pieces are never drawn on the robot. Files whose
 # name matches a placed piece (e.g. torso_frame/print/front_panel.stl) reuse that piece instead.
 # Reference meshes (metres, not printed) are skipped:
-LOOSE_SKIP = re.compile(r"^STL/(head/cameras/skull/source/|legs/stock/|torso/|torso_waist_parts_unmodified/|head/head_link|legs/feet/.*_ankle_roll_link)")
+LOOSE_SKIP = re.compile(r"^STL/(head/cameras/skull/source/|head/cameras/cyber_brain/source/|legs/stock/|torso/|torso_waist_parts_unmodified/|head/head_link|legs/feet/.*_ankle_roll_link)")
 
 # Simple boxes for bought parts that have no STL, so the preview shows them.
 # id: (frame, [xmin, ymin, zmin], [xmax, ymax, zmax], style). Head frame, mm.
