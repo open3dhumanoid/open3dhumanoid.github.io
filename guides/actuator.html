@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Build the leg actuator — OpenG1</title>
-  <meta name="description" content="Step-by-step, animated guide to building OpenG1's leg actuator: the Berkeley Humanoid Lite 5010 printed cycloidal gearbox with a brushless motor, AS5600 encoder and CAN driver.">
+  <meta name="description" content="Step-by-step, animated guide to building OpenG1's leg actuator: the Berkeley Humanoid Lite 6512 printed cycloidal gearbox with a brushless motor, AS5600 encoder and CAN driver.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech&amp;family=Share+Tech+Mono&amp;display=swap">
@@ -109,16 +109,18 @@
   <section class="page-intro container">
     <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><a href="../guides.html" style="color:inherit">Build guides</a> / <a href="openg1.html" style="color:inherit">OpenG1</a> / G.01 · status: guide ready, not yet built by us</p>
     <h1 class="page-title">Build the leg actuator</h1>
-    <p class="lede">Every leg and waist joint of OpenG1 is the same unit: a brushless drone motor driving a 3D-printed cycloidal gearbox, with a magnetic encoder and a small driver on a CAN bus. It is the 5010 actuator from the Berkeley Humanoid Lite. This guide goes through it part by part, with an animation of every step.</p>
+    <p class="lede">Every leg and waist joint of OpenG1 is the same unit: a brushless drone motor driving a 3D-printed cycloidal gearbox, with a magnetic encoder and a small driver on a CAN bus. It is the 6512 actuator from the Berkeley Humanoid Lite, built around the MAD M6C12 motor. This guide goes through it part by part, with an animation of every step.</p>
     <dl class="specs art-specs">
-      <div><dt>Design</dt><dd>Berkeley Humanoid Lite 5010 cycloidal actuator (CC BY 4.0)</dd></div>
-      <div><dt>Reduction</dt><dd>15 : 1 · two cycloidal discs, 15 lobes, 16 housing pins</dd></div>
-      <div><dt>Size</dt><dd>Ø 70 mm × about 64 mm with the motor and encoder</dd></div>
-      <div><dt>Motor</dt><dd>5010-size brushless outrunner</dd></div>
+      <div><dt>Design</dt><dd>Berkeley Humanoid Lite 6512 cycloidal actuator (CC BY 4.0)</dd></div>
+      <div><dt>Reduction</dt><dd>15 : 1 · two cycloidal discs</dd></div>
+      <div><dt>Size</dt><dd>Ø 88 × 66 mm with the motor</dd></div>
+      <div><dt>Motor</dt><dd>MAD Components M6C12 150KV, Ø 72 mm</dd></div>
       <div><dt>Electronics</dt><dd>AS5600 magnetic encoder · B-G431B-ESC1 driver · CAN</dd></div>
-      <div><dt>For OpenG1</dt><dd>13 units: 6 per leg and 1 for the waist</dd></div>
-      <div><dt>Files</dt><dd><a href="https://github.com/OpenG1Humanoid/humanoid/tree/main/STL/legs/actuator"><code>STL/legs/actuator/</code></a> · or <a href="../index.html?sections=actuator#download">download the actuator kit</a> with a printable guide</dd></div>
+      <div><dt>For OpenG1</dt><dd>13 units: 6 per leg and 1 for the waist. 9 if you leave out the ankle motors</dd></div>
+      <div><dt>Files</dt><dd><a href="https://makerworld.com/en/models/1220823-6512-cycloidal-gear-actuator">Berkeley’s 6512 on MakerWorld</a> · <a href="../index.html?sections=actuator#download">our kit</a>: fit tests, parts list and a printable guide</dd></div>
     </dl>
+    <div class="art-callout"><span>Changed on 29 December 2026</span>This guide used to follow Berkeley’s smaller 5010 actuator, which doesn’t fit the M6C12 motor. The legs are now cut for the 6512. If you printed the 5010 parts, they won’t fit the current legs. The old guide also left out 12 of the 13 MR106 bearings and showed the wrong screws; both are corrected here.</div>
+    <div class="art-callout"><span>About the pictures</span>They show the 5010, because Berkeley’s 6512 files are only on MakerWorld. The two go together the same way. The 6512 is bigger, uses 6811 bearings instead of 6809, and has 8 long housing screws instead of 4. The text on this page is for the 6512.</div>
   </section>
 
   <!-- ============ Contents ============ -->
@@ -151,9 +153,9 @@
     <div class="ap-wrap">
       <div class="ap" data-anim="how" data-loop aria-label="Animation: the gearbox turning, cut just behind the output"></div>
       <div class="art-prose" style="margin-top:0">
-        <p>The motor turns the <em>input shaft</em>, which has two lobes set 1.25 mm off the axis on opposite sides. Each lobe carries a <em>cycloidal disc</em> on a bearing, so the discs wobble round in a small circle as the shaft turns.</p>
+        <p>The motor turns the <em>input shaft</em>, which has two lobes set slightly off the axis (1.25 mm on the 5010 pictured) on opposite sides. Each lobe carries a <em>cycloidal disc</em> on a bearing, so the discs wobble round in a small circle as the shaft turns.</p>
         <p>Each disc has 15 lobes and sits inside a ring of 16 pins moulded into the housing. As it wobbles, it rolls round the pins and turns backwards, one lobe for every turn of the motor. Fifteen motor turns move the disc round once: a <em>15 : 1</em> reduction.</p>
-        <p>Six <em>output pins</em> pass through oversized holes in both discs. The holes let the discs wobble but make the pins follow their slow turn, so the output turns at 1/15 of the motor speed with 15 times the torque.</p>
+        <p>Six <em>output pins</em> pass through oversized holes in both discs. A small bearing on each pin rolls round inside each hole. The holes let the discs wobble but make the pins follow their slow turn, so the output turns at 1/15 of the motor speed with 15 times the torque.</p>
         <p>The two discs sit 180° apart, so their wobble cancels out and the load is shared between them.</p>
       </div>
     </div>
@@ -170,7 +172,7 @@
     <figure class="art-fig">
       <div class="art-fig-head"><span>Fig. 1 — Every part, in the order it goes together</span><span>Output end on the right</span></div>
       <div class="art-fig-body"><img src="../assets/img/actuator/still_exploded.webp" alt="Exploded view of the actuator along its axis: motor shell and encoder, motor, motor shaft, housing rear with screws, output shaft rear and bearing, housing middle with its ring of pins, two yellow cycloidal discs with spacers, output shaft front with its pins, bearing, housing front and screws. The input shaft sits below the line." loading="lazy"></div>
-      <figcaption>Orange: housing. Green: output. Yellow: cycloidal discs. Grey: shafts and bearings. Blue: motor shell. Dark: motor and screws. Red: magnet. The input shaft (with its brass standoff) is drawn off the axis so the discs can be seen.</figcaption>
+      <figcaption>Orange: housing. Green: output. Yellow: cycloidal discs. Grey: shafts and bearings. Blue: motor shell. Dark: motor and screws. Red: magnet. The input shaft (with its hex standoff) is drawn off the axis so the discs can be seen. Pictured: the 5010.</figcaption>
     </figure>
 
     <div class="cols-2">
@@ -194,9 +196,9 @@
         <table class="data-table">
           <thead><tr><th>Bearing</th><th>Size (mm)</th><th class="r">Qty</th><th>Goes</th></tr></thead>
           <tbody>
-            <tr><td>6809</td><td>45 × 58 × 7</td><td class="r">2</td><td>Output in the housing</td></tr>
-            <tr><td>6701</td><td>12 × 18 × 4</td><td class="r">2</td><td>One in each disc</td></tr>
-            <tr><td>MR106</td><td>6 × 10 × 3</td><td class="r">1</td><td>Input shaft tip</td></tr>
+            <tr><td>6811ZZ</td><td>55 × 72 × 9</td><td class="r">2</td><td>Output in the housing</td></tr>
+            <tr><td>6701-2RS</td><td>12 × 18 × 4</td><td class="r">2</td><td>One in each disc</td></tr>
+            <tr><td>MR106-2RS</td><td>6 × 10 × 3</td><td class="r">13</td><td>12 on the output pins, inside the discs; 1 on the input shaft tip</td></tr>
           </tbody>
         </table>
       </div>
@@ -207,35 +209,35 @@
         <div class="art-prose"><h3>Bought parts, per actuator</h3></div>
         <table class="data-table">
           <tbody>
-            <tr><td>5010 brushless outrunner motor</td><td class="r">1</td></tr>
-            <tr><td>AS5600 encoder board, with its diametric magnet</td><td class="r">1</td></tr>
+            <tr><td>MAD Components M6C12 150KV motor</td><td class="r">1</td></tr>
+            <tr><td>AS5600 encoder board, with its magnet</td><td class="r">1</td></tr>
             <tr><td>B-G431B-ESC1 motor driver</td><td class="r">1</td></tr>
-            <tr><td>Brass hex standoff (fits the input shaft’s hex socket)</td><td class="r">1</td></tr>
+            <tr><td>M4 × 15 hex standoff (input shaft)</td><td class="r">1</td></tr>
             <tr><td>14 AWG silicone wire (power) · 30 AWG silicone wire (CAN, encoder)</td><td class="r">—</td></tr>
           </tbody>
         </table>
       </div>
       <div>
-        <div class="art-prose"><h3>Screws, per actuator</h3></div>
+        <div class="art-prose"><h3>Screws and inserts, per actuator</h3></div>
         <table class="data-table">
-          <thead><tr><th>Where</th><th class="r">Qty</th></tr></thead>
+          <thead><tr><th>Item</th><th class="r">Qty</th><th>Where</th></tr></thead>
           <tbody>
-            <tr><td>M3 · clamp the housing (counterbored holes)</td><td class="r">8</td></tr>
-            <tr><td>M3 · join the output through the pins</td><td class="r">6</td></tr>
-            <tr><td>M3 · motor shell posts to the housing</td><td class="r">4</td></tr>
-            <tr><td>M3 · motor to the shell’s base plate</td><td class="r">4</td></tr>
-            <tr><td>M3 · adapter to the motor’s rotor</td><td class="r">4</td></tr>
+            <tr><td>M3 × 55</td><td class="r">8</td><td>From the output side, through housing and motor shell</td></tr>
+            <tr><td>M3 × 30</td><td class="r">6</td><td>Join the output through its pins</td></tr>
+            <tr><td>M3 insert, 4 × 5 mm</td><td class="r">24</td><td>Output shaft front and rear (6 each), back of the motor shell (8)*</td></tr>
+            <tr><td>M2 insert, 3 × 3.5 mm</td><td class="r">4</td><td>Encoder board</td></tr>
+            <tr><td>M3 nut</td><td class="r">8</td><td>Hex pockets in the back of the motor shell. For OpenG1; not in the waist actuator</td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <div class="art-callout"><span>Where these numbers come from</span>Berkeley’s written guide shows the mechanical build only as a video, and their parts list is a spreadsheet. The bearing sizes above were measured from the seats in the printed parts. The screw counts come from the hole patterns. Check screw lengths against <a href="https://berkeley-humanoid-lite.gitbook.io/docs/getting-started-with-hardware/materials-and-parts-bom">Berkeley’s parts list</a> before you buy thirteen sets.</div>
-    <div class="art-callout"><span>Check the motor size</span>The OpenG1 repository calls the leg actuator 6512-style, after Berkeley’s larger size, but the files in <code>STL/legs/actuator/</code> are Berkeley’s 5010 version, and that is what this guide shows. Print one motor shell and check your motor fits it before you buy thirteen motors.</div>
+    <div class="art-callout"><span>Where these numbers come from</span>The quantities and screw lengths are from the M6C12 tab of <a href="https://docs.google.com/spreadsheets/d/1AQEHcH_nPkXYfor2-h7bwNIUMmsePtAm53epnsWgZXc/edit?usp=sharing">Berkeley’s parts list</a>, except the 8 nuts, which hold the actuator in OpenG1’s legs. Where each part goes is our reading of the shapes. * We can place 20 of the 24 M3 inserts; check their video for the other 4. The sheet describes the MR106 and 6701 the other way round, but the disc holes only fit them as listed here. The motor and adapter screws aren’t in Berkeley’s list.</div>
+    <div class="art-callout"><span>Check you have the right files</span>The finished housing is 88 mm across. If yours is 70 mm, it’s the 5010. Berkeley’s 6512 page had the 5010 files on it by mistake until they replaced them in May 2025.</div>
 
     <figure class="art-fig">
       <div class="art-fig-head"><span>Fig. 2 — Cut through the axis</span><span>Output up, encoder at the bottom</span></div>
       <div class="art-fig-body"><img class="mid" src="../assets/img/actuator/still_section.webp" alt="The assembled actuator cut in half: the output shaft and its two large bearings in the orange housing at the top, the yellow discs and spacers between the output pins, the input shaft in the middle, the motor below in the blue shell, and the magnet and blue encoder board under the shell" loading="lazy"></div>
-      <figcaption>The gearbox is 29 mm long. The motor hangs below it in the shell, and the encoder reads the magnet on the end of the motor shaft through the hole in the shell’s base plate.</figcaption>
+      <figcaption>The 6512’s gearbox is 35 mm long and its motor shell 31 mm (the 5010 pictured is shorter). The motor hangs below it in the shell, and the encoder reads the magnet on the end of the motor shaft through the hole in the shell’s base plate.</figcaption>
     </figure>
   </section>
 
@@ -247,11 +249,12 @@
       <span class="page-num">— 03 / 09 —</span>
     </header>
     <div class="art-prose">
-      <p>Berkeley print every part in PLA and give two Bambu Studio profiles on <a href="https://makerworld.com/en/models/1279205-5010-cycloidal-gear-actuator">MakerWorld</a>. The <em>housing profile</em> is for the housing, the output shaft and the motor shell. The <em>shaft profile</em> is for the cycloidal discs, the input shaft, the motor shaft and the spacers. Settings for other printers are in <a href="https://berkeley-humanoid-lite.gitbook.io/docs/getting-started-with-hardware/3d-printing-instructions">their printing guide</a>.</p>
+      <p>Berkeley print every part in PLA and give two Bambu Studio profiles on <a href="https://makerworld.com/en/models/1220823-6512-cycloidal-gear-actuator">MakerWorld</a>. The <em>housing profile</em> is for the housing, the output shaft and the motor shell. The <em>shaft profile</em> is for the cycloidal discs, the input shaft, the motor shaft and the spacers. Settings for other printers are in <a href="https://berkeley-humanoid-lite.gitbook.io/docs/getting-started-with-hardware/3d-printing-instructions">their printing guide</a>.</p>
       <ol class="steps">
         <li>Print one set first and build one actuator before printing the other twelve.</li>
+        <li>Print our <code>fit_test_6512_pocket</code> and <code>fit_test_6512_output</code> and try them on the finished actuator before you print a leg.</li>
         <li>Print the discs flat. Their lobes and holes set how smoothly the gearbox runs, so check them for elephant’s foot.</li>
-        <li>Check the bearing fits: the 6809s should press onto the output shaft and into the housing by hand, and the 6701s into the discs.</li>
+        <li>Check the bearing fits: the 6811s should press onto the output shaft and into the housing by hand, and the 6701s into the discs.</li>
         <li>For OpenG1 you need 13 sets: 26 discs, 78 spacers and 13 of everything else.</li>
       </ol>
     </div>
@@ -275,7 +278,7 @@
       <span class="page-num">— 05 / 09 —</span>
     </header>
     <div class="ap-wrap"><div class="ap" data-anim="cycloid"></div><ol class="ap-steps" data-steps="cycloid"></ol></div>
-    <div class="art-callout"><span>Check</span>With both discs in, turn the input shaft by hand. It should turn the output pins slowly and smoothly, with no tight spots. If a disc binds, lift it, turn it a lobe and try again.</div>
+    <div class="art-callout"><span>Check</span>There should now be an MR106 on every pin inside both discs, 12 in all. Turn the input shaft by hand. It should turn the output pins slowly and smoothly, with no tight spots. If a disc binds, lift it, turn it a lobe and try again.</div>
   </section>
 
   <section class="section container" id="close">
@@ -285,7 +288,7 @@
       <span class="page-num">— 06 / 09 —</span>
     </header>
     <div class="ap-wrap"><div class="ap" data-anim="close"></div><ol class="ap-steps" data-steps="close"></ol></div>
-    <div class="art-callout"><span>Don’t overtighten</span>Tighten the housing screws evenly in a star pattern, just enough to clamp the parts. Printed parts creep under load, so check them again after the first hour of running.</div>
+    <div class="art-callout"><span>Don’t overtighten</span>Tighten the long screws in § 07 evenly in a star pattern, just enough to clamp the parts. Printed parts creep under load, so check them again after the first hour of running.</div>
   </section>
 
   <section class="section container" id="motor">
@@ -295,7 +298,8 @@
       <span class="page-num">— 07 / 09 —</span>
     </header>
     <div class="ap-wrap"><div class="ap" data-anim="motor"></div><ol class="ap-steps" data-steps="motor"></ol></div>
-    <div class="art-callout"><span>Use the right magnet</span>The AS5600 needs a magnet that is magnetised across its diameter. Use the one that comes with the encoder: an ordinary round magnet, magnetised end to end, won’t work.</div>
+    <div class="art-callout"><span>Waist actuator</span>Stop before the long screws. The waist’s motor shell goes into the pelvis on its own, without the 8 nuts, and the gearbox goes on top once it is screwed down (<a href="openg1-build.html#pelvis">build guide, § 09</a>).</div>
+    <div class="art-callout"><span>Use the right magnet</span>Hot glue holds it. The M6C12 has a screw at the end of its shaft where the 5010 has a clip, but the magnet goes on the same way. The AS5600 needs a magnet that is magnetised across its diameter. Use the one that comes with the encoder: an ordinary round magnet, magnetised end to end, won’t work.</div>
   </section>
 
   <!-- ============ § 08 ============ -->
@@ -355,7 +359,7 @@
     <div class="art-callout"><span>Safety</span>Motors can pinch fingers, and LiPo batteries can catch fire if shorted or damaged. Keep clear of moving parts, test on a current-limited bench supply, and never leave a charging battery unattended.</div>
     <div class="art-prose">
       <h3>Credits and sources</h3>
-      <p>The actuator is the <a href="https://lite.berkeley-humanoid.org">Berkeley Humanoid Lite</a> 5010 design by Yufeng Chi and colleagues at UC Berkeley, shared under CC BY 4.0: <a href="https://makerworld.com/en/models/1279205-5010-cycloidal-gear-actuator">print files</a>, <a href="https://berkeley-humanoid-lite.gitbook.io/docs/getting-started-with-hardware/building-the-actuator">build guide and video</a>, <a href="https://arxiv.org/abs/2504.17249">paper</a>. The animations on this page were made from the STL files in our repository. We worked out how the parts fit from their shapes and checked that nothing overlaps, so treat Berkeley’s video as the final word.</p>
+      <p>The actuator is the <a href="https://lite.berkeley-humanoid.org">Berkeley Humanoid Lite</a> 6512 design by Yufeng Chi and colleagues at UC Berkeley, shared under CC BY 4.0: <a href="https://makerworld.com/en/models/1220823-6512-cycloidal-gear-actuator">print files</a>, <a href="https://berkeley-humanoid-lite.gitbook.io/docs/getting-started-with-hardware/building-the-actuator">build guide and video</a>, <a href="https://arxiv.org/abs/2504.17249">paper</a>. The quantities come from <a href="https://docs.google.com/spreadsheets/d/1AQEHcH_nPkXYfor2-h7bwNIUMmsePtAm53epnsWgZXc/edit?usp=sharing">their parts list</a>, and the outside size was measured from the robot models they publish. The animations were made from their 5010 STL files. We worked out how the parts fit from their shapes and checked that nothing overlaps, so treat Berkeley’s video as the final word.</p>
     </div>
   </section>
 </main>
@@ -403,8 +407,8 @@
     <div><dt>Sheet</dt><dd>G-01</dd></div>
     <div><dt>Size</dt><dd>A2</dd></div>
     <div><dt>Scale</dt><dd>1 : 1</dd></div>
-    <div><dt>Date</dt><dd>21.12.26</dd></div>
-    <div><dt>Rev</dt><dd class="accent">R0</dd></div>
+    <div><dt>Date</dt><dd>29.12.26</dd></div>
+    <div><dt>Rev</dt><dd class="accent">R1</dd></div>
   </dl>
 
   <div class="footer-bottom">

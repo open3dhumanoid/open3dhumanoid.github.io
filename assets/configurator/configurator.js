@@ -88,7 +88,7 @@ const MINI = [
   ['r', 20, 18, 20, 23, 2, 'STL/torso/torso_body00.stl', true],
   ['r', 21.5, 26, 3.5, 9, 0.8, 'STL/torso_frame/hatch_R.stl'],
   ['r', 25, 41, 10, 4, 1, 'STL/legs/waist_yaw_link_integrated.stl', true],
-  ['r', 21, 45, 9, 6, 1.5, 'STL/legs/pelvis_right_half_integrated.stl'],
+  ['r', 21, 45, 9, 6, 1.5, 'STL/legs/pelvis_right_half_waist.stl'],
   ['r', 13, 25, 7, 15, 2, 'STL/arms/right/links/right_shoulder_yaw_link.stl'],
   ['r', 13.5, 44.5, 6, 12, 2, 'STL/arms/right/links/right_elbow_link.stl'],
   ['r', 14, 57.5, 5, 7, 1.5, 'STL/arms/right/links/right_wrist_yaw_link.stl'],

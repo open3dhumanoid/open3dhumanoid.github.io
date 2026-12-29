@@ -79,12 +79,12 @@ export const ROWS = [
     label: 'Sections',
     type: 'multi',
     options: [
-      { id: 'legs',  label: 'Legs',  sub: 'pelvis, hips, knees, ankles', default: true, bundles: ['legs', 'leg_actuator'] },
-      { id: 'waist', label: 'Waist', sub: 'waist yaw joint',             default: true, bundles: ['waist', 'leg_actuator'] },
+      { id: 'legs',  label: 'Legs',  sub: 'pelvis, hips, knees, ankles', default: true, bundles: ['legs', 'fit_6512', 'pelvis_waist', 'leg_actuator'] },
+      { id: 'waist', label: 'Waist', sub: 'waist yaw joint',             default: true, bundles: ['waist', 'fit_6512', 'leg_actuator'] },
       { id: 'torso', label: 'Torso', sub: 'panels on a 2020 frame',      default: true, bundles: ['torso'] },
       { id: 'arms',  label: 'Arms',  sub: 'servo cartridges',            default: true, bundles: ['arms_common'] },
       { id: 'head',  label: 'Head',  sub: 'dome, skull or cyber brain, camera',       default: true, bundles: ['head'] },
-      { id: 'actuator', label: 'Actuator kit', sub: 'one leg actuator, to build and test first', bundles: ['leg_actuator'] }
+      { id: 'actuator', label: 'Actuator kit', sub: 'guide and fit tests for one leg actuator', bundles: ['fit_6512', 'leg_actuator'] }
     ]
   },
   {
@@ -165,19 +165,8 @@ export const ROWS = [
     advanced: true,
     showIf: { sections: ['legs'] },
     options: [
-      { id: 'ankle',      label: 'Ankle', sub: '*_knee_link_ankle', default: true, bundles: ['knee_ankle'] },
-      { id: 'integrated', label: 'Integrated', sub: '*_knee_link_integrated', bundles: ['knee_integrated'] }
-    ]
-  },
-  {
-    id: 'pelvis',
-    label: 'Pelvis',
-    type: 'single',
-    advanced: true,
-    showIf: { sections: ['legs'] },
-    options: [
-      { id: 'waist',      label: 'Waist', sub: 'pelvis_*_waist', default: true, bundles: ['pelvis_waist'] },
-      { id: 'integrated', label: 'Integrated', sub: 'pelvis_*_integrated', bundles: ['pelvis_integrated'] }
+      { id: 'ankle',      label: 'Ankle', sub: 'powered ankle, 4 more actuators', default: true, bundles: ['knee_ankle'] },
+      { id: 'integrated', label: 'Integrated', sub: 'no ankle actuators', bundles: ['knee_integrated'] }
     ]
   },
   {
@@ -437,135 +426,185 @@ export const BUNDLES = {
   },
 
   /* ------------------------------------------------------------ legs */
+  fit_6512: {
+    title: 'Fit tests for the leg actuator',
+    order: 9,
+    files: ['STL/legs/fit_test_6512_*.stl'],
+    print: `
+- **Print these two first** and try them on one finished actuator. \`fit_test_6512_pocket\` is the mouth of a leg pocket (Ø88.4): the actuator should slide in by hand. \`fit_test_6512_output\` should sit on the output with all 6 bolts lined up.
+- The leg pockets were sized from the robot models Berkeley publish, not from the actuator's own print files, so check before printing a whole leg.`
+  },
   legs: {
-    title: 'Legs and pelvis',
-    order: 10,
+    title: 'Legs',
+    order: 14,
     files: [
       'STL/legs/{left,right}_hip_pitch_link_integrated.stl',
       'STL/legs/{left,right}_hip_roll_link_integrated_yaw.stl',
       'STL/legs/{left,right}_hip_yaw_link_knee_integrated_yaw.stl',
       'STL/legs/{left,right}_ankle_roll_link_ears.stl',
-      'STL/legs/ankle_crank.stl',
-      'STL/legs/feet/*_ankle_pitch_link.STL'
+      'STL/legs/{left,right}_ankle_cross_6803.stl',
+      'STL/legs/ankle_axle_{pitch,roll}_{head,nut}.stl'
     ],
+    copies: { 'STL/legs/ankle_axle_*.stl': 2 },
     extras: {
-      source: ['STL/legs/hipyaw_generator.py'],
-      reference: ['STL/legs/stock/**', 'STL/legs/feet/*_ankle_roll_link.STL']
+      source: ['tools/leg_6512/**'],
+      reference: ['STL/legs/stock/**', 'STL/legs/feet/**']
     },
-    docs: ['STL/legs/HIP_YAW.md', 'STL/legs/README.md'],
-    picture: { with: ['knee_ankle', 'knee_integrated', 'pelvis_waist', 'pelvis_integrated'] },
+    docs: ['STL/legs/README.md'],
+    picture: { with: ['knee_ankle', 'knee_integrated', 'pelvis_waist'] },
     figures: [
-      { src: 'Assets/legs_front.png', caption: 'Legs from the front' },
-      { src: 'Assets/legs_exploded.png', caption: 'Legs, exploded' }
+      { src: 'Assets/legs_6512.png', caption: 'Legs with the 6512 actuators, assembled and exploded' },
+      { src: 'Assets/ankle_6803.png', caption: 'Ankle: gold cross, orange half axles, dark 6803 bearings' }
     ],
     hardware: [
-      { item: 'M3 heat-set insert (hole Ø4.0)', qty: 36, where: 'Hip roll link pocket floor (12 per leg) and thigh top face (6 per leg)' },
-      { item: 'M3×35 socket head', qty: 24, where: 'Hip yaw actuator into the hip roll link (12 per leg; at least 6 per leg)' }
+      { item: 'M3×12 countersunk', qty: 60, where: 'Hip and knee actuators into their links, from behind (8 each; hip yaw 6)' },
+      { item: 'M3 nut', qty: 60, where: 'Hex pockets in the back of the hip and knee motor shells, fitted before the motor' },
+      { item: 'M3×16 socket head', qty: 48, where: 'Links onto the hip and knee outputs (6 per joint)' },
+      { item: 'Bearing 6803-2RS (17×26×5)', qty: 8, where: 'Ankles (4 per ankle), the same bearing as the arms' },
+      { item: 'M6×30 socket head, 8.8 or stronger', qty: 2, where: 'Ankle pitch axle (1 per ankle)' },
+      { item: 'M6×60 socket head, 8.8 or stronger', qty: 2, where: 'Ankle roll axle (1 per ankle)' },
+      { item: 'M6 nylon lock nut', qty: 4, where: 'Ankle axles (2 per ankle)' }
     ],
     print: `
-- The leg links are in the assembly frame: lay each one on its flattest face in the slicer.
-- The right leg is the mirror of the left, so every link comes as a left and right file.
-- \`feet/*_ankle_pitch_link.STL\` are the stock G1 ankle links and are **in metres**: scale ×1000 before printing.
-- \`ankle_crank.stl\` isn't placed in \`robot_assembly.scad\` yet.`,
+- The leg links are in the assembly frame: lay each one on its flattest face in the slicer. PETG is recommended for the shins.
+- **Feet:** 5 walls or more, with the two bearing supports solid if your slicer allows it.
+- **Crosses** flat on their side and **axles** flange down, both 100 % solid. Print one axle first and check it slides into a 6803 bearing.
+- The shins, crosses and feet only fit each other. Don't mix them with older versions.`,
     assemble: `
-1. **Hip yaw actuator.** Build the actuator, but fit its output shaft to the thigh (\`*_hip_yaw_link_knee_integrated_yaw\`) before closing the actuator up: the thigh's top face has 6 M3 inserts on a 17.3 mm radius that match the large holes in the output-shaft front. Then finish building the actuator on top.
-2. Put the assembled actuator in the Ø70.5 × 32.5 mm pocket under the hip roll link, output facing down towards the thigh. The pocket floor has 12 M3 inserts on a 32 mm radius: fit M3×35 bolts from the output side through the housing into them (at least 6).
-3. Run the motor wires through the Ø20 hole in the pocket floor and out of the Ø9 channel at the back of the link.
-4. Join hip pitch → hip roll → thigh → knee → ankle → foot, following the joint layout in \`robot_assembly.scad\` (left and right are mirrored).
+1. **Hip pitch link** onto the hip pitch output with 6 × M3×16, through the holes in its outer side. Do this before the hip roll actuator goes in.
+2. **Hip roll actuator** into the hip pitch link, output forward. Fit 8 × M3×12 countersunk from behind.
+3. **Thigh** onto the hip yaw actuator, on the bench: 6 × M3×16 up the long holes in the thigh. They are up to 185 mm deep and Ø7.6, so you need a 2.5 mm hex bit on a long 1/4" extension.
+4. Slide the hip yaw actuator, with the thigh on it, up into the **hip roll link** and fit 6 × M3×12 countersunk from above.
+5. **Hip roll link** onto the hip roll output with 6 × M3×16, from the front.
+6. **Knee actuator** into the thigh, output facing out: 8 × M3×12 countersunk from behind.
+7. **Foot, front axle first.** Put a lock nut in \`ankle_axle_roll_nut\`, push it forwards through the front support from the middle, and leave it under the shoe roof.
+8. **Foot bearings.** Lower two 6803 bearings into the foot and press them outwards into the two supports.
+9. **Shin bearings.** Press one 6803 into each ring at the bottom of the shin, from the outside, down to the lip.
+10. **Ankle roll.** Drop the cross in between the foot bearings and pull the front axle back through its bearing into the cross. Push \`ankle_axle_roll_head\` in through the hole in the heel and fit the M6×60, also through the heel.
+11. **Ankle pitch.** Lower the shin rings over the cross. Tilt the foot about 10° away from the side you're working on, fit \`ankle_axle_pitch_head\` and \`ankle_axle_pitch_nut\`, then the M6×30.
+12. Tighten both ankle bolts until the play goes, about 2 N·m. They clamp printed parts, so go gently. The foot must still swing freely.
+13. **Shin** onto the knee output with 6 × M3×16, leg straight.
 
-See \`STL/legs/HIP_YAW.md\` for the hip yaw details.`
+**Knee limit:** set the knee to 150° (2.618 rad) at most in your controller. Past that the calf meets the thigh.`
   },
   leg_actuator: {
-    title: 'Leg actuator',
+    title: 'Leg actuator (Berkeley 6512)',
     order: 11,
-    files: ['STL/legs/actuator/**'],
-    docs: ['STL/legs/actuator/README.md'],
-    count: { per: { legs: 12, waist: 1 }, min: 1, unit: 'actuator' },
-    copies: { 'STL/legs/actuator/Cycloidal_Disk*.stl': 2, 'STL/legs/actuator/*Output_Shaft_Spacer*.stl': 6 },
+    files: [],
+    count: { per: { legs: 8, knee_ankle: 4, waist: 1 }, min: 1, unit: 'actuator' },
     siteFigures: [
-      { src: 'assets/img/actuator/still_exploded.webp', caption: 'Every part of one actuator, laid out in build order' },
+      { src: 'assets/img/actuator/still_exploded.webp', caption: 'Every part of one actuator, in build order. Pictured: the smaller 5010, which goes together the same way' },
       { src: 'assets/img/actuator/loop_how.webp', caption: 'How it works: the input turns five times while the output turns a third of a turn' },
       { src: 'assets/img/actuator/loop_output.webp', caption: 'Steps 1–4: output and housing front' },
       { src: 'assets/img/actuator/loop_cycloid.webp', caption: 'Steps 5–8: the cycloidal stage' },
       { src: 'assets/img/actuator/loop_close.webp', caption: 'Steps 9–12: closing the gearbox' },
-      { src: 'assets/img/actuator/loop_motor.webp', caption: 'Steps 13–16: motor and encoder' }
+      { src: 'assets/img/actuator/loop_motor.webp', caption: 'Steps 13–16: motor and encoder (the 6512 has 8 long screws, not 4)' }
     ],
     hardware: [
-      { item: 'Brushless outrunner motor, 5010 size (check it fits the motor shell)', qty: 1, where: 'In the motor shell' },
+      { item: 'MAD Components M6C12 150KV brushless motor', qty: 1, where: 'In the motor shell' },
       { item: 'B-G431B-ESC1 motor driver', qty: 1, where: 'Drives the motor, on the CAN bus' },
-      { item: 'AS5600 magnetic encoder board with its diametric magnet', qty: 1, where: 'Under the motor; magnet on the motor shaft' },
-      { item: 'Bearing 6809 (45×58×7)', qty: 2, where: 'Output shaft, front and rear of the housing' },
-      { item: 'Bearing 6701 (12×18×4)', qty: 2, where: 'One in each cycloidal disc' },
-      { item: 'Bearing MR106 (6×10×3)', qty: 1, where: 'Input shaft tip, in the output shaft' },
-      { item: 'Brass M3 hex standoff', qty: 1, where: 'Input shaft hex socket, joins it to the motor shaft adapter' },
-      { item: 'M3 socket head, housing clamp (length: check Berkeley\'s list)', qty: 8, where: 'Through the counterbored holes in the housing rear' },
-      { item: 'M3 screw, output shaft (length: check Berkeley\'s list)', qty: 6, where: 'Output shaft front to rear, through the pins' },
-      { item: 'M3 screw, motor shell to housing', qty: 4, where: 'Motor shell posts into the housing' },
-      { item: 'M3 screw, motor to motor shell', qty: 4, where: 'Motor base' },
-      { item: 'M3 screw, motor shaft adapter', qty: 4, where: 'Adapter onto the motor' },
-      { item: 'Silicone wire and JST connectors for CAN, power and encoder', qty: 'TBC', where: 'See Berkeley\'s wiring guide' }
+      { item: 'AS5600 magnetic encoder board with its magnet', qty: 1, where: 'Under the motor; magnet on the motor shaft' },
+      { item: 'Bearing 6811ZZ (55×72×9)', qty: 2, where: 'Output shaft, front and rear of the housing' },
+      { item: 'Bearing 6701-2RS (12×18×4)', qty: 2, where: 'One in each cycloidal disc' },
+      { item: 'Bearing MR106-2RS (6×10×3)', qty: 13, where: '12 on the output pins, inside the discs, and 1 on the input shaft tip' },
+      { item: 'M4×15 hex standoff', qty: 1, where: 'Input shaft hex socket' },
+      { item: 'M3×55 socket head', qty: 8, where: 'From the output side, through the housing and motor shell' },
+      { item: 'M3×30 socket head', qty: 6, where: 'Output shaft front to rear, through the pins' },
+      { item: 'M3 heat-set insert, 4×5', qty: 24, where: 'Output shaft (12), back of the motor shell (8), and Berkeley\'s count includes 4 more' },
+      { item: 'M2 heat-set insert, 3×3.5', qty: 4, where: 'Encoder board' },
+      { item: 'Silicone wire and connectors for CAN, power and encoder', qty: 'TBC', where: 'See Berkeley\'s wiring guide' }
     ],
     print: `
-- Berkeley print these in two ways. **Housing profile** (strong walls): housing front, middle and rear, output shaft front and rear, motor shell. **Shaft profile** (dense, for the parts that take the gear load): cycloidal discs, input shaft, motor shaft, spacers.
-- Per actuator print **2 cycloidal discs** and **6 output spacers**; one of everything else. The numbers on the cards below are for your whole selection.
-- The original Berkeley files, with their print profiles, are in \`5010+Cycloidal+Gear+Actuator.zip\`.
+- **The actuator's print files aren't in this zip.** Get them from Berkeley: [6512 Cycloidal Gear Actuator on MakerWorld](https://makerworld.com/en/models/1220823-6512-cycloidal-gear-actuator). Don't use their 5010: it is Ø70 mm and too small for the M6C12 motor.
+- There are two print profiles there. **Housing** is for the housing, output shaft and motor shell; **Shaft** is for the parts that take the gear load.
+- About 0.12 kg of PLA each, by Berkeley's count. This isn't in the filament estimate.
 - Print one set and check the bearings before printing more: they should press into their seats firmly by hand.`,
     assemble: `
-1. **Output.** Press the MR106 bearing into the small pocket in the middle of the output shaft front.
-2. Press a 6809 bearing onto the output shaft front, against its flange.
+1. **Output.** Melt 6 M3 inserts into the back of the output shaft front. Press an MR106 bearing into the small pocket in its middle.
+2. Press a 6811 bearing onto the output shaft front, against its flange.
 3. Lower the housing front over the bearing.
-4. Stack the housing middle (the ring of 16 pins) on top, lining up the 12 holes.
-5. **Cycloidal stage.** Press the brass hex standoff into the hex socket in the input shaft, then push the shaft's thin end into the MR106.
-6. Press a 6701 bearing into each cycloidal disc. Lower the first disc over the six output pins and onto the eccentric lobe nearest the output.
+4. Stack the housing middle (the ring of pins) on top, lining up the holes.
+5. **Cycloidal stage.** Press the M4×15 hex standoff into the hex socket in the input shaft, then push the shaft's thin end into the MR106.
+6. Press a 6701 bearing into each cycloidal disc. Lower the first disc over the six output pins and onto the lobe nearest the output, then drop an MR106 over each pin, inside the disc's holes.
 7. Slide a printed spacer onto each of the six pins.
-8. Turn the second disc 180° to the first and lower it onto the other lobe. The input shaft should now turn the output slowly and smoothly by hand; if a disc binds, lift it, turn it a lobe and try again.
-9. **Close the gearbox.** Fit the output shaft rear onto the pins with the second 6809 bearing.
-10. Put the housing rear on top.
-11. Fit 8 M3 screws through the counterbored holes and tighten them evenly in a star pattern, just enough to clamp.
-12. Fit the 6 M3 screws through the output pins to join the output shaft front and rear.
-13. **Motor and encoder.** Screw the motor shaft adapter onto the motor and press the diametric magnet into its end.
-14. Screw the motor into the motor shell's base plate.
-15. Put the motor shell onto the gearbox so the adapter engages the standoff, and fit its 4 posts with M3 screws into the housing's plain holes.
-16. Fix the AS5600 board under the base plate, about 1 mm from the magnet. Wire the motor, encoder and CAN to the B-G431B-ESC1 (see the README), then test on a current-limited supply.
+8. Turn the second disc 180° to the first, lower it onto the other lobe and drop the last six MR106 over the pins. The input shaft should now turn the output slowly and smoothly; if a disc binds, lift it, turn it a lobe and try again.
+9. **Close the gearbox.** Melt 6 M3 inserts into the output shaft rear. Fit it onto the pins with the second 6811 bearing.
+10. Put the housing rear on top. It stays loose until step 15, so keep the stack held together.
+11. Turn it over and fit the 6 × M3×30 through the output pins.
+12. Turn the input by hand and check it runs smoothly.
+13. **Motor and encoder.** Screw the motor shaft adapter onto the motor and glue the encoder's magnet to the other end of the motor shaft.
+14. Melt 8 M3 inserts into the back of the motor shell, and put 8 M3 nuts in the hex pockets next to them: the leg screws go into those nuts. **For the waist actuator leave the nuts out.** Then screw the motor to the shell's base plate.
+15. Bring the two halves together so the adapter meets the input shaft, and fit the 8 × M3×55 from the output side. Tighten evenly in a star pattern, just enough to clamp. **Waist actuator:** don't do this step yet, see *Waist*.
+16. Fix the AS5600 board under the base plate, about 1 mm from the magnet. Wire the motor, encoder and CAN to the B-G431B-ESC1, then test on a current-limited supply.
 
 The animated guide on the website shows each step: [open3dhumanoid.github.io/guides/actuator.html](https://open3dhumanoid.github.io/guides/actuator.html).`
   },
   knee_ankle: {
-    title: 'Knee links (ankle version)',
-    order: 12,
-    files: ['STL/legs/{left,right}_knee_link_ankle.stl']
+    title: 'Shins with ankle actuators',
+    order: 15,
+    files: ['STL/legs/{left,right}_knee_link_ankle.stl', 'STL/legs/ankle_crank.stl'],
+    copies: { 'STL/legs/ankle_crank.stl': 4 },
+    figures: [
+      { src: 'Assets/shin_reinforced.png', caption: 'The reinforced shin' },
+      { src: 'Assets/shin_stress.png', caption: 'Simulated stress before and after, 120 N sideways push at the ankle' }
+    ],
+    hardware: [
+      { item: 'M3×12 countersunk', qty: 32, where: 'Ankle actuators into the shins (8 each)' },
+      { item: 'M3 nut', qty: 32, where: 'Hex pockets in the back of the ankle motor shells' },
+      { item: 'M3×16 socket head', qty: 24, where: 'Cranks onto the ankle outputs (6 each)' },
+      { item: 'Ankle rod, about 195 mm between centres', qty: 2, where: 'Upper ankle crank to the foot (1 per leg)' },
+      { item: 'Ankle rod, about 104 mm between centres', qty: 2, where: 'Lower ankle crank to the foot (1 per leg)' },
+      { item: 'Ball links and pins for the ankle rods', qty: 'TBC', where: 'Not chosen yet; the crank hole is Ø4.3' }
+    ],
+    print: `
+- **Shins:** PETG, 5 walls or more, 25–30 % infill, and the **top 100 mm (the knee end) solid**. Each is 360 mm long, so it needs a tall printer or cutting in two.
+- \`ankle_crank.stl\` isn't placed in \`robot_assembly.scad\` yet. Print four.`,
+    assemble: `
+1. Slide the two ankle actuators into each shin. The upper one faces outwards and the lower one inwards. Fit 8 × M3×12 countersunk from behind each.
+2. Bolt an \`ankle_crank\` to each output with 6 × M3×16, arm pointing back towards the heel.
+3. With both actuators at zero and the foot flat, make up the rods so neither one pushes the foot, and fit them. The lengths are calculated, so expect to adjust them.
+4. Turn both cranks by hand: the foot pitches when they work together and rolls when they work against each other.`
   },
   knee_integrated: {
-    title: 'Knee links (integrated version)',
-    order: 12,
-    files: ['STL/legs/{left,right}_knee_link_integrated.stl']
+    title: 'Shins without ankle actuators',
+    order: 15,
+    files: ['STL/legs/{left,right}_knee_link_integrated.stl'],
+    print: `
+- This shin doesn't have the reinforcement of the ankle version. Print it in PETG with 5 walls or more.`
   },
   pelvis_waist: {
-    title: 'Pelvis halves (waist version)',
-    order: 13,
-    files: ['STL/legs/pelvis_{left,right}_half_waist.stl']
-  },
-  pelvis_integrated: {
-    title: 'Pelvis halves (integrated version)',
-    order: 13,
-    files: ['STL/legs/pelvis_{left,right}_half_integrated.stl']
+    title: 'Pelvis',
+    order: 12,
+    files: ['STL/legs/pelvis_{left,right}_half_waist.stl'],
+    hardware: [
+      { item: 'M3 heat-set insert (hole Ø4.0)', qty: 15, where: 'Pelvis: 7 in the left half, 8 in the waist pocket floor' },
+      { item: 'M3×12 socket head', qty: 7, where: 'Joining the pelvis halves' },
+      { item: 'Dowel pin Ø4×20', qty: 2, where: 'Lining up the pelvis halves' }
+    ],
+    assemble: `
+1. Melt 7 M3 inserts into the left half and 8 into the floor of the waist pocket.
+2. **Hip pitch actuators first,** while the halves are apart: slide one into each half from the outside and fit 8 × M3×12 countersunk from the split plane. The heads must sit flush.
+3. Join the halves on the two dowels with 7 × M3×12 socket heads, and lead the hip pitch wires out of the slot at the back.`
   },
 
   /* ------------------------------------------------------------ waist */
   waist: {
     title: 'Waist',
-    order: 20,
-    files: ['STL/legs/waist_yaw_link_integrated.stl', 'STL/legs/waist_stator_carrier.stl'],
+    order: 13,
+    files: ['STL/legs/waist_yaw_link_integrated.stl'],
     extras: { reference: ['STL/torso_waist_parts_unmodified/**'] },
-    figures: [
-      { src: 'Assets/waist_cutaway.png', caption: 'Waist joint, cut away' },
-      { src: 'Assets/waist_section.png', caption: 'Waist joint, section' }
+    hardware: [
+      { item: 'M3×10 socket head', qty: 8, where: 'Waist motor shell into the pelvis, from above' },
+      { item: 'M3×16 socket head', qty: 6, where: 'Waist yaw link onto the waist output' }
     ],
     print: `
 - The waist yaw joint uses the same printed actuator as the legs (see *Leg actuator*).`,
     assemble: `
-1. The waist joint is \`waist_stator_carrier\` plus \`waist_yaw_link_integrated\`, driven by one printed actuator. Both sit on the pelvis axis in \`robot_assembly.scad\`, and the torso stands on the waist yaw link.
-2. Use the \`waist\` pelvis halves with this joint (Pelvis row, under *More options*).`
+The waist actuator goes in as two halves, because its screws can only be reached from above.
+1. Lower only the **motor shell**, with its motor and encoder but without the 8 nuts, into the pelvis. Lead its wires out of the back slot.
+2. Fit 8 × M3×10 down through the empty nut pockets into the inserts in the pocket floor. If a head is tight, open its pocket to 6 mm with a drill.
+3. Set the **gearbox** on top so the adapter meets the input shaft, and clamp it with its 8 × M3×55.
+4. Bolt the **waist yaw link** to the output with 6 × M3×16.`
   },
 
   /* ------------------------------------------------------------ torso */
@@ -899,7 +938,7 @@ export const CONNECTIONS = [
   {
     need: ['legs', 'waist'],
     title: 'Waist to pelvis',
-    md: `Join the waist parts to the \`waist\` pelvis halves (Pelvis row, under *More options*); \`robot_assembly.scad\` shows where each part sits.`
+    md: `The waist actuator sits in the top of the pelvis, output up. Fit it after the pelvis halves are joined, and before the torso goes on.`
   },
   {
     need: ['waist', 'torso'],

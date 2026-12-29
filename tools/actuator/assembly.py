@@ -1,4 +1,6 @@
-"""OpenG1 leg actuator (Berkeley Humanoid Lite 5010 cycloidal actuator), assembled from the repo's STLs.
+"""OpenG1 leg actuator (Berkeley Humanoid Lite 5010 cycloidal actuator), assembled from Berkeley's 5010 STLs.
+OpenG1 uses the bigger 6512, which goes together the same way; its print files are only on MakerWorld, so the
+pictures show the 5010. The 5010 files were removed from the parts repo: check out commit 6b3fbf9 to re-render.
 Global frame: z is the actuator axis, output face at z = 0, motor end at z = -61 (mm).
 Placements were worked out from the parts themselves (see the guide's notes)."""
 import numpy as np, trimesh, os
@@ -63,6 +65,11 @@ def parts():
     add('mr106', ring(10, 6, 3, -11), style='bearing', label='MR106 bearing (6×10×3)')
     add('b6701_a', ring(18, 12, 4, -21, x=1.25), style='bearing', label='6701 bearing (12×18×4)')
     add('b6701_b', ring(18, 12, 4, -16, x=-1.25), style='bearing', label='6701 bearing (12×18×4)')
+    # an MR106 rolls on every output pin inside each disc (disc holes 12.6 = 10 + 2 x 1.25; Berkeley's list has 13 MR106)
+    for k in range(6):
+        x, y = 17 * np.cos(np.radians(60 * k)), 17 * np.sin(np.radians(60 * k))
+        add(f'roller_a_{k}', ring(10, 6.2, 3, -20.5, x=x, y=y, sections=48), style='bearing', label='MR106 roller (6×10×3)', group='rollers_a')
+        add(f'roller_b_{k}', ring(10, 6.2, 3, -15.5, x=x, y=y, sections=48), style='bearing', label='MR106 roller (6×10×3)', group='rollers_b')
     add('b6809_front', ring(58, 45, 7, -8), style='bearing', label='6809 bearing (45×58×7)')
     add('b6809_rear', ring(58, 45, 7, -28), style='bearing', label='6809 bearing (45×58×7)')
     add('standoff', hexprism(5.5, 8, -21), style='brass', label='Brass hex standoff')
@@ -76,12 +83,10 @@ def parts():
     pcb = trimesh.creation.box(extents=[23, 23, 1.6]); pcb.apply_translation([0, 0, -62.8])
     chip = trimesh.creation.box(extents=[5, 4, 1.4]); chip.apply_translation([0, 0, -61.3])
     add('encoder', trimesh.util.concatenate([pcb, chip]), style='pcb', label='AS5600 encoder board')
-    for k, a in enumerate([30, 60, 120, 150, 210, 240, 300, 330]):
-        x, y = 32 * np.cos(np.radians(a)), 32 * np.sin(np.radians(a))
-        add(f'clamp_{k}', screw(3, 28, x, y, -29, head_down=True), style='screw', label='M3 housing screw', group='clamp_screws')
+    # Berkeley's M3 x 55 screws: in at the output face, through housing and shell posts, into inserts in the back of the shell
     for k, a in enumerate([0, 90, 180, 270]):
         x, y = 32 * np.cos(np.radians(a)), 32 * np.sin(np.radians(a))
-        add(f'cage_{k}', screw(3, 10, x, y, -39, head_down=True), style='screw', label='M3 shell screw', group='cage_screws')
+        add(f'long_{k}', screw(3, 55, x, y, -3), style='screw', label='M3 x 55 screw', group='long_screws')
     for k in range(6):
         a = np.radians(60 * k)
         add(f'out_{k}', screw(3, 26, 17 * np.cos(a), 17 * np.sin(a), 0), style='screw', label='M3 output screw', group='output_screws')

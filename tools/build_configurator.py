@@ -303,7 +303,7 @@ def box_mesh(lo, hi):
 def repo_tree(repo, meshes):
     """[path, bytes] for every file; [path, bytes, cm3] for STLs in millimetres (solid volume)."""
     files = subprocess.check_output(["git", "-C", repo, "ls-files"], text=True).split("\n")
-    sha = subprocess.check_output(["git", "-C", repo, "rev-parse", "HEAD"], text=True).strip()
+    sha = "main"  # the fallback list downloads from the main branch, so a local, unpushed commit never ends up in a link
     tree = []
     for p in files:
         if not p:

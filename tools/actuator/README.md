@@ -10,6 +10,9 @@ python tools/actuator/render.py            # -> assets/img/actuator/
 python tools/actuator/render.py --only how,output   # just some of them
 ```
 
+The pictures use Berkeley's 5010 files, which are no longer in the parts repo: point `HUMANOID_REPO` at a
+checkout of commit 6b3fbf9.
+
 Set `HUMANOID_REPO` to your clone of OpenG1Humanoid/humanoid (default `../humanoid`) and `CHROME` to
 Chrome's path if Playwright's own browser isn't installed. Rendering uses software WebGL, so it is slow:
 a few minutes per animation.

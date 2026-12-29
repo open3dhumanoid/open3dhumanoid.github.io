@@ -178,7 +178,7 @@
     <dl class="specs art-specs">
       <div><dt>Height</dt><dd>~1280 mm to the top of the head (G1 size)</dd></div>
       <div><dt>Joints</dt><dd>27: 6 per leg (with powered ankles), 1 waist, 7 per arm</dd></div>
-      <div><dt>Leg actuators</dt><dd>13 × printed cycloidal (6512-style): hips, knees, ankles, waist</dd></div>
+      <div><dt>Leg actuators</dt><dd>13 × printed cycloidal (Berkeley 6512, MAD M6C12 motor): hips, knees, ankles, waist</dd></div>
       <div><dt>Arm servos</dt><dd>6 × standard 40 × 20 · 8 × micro 23 × 12</dd></div>
       <div><dt>Electronics</dt><dd>B-G431B-ESC1 + AS5600 per actuator on CAN · PCA9685 for the servos · Raspberry Pi 5 or Jetson Orin Nano</dd></div>
       <div><dt>Head</dt><dd>Dome with an Intel RealSense D455</dd></div>
@@ -252,7 +252,7 @@
     <figure class="art-fig">
       <div class="art-fig-head"><span>Fig. 1 — The whole robot, zero pose</span><span>Front · three-quarter · side</span></div>
       <div class="art-fig-body"><img src="../assets/img/openg1/fig_robot.webp" alt="Three renders of the full OpenG1 robot standing in its zero pose: from the front, from three-quarters and from the side" loading="lazy"></div>
-      <figcaption>Rendered from <code>STL/robot_assembly.scad</code> at the G1 zero pose: legs straight, arms down, elbows bent 90°. The round holes in each shin are the two ankle actuator pockets.</figcaption>
+      <figcaption>Rendered from <code>STL/robot_assembly.scad</code> at the G1 zero pose: legs straight, arms down, elbows bent 90°. The leg actuators are in place: orange gearbox, green output, slate motor shell.</figcaption>
     </figure>
     <figure class="art-fig">
       <div class="art-fig-head"><span>Fig. 2 — Sub-assemblies</span><span>Head, torso, arms, pelvis, waist, legs</span></div>
@@ -323,12 +323,12 @@
       <table class="data-table">
         <thead><tr><th>Item</th><th class="r">Qty</th><th>Where</th></tr></thead>
         <tbody>
-          <tr><td><span class="tag tag--legs">LEG</span> Printed cycloidal actuator, 6512-style (motor, B-G431B-ESC1, AS5600, bearings)</td><td class="r">13</td><td>hip pitch, hip roll, hip yaw, knee, 2 × ankle per leg · waist yaw</td></tr>
+          <tr><td><span class="tag tag--legs">LEG</span> Printed cycloidal actuator, Berkeley 6512 (MAD M6C12 motor, B-G431B-ESC1, AS5600, bearings)</td><td class="r">13</td><td>hip pitch, hip roll, hip yaw, knee, 2 × ankle per leg · waist yaw</td></tr>
           <tr><td><span class="tag tag--arms">ARM</span> Standard 40 × 20 servo, 35 kg·cm (DS3235)</td><td class="r">4</td><td>shoulder pitch, shoulder roll</td></tr>
           <tr><td><span class="tag tag--arms">ARM</span> Standard 40 × 20 servo, 20–35 kg·cm (DS3218 or DS3235)</td><td class="r">2</td><td>elbow</td></tr>
           <tr><td><span class="tag tag--arms">ARM</span> Micro 23 × 12 HV coreless servo, 5 kg·cm or more (e.g. SERVOMY SDS1901)</td><td class="r">2</td><td>shoulder yaw</td></tr>
           <tr><td><span class="tag tag--arms">ARM</span> Micro 23 × 12 servo, metal gear (MG90S / MG92B)</td><td class="r">6</td><td>wrist roll, pitch, yaw</td></tr>
-          <tr><td>6803-2RS bearing, 17 × 26 × 5</td><td class="r">6</td><td>shoulder roll, wrist pitch and wrist yaw idlers</td></tr>
+          <tr><td>6803-2RS bearing, 17 × 26 × 5</td><td class="r">14</td><td>shoulder roll, wrist pitch and wrist yaw idlers (6) · ankles (8)</td></tr>
           <tr><td>6805-2RS bearing, 25 × 37 × 7</td><td class="r">4</td><td>shoulder yaw (cartridge ring), wrist roll (cap)</td></tr>
         </tbody>
       </table>
@@ -341,10 +341,11 @@
       <table class="data-table">
         <thead><tr><th>Group</th><th>Files</th><th class="r">Count</th></tr></thead>
         <tbody>
-          <tr><td>Pelvis and waist</td><td><code>legs/pelvis_left_half_waist</code>, <code>pelvis_right_half_waist</code>, <code>waist_stator_carrier</code>, <code>waist_yaw_link_integrated</code></td><td class="r">4</td></tr>
-          <tr><td>Legs, per side</td><td><code>*_hip_pitch_link_integrated</code>, <code>*_hip_roll_link_integrated_yaw</code>, <code>*_hip_yaw_link_knee_integrated_yaw</code> (thigh), <code>*_knee_link_ankle</code> (shin), <code>*_ankle_roll_link_ears</code> (foot), <code>feet/*_ankle_pitch_link</code> (cross)</td><td class="r">12</td></tr>
+          <tr><td>Pelvis and waist</td><td><code>legs/pelvis_left_half_waist</code>, <code>pelvis_right_half_waist</code>, <code>waist_yaw_link_integrated</code></td><td class="r">3</td></tr>
+          <tr><td>Legs, per side</td><td><code>*_hip_pitch_link_integrated</code>, <code>*_hip_roll_link_integrated_yaw</code>, <code>*_hip_yaw_link_knee_integrated_yaw</code> (thigh), <code>*_knee_link_ankle</code> (shin), <code>*_ankle_roll_link_ears</code> (foot), <code>*_ankle_cross_6803</code> (cross)</td><td class="r">12</td></tr>
+          <tr><td>Ankle axles</td><td><code>legs/ankle_axle_pitch_head</code>, <code>_pitch_nut</code>, <code>_roll_head</code>, <code>_roll_nut</code>, two of each</td><td class="r">8</td></tr>
           <tr><td>Ankle cranks</td><td><code>legs/ankle_crank</code></td><td class="r">4</td></tr>
-          <tr><td>Actuators</td><td><code>legs/actuator/</code>: housing front, middle, rear, motor shell, output front, rear; the zip holds the full set with the cycloidal disc, input and motor shafts and spacer</td><td class="r">13 sets</td></tr>
+          <tr><td>Actuators</td><td>not in our repository: <a href="https://makerworld.com/en/models/1220823-6512-cycloidal-gear-actuator">Berkeley’s 6512 on MakerWorld</a></td><td class="r">13 sets</td></tr>
           <tr><td>Torso</td><td><code>torso_frame/</code>: front, back and top panels, hatch L and R, shoulder block L and R, bottom plate, compute tray, driver tray</td><td class="r">10</td></tr>
           <tr><td>Head</td><td><code>head/</code>: <code>frame_mm</code>, <code>panel_0…4_mm</code>, <code>brow_left_mm</code>, <code>brow_right_mm</code></td><td class="r">8</td></tr>
           <tr><td>Arm links, per side</td><td><code>arms/&lt;side&gt;/links/</code>: shoulder pitch, shoulder roll, shoulder yaw (upper arm), elbow (forearm), wrist roll, wrist pitch, wrist yaw (hand)</td><td class="r">14</td></tr>
@@ -362,11 +363,14 @@
             <li>2020 extrusion, slot 6: 4 × 164, 1 × 140, 1 × 170, 4 × 63 mm (1.22 m)</li>
             <li>12 × 2020 inside corner brackets</li>
             <li>~60 × M5 drop-in T-nuts, ~60 × M5 countersunk and cap screws, 8–35 mm</li>
-            <li>~200 × M3 heat-set inserts (Ø4.0 mm holes): 39 per arm, 18 per leg for hip yaw, the rest for the other actuators and joins</li>
-            <li>~230 × M3 screws, 6–50 mm, including 12 × M3 × 35 per hip yaw, and per arm: 10 × M3 × 10, 1 × M3 × 12, 6 × M3 × 8, 12 × M3 × 6, 2 × M3 × 30, 2 × M3 × 50 (socket head), 4 × M3 × 10 and 3 × M3 × 8 (countersunk)</li>
+            <li>~95 × M3 heat-set inserts (Ø4.0 mm holes): 39 per arm, 15 in the pelvis, plus the head. Another 24 smaller ones per actuator are in the <a href="actuator.html#parts">actuator guide</a></li>
+            <li>M3 screws for the arms, per arm: 10 × M3 × 10, 1 × M3 × 12, 6 × M3 × 8, 12 × M3 × 6, 2 × M3 × 30, 2 × M3 × 50 (socket head), 4 × M3 × 10 and 3 × M3 × 8 (countersunk)</li>
+            <li>M3 screws for the legs and waist: 92 × M3 × 12 countersunk with 92 M3 nuts (actuators into links), 78 × M3 × 16 (links and cranks onto outputs), 8 × M3 × 10 (waist motor shell), 7 × M3 × 12 (pelvis halves)</li>
+            <li>Ankles: 2 × M6 × 30 and 2 × M6 × 60 socket heads (8.8 or stronger), 4 × M6 nylon lock nuts</li>
             <li>~60 × M2 × 6 self-tappers (4 per servo horn), plus 2 × M2 × 12 self-tappers per arm (wrist flanges)</li>
             <li>6 × M4 heat-set inserts + 6 × M4 × 14 (waist riser to torso plate)</li>
-            <li>2 × 4 mm dowel pins (pelvis halves)</li>
+            <li>2 × 4 mm dowel pins, 20 mm long (pelvis halves)</li>
+            <li>Ankle rods: 2 at about 195 mm and 2 at about 104 mm between centres, with ball links (not chosen yet)</li>
           </ul>
         </div>
       </div>
@@ -427,8 +431,8 @@
       <div class="art-fig-body"><img class="mid" src="../assets/img/openg1/fig_fit.webp" alt="The two horn pocket test discs: a larger one for standard servo horns and a smaller one for micro servo horns" loading="lazy"></div>
       <figcaption>Left: standard pocket (hub Ø14, arms 9.2 → 7.2 mm, 3 mm deep). Right: micro pocket (hub Ø8, arms 6.0 → 4.6 mm, 2.2 mm deep). The arm slots run out through the rim, so long- and short-armed cross horns both fit.</figcaption>
     </figure>
-    <div class="art-callout"><span>Bed size</span>Most parts fit a 220 × 220 × 250 mm bed; the torso was split to fit one, and the head frame fits standing on its side (about 208 × 209 mm footprint, 227 mm tall). The exception is the <em>shin</em>: it is 355 mm long and about 104 × 72 mm across, so it needs a printer with 360 mm on one axis, or cutting in two. The thigh is 226 mm tall standing up.</div>
-    <div class="art-callout"><span>Leg parts</span>The leg STLs are solid. Print them with normal walls and a modest infill (or shell them first) rather than at 100 %, and check each actuator pocket with a real actuator before cleaning up the outside.</div>
+    <div class="art-callout"><span>Bed size</span>Most parts fit a 220 × 220 × 250 mm bed; the torso was split to fit one, and the head frame fits standing on its side (about 208 × 209 mm footprint, 227 mm tall). The exception is the <em>shin</em>: it is 360 mm long and about 119 × 77 mm across, so it needs a printer with 360 mm on one axis, or cutting in two. The thigh is 226 mm tall standing up.</div>
+    <div class="art-callout"><span>Leg parts</span>The leg STLs are solid. Print them with normal walls and a modest infill (or shell them first) rather than at 100 %, and print the two <code>fit_test_6512</code> pieces to try on a finished actuator first. The <strong>shins</strong> carry the most: PETG, 5 walls or more, 25–30 % infill, and the top 100 mm (the knee end) solid. Print the ankle crosses and axles solid too.</div>
   </section>
 
   <!-- ============ § 06 ============ -->
@@ -441,14 +445,15 @@
     <div class="split" style="margin-top:28px">
       <div class="split-copy">
         <div class="art-prose" style="margin-top:0">
-          <p>All thirteen leg and waist actuators are the same unit: a brushless drone motor driving a printed cycloidal reducer, with an AS5600 magnetic encoder and a B-G431B-ESC1 driver on a CAN bus. The full build, with an animation of every step, is in the <a href="actuator.html">actuator guide</a>, which follows the Berkeley Humanoid Lite design; here is the short version.</p>
+          <p>All thirteen leg and waist actuators are the same unit: a brushless drone motor driving a printed cycloidal reducer, with an AS5600 magnetic encoder and a B-G431B-ESC1 driver on a CAN bus. The full build, with an animation of every step, is in the <a href="actuator.html">actuator guide</a>, which follows the Berkeley Humanoid Lite design; here is the short version. It is their 6512 size, for the MAD M6C12 motor.</p>
           <ol class="steps">
-            <li>Print the housing (front, middle, rear), motor shell, cycloidal disc, input and motor shafts, and output shaft (front, rear, spacer). The STLs are in <code>STL/legs/actuator/</code> and the zip next to them.</li>
-            <li>Press the brass hex standoff into the input shaft.</li>
-            <li>Press the bearings into the housing and output shaft.</li>
-            <li>Stack the cycloidal disc on the eccentric input shaft. It should turn smoothly by hand before the motor goes on.</li>
-            <li>Fit the motor, then the AS5600 and its magnet.</li>
-            <li>Clamp the stack with the long through-screws, so the printed layers aren’t carrying the load on their own.</li>
+            <li>Download the 6512 files from <a href="https://makerworld.com/en/models/1220823-6512-cycloidal-gear-actuator">Berkeley’s MakerWorld page</a> and print the housing, motor shell, output shaft, two cycloidal discs, input and motor shafts, and spacers.</li>
+            <li>Press the hex standoff into the input shaft.</li>
+            <li>Press the bearings into the output shaft and discs.</li>
+            <li>Stack both discs on the input shaft, with an MR106 bearing on every output pin inside each disc (12 in all). It should turn smoothly by hand before the motor goes on.</li>
+            <li>Put 8 M3 nuts in the hex pockets in the back of the motor shell, except on the waist actuator. The leg screws go into them.</li>
+            <li>Fit the motor, then the magnet and the AS5600.</li>
+            <li>Clamp the stack with the 8 × M3 × 55 screws, so the printed layers aren’t carrying the load on their own.</li>
             <li>Wire the motor phases, encoder, power and CAN to the B-G431B-ESC1, and give it its own CAN ID.</li>
           </ol>
         </div>
@@ -470,11 +475,11 @@
       </div>
     </div>
     <figure class="art-fig">
-      <div class="art-fig-head"><span>Fig. 4 — Actuator shell parts</span><span>STL/legs/actuator/</span></div>
-      <div class="art-fig-body"><img src="../assets/img/openg1/fig_actuator_parts.webp" alt="Six printed actuator parts in a row: housing rear, middle and front in orange, the motor shell in grey-blue, and the output shaft rear and front in green" loading="lazy"></div>
-      <figcaption>From left: housing rear, middle (with the pin ring) and front, motor shell, output shaft rear and front. The housing is 70 mm across, with 12 through-holes that also bolt it into the link pockets.</figcaption>
+      <div class="art-fig-head"><span>Fig. 4 — The 6512 from outside</span><span>Ø 88 × 66 mm</span></div>
+      <div class="art-fig-body"><img src="../assets/img/openg1/fig_actuator_parts.webp" alt="The leg actuator from its output side and from its motor side, then its output, gearbox, motor and motor shell separately" loading="lazy"></div>
+      <figcaption>From left: output side, motor side, then the output, gearbox, motor and motor shell. Drawn from the outside measurements only. The next part bolts to the green output (6 screws on a 20 mm radius). The leg’s screws go into the back of the blue shell (8 nuts on a 40 mm radius).</figcaption>
     </figure>
-    <div class="art-callout"><span>Check before buying motors</span>The repository calls this actuator 6512-style, after the larger Berkeley Humanoid Lite size, but the zip in <code>legs/actuator/</code> is named for a 5010 motor. Check that your motor fits the motor shell before you buy thirteen of them.</div>
+    <div class="art-callout"><span>Not the 5010</span>Until 29 December 2026 our repository held Berkeley’s smaller 5010 actuator, and the legs were cut for it. Those parts don’t fit the M6C12 motor or the current legs. A 6512 housing is 88 mm across, a 5010 housing 70 mm.</div>
   </section>
 
   <!-- ============ § 07 ============ -->
@@ -529,15 +534,14 @@ print("all channels centred")</pre>
       <div>
         <div class="art-prose" style="margin-top:0">
           <h3>Leg and waist: actuator in the parent</h3>
-          <p>The parent link is the actuator’s housing and the child link bolts to its output. The hip-yaw joint is the documented example (<code>STL/legs/HIP_YAW.md</code>):</p>
+          <p>Each actuator is built and tested on the bench, then slides whole into a round pocket in the parent link. It comes out again without taking it apart.</p>
           <ol class="steps">
-            <li>Melt M3 inserts into the pocket floor (12 on a 32 mm radius) and into the child’s mounting face (6 on a 17.3 mm radius).</li>
-            <li>Screw the output shaft front to the child link before you close up the actuator.</li>
-            <li>Build the rest of the actuator on top of it.</li>
-            <li>Drop it into the pocket and bolt up through the housing with M3 × 35 into the floor inserts. At least 6 of the 12.</li>
-            <li>Run the wires out through the hole in the pocket floor.</li>
+            <li>Check the 8 M3 nuts are in the back of the motor shell.</li>
+            <li>Slide the actuator in from the output side, motor first, and lead its wires out through the open back.</li>
+            <li>Turn it until the nuts line up with the holes in the pocket floor, and fit 8 × M3 × 12 countersunk from behind (6 on the hip yaw).</li>
+            <li>Bolt the next link to the output with 6 × M3 × 16, at the zero angle.</li>
           </ol>
-          <p>The other leg pockets take the same housing, output face flush with the mouth of the pocket. On every leg joint except hip yaw the pocket is deep enough for the motor shell behind the housing. Check each pocket’s insert pattern against your actuator before you build it in.</p>
+          <p>Two joints are different. On the <em>hip yaw</em>, the thigh goes onto the actuator first, then both slide up into the hip roll link. On the <em>waist</em>, the motor shell goes in on its own and is screwed down from above, then the gearbox goes on top.</p>
         </div>
       </div>
       <div>
@@ -575,22 +579,22 @@ print("all channels centred")</pre>
         <div class="art-prose" style="margin-top:0">
           <p>The pelvis is the base of the robot. It is split in two halves on the centre plane and holds three actuators: both hip pitch actuators in the sides and the waist yaw actuator in the middle, pointing up.</p>
           <ol class="steps">
-            <li>Melt the inserts into both halves.</li>
-            <li>Bolt each hip-pitch stator into its pelvis half.</li>
-            <li>Join the halves on the two 4 mm dowels.</li>
-            <li>Drop the waist stator carrier into the bottom of the waist pocket.</li>
-            <li>Build the waist and hip-pitch actuators into their pockets.</li>
-            <li>Bolt the waist yaw link to the waist output. Its riser carries the torso later.</li>
+            <li>Melt 7 M3 inserts into the left half and 8 into the floor of the waist pocket.</li>
+            <li>With the halves apart, slide a hip pitch actuator into each from the outside. Fit 8 × M3 × 12 countersunk from the split plane; the heads must sit flush.</li>
+            <li>Join the halves on the two 4 mm dowels with 7 × M3 × 12, and lead the hip pitch wires out of the slot at the back.</li>
+            <li>Lower the waist <em>motor shell</em>, with its motor and encoder but without the 8 nuts, into the top pocket. Screw it down from above with 8 × M3 × 10 through the empty nut pockets. If a head is tight, open its pocket to 6 mm.</li>
+            <li>Set the waist gearbox on top and clamp it with its 8 × M3 × 55.</li>
+            <li>Bolt the waist yaw link to the waist output with 6 × M3 × 16. It carries the torso later.</li>
           </ol>
         </div>
       </div>
       <figure class="art-fig" style="margin-top:0;flex:1 1 300px">
         <div class="art-fig-head"><span>Fig. 6 — Waist, cut open</span><span>Pelvis grey</span></div>
-        <div class="art-fig-body"><img class="narrow" src="../assets/img/openg1/fig_waist.webp" alt="Cutaway of the pelvis and waist: the actuator housing in orange, its output in green, the stator carrier in gold, and the blue waist yaw link rising to the torso plate" loading="lazy"></div>
-        <figcaption>Gold stator carrier at the bottom, orange housing, green output, blue-grey waist yaw link rising to the blue torso plate.</figcaption>
+        <div class="art-fig-body"><img class="narrow" src="../assets/img/openg1/fig_waist.webp" alt="Front view of the pelvis cut open: two hip pitch actuators side by side at the bottom, outputs facing out, the waist actuator above them with its output up, and the blue waist yaw link on top" loading="lazy"></div>
+        <figcaption>The waist actuator is cut in half, output up, with the blue waist yaw link on it. Below, the two hip pitch actuators face outwards. Orange gearboxes, green outputs, slate motor shells.</figcaption>
       </figure>
     </div>
-    <div class="art-callout"><span>Waist</span>Only waist yaw is driven. The G1’s waist roll and pitch are locked: their lugs were removed from the waist yaw link. Use <code>pelvis_*_half_waist.stl</code>; the <code>_integrated</code> halves are the version without the waist pocket.</div>
+    <div class="art-callout"><span>Waist</span>Only waist yaw is driven. The G1’s waist roll and pitch are locked: their lugs were removed from the waist yaw link.</div>
   </section>
 
   <!-- ============ § 10 ============ -->
@@ -605,12 +609,11 @@ print("all channels centred")</pre>
         <div class="art-prose" style="margin-top:0">
           <p>Each leg hangs from the pelvis joint by joint. Every link holds the actuator for the joint below it. Build the left leg from the top down, then the right.</p>
           <ol class="steps">
-            <li><strong>Hip pitch link.</strong> Bolt it to the hip pitch output in its pelvis half, leg pointing straight down. Build the <em>hip roll</em> actuator into its pocket.</li>
-            <li><strong>Hip roll link.</strong> Bolt it to the hip roll output.</li>
-            <li><strong>Thigh</strong> (hip_yaw_link). Screw the <em>hip yaw</em> output shaft to the top of the thigh, build the actuator on it, then lower the hip roll link over it and bolt up through the housing with M3 × 35 (§ 08).</li>
-            <li>Build the <em>knee</em> actuator into the bottom of the thigh.</li>
-            <li><strong>Shin</strong> (knee_link). Bolt it to the knee output with the leg straight.</li>
-            <li>Build the two <em>ankle</em> actuators into the shin (§ 11).</li>
+            <li><strong>Hip pitch link.</strong> Bolt it to the hip pitch output with 6 × M3 × 16, through the holes in its outer side. Then fit the <em>hip roll</em> actuator into its pocket.</li>
+            <li><strong>Thigh</strong> (hip_yaw_link). On the bench, bolt it to the <em>hip yaw</em> actuator: 6 × M3 × 16 up the long holes. They are up to 185 mm deep, so use a 2.5 mm hex bit on a long 1/4″ extension.</li>
+            <li><strong>Hip roll link.</strong> Slide the hip yaw actuator, with the thigh on it, up into the pocket and fit 6 × M3 × 12 countersunk from above. Then bolt the link to the hip roll output with 6 × M3 × 16.</li>
+            <li>Fit the <em>knee</em> actuator into the bottom of the thigh.</li>
+            <li><strong>Shin</strong> (knee_link). Fit the two <em>ankle</em> actuators and the foot first (§ 11), then bolt it to the knee output with the leg straight.</li>
           </ol>
         </div>
       </div>
@@ -633,12 +636,12 @@ print("all channels centred")</pre>
     <figure class="art-fig">
       <div class="art-fig-head"><span>Fig. 7 — Left leg, pulled apart</span><span>Three-quarter · side</span></div>
       <div class="art-fig-body"><img class="mid" src="../assets/img/openg1/fig_leg.webp" alt="The left leg pulled apart down its chain: pelvis half, hip pitch link, hip roll link, thigh, shin, ankle cross and foot" loading="lazy"></div>
-      <figcaption>Pelvis half, hip pitch link, hip roll link, thigh, shin, ankle cross and foot. The round pockets are where the actuators go: the hip roll in the hip pitch link, the knee at the bottom of the thigh, and the two ankle actuators in the shin.</figcaption>
+      <figcaption>Pelvis half, hip pitch link, hip roll link, thigh, shin, ankle cross (gold) and foot, with every actuator in its pocket: hip pitch in the pelvis, hip roll in the hip pitch link, hip yaw in the hip roll link, the knee at the bottom of the thigh, and the two ankle actuators in the shin.</figcaption>
     </figure>
     <figure class="art-fig">
-      <div class="art-fig-head"><span>Fig. 8 — Hip yaw pocket</span><span>Black = hip roll link · red = thigh</span></div>
-      <div class="art-fig-body"><img src="../assets/img/openg1/fig_hip_yaw.webp" alt="Renders and cross-sections of the hip yaw pocket in the bottom of the hip roll link and the output mount on top of the thigh" loading="lazy"></div>
-      <figcaption>The Ø70.5 × 32.5 mm pocket opens downwards on the yaw axis, with 12 insert holes in its floor. The thigh’s top face has 6 inserts for the output shaft and a Ø13 recess under the output hub.</figcaption>
+      <div class="art-fig-head"><span>Fig. 8 — Hip yaw</span><span>Grey = hip roll link · blue = thigh</span></div>
+      <div class="art-fig-body"><img src="../assets/img/openg1/fig_hip_yaw.webp" alt="The hip yaw joint pulled apart, and beside it the assembled joint cut in half with the actuator inside the hip roll link and the thigh below" loading="lazy"></div>
+      <figcaption>Pulled apart, and cut in half. The whole actuator slides up into the hip roll link with the thigh already on it, and six screws hold it from above.</figcaption>
     </figure>
   </section>
 
@@ -652,14 +655,19 @@ print("all channels centred")</pre>
     <div class="art-prose">
       <p>The ankle copies the real G1: the foot has no motor. Two actuators sit in the shin, one above the other, and each turns a crank. Two rods run from the cranks down to the ears at the back of the foot, so the foot pitches when both cranks turn together and rolls when they turn opposite ways.</p>
       <ol class="steps">
-        <li>Use <code>*_knee_link_ankle.stl</code> for the shin. It has the two actuator pockets, at about 60 mm and 145 mm below the knee axis.</li>
-        <li>Build an actuator into each pocket and fit an <code>ankle_crank.stl</code> to each output.</li>
-        <li>Scale <code>feet/*_ankle_pitch_link.STL</code> ×1000 and print it. Fit it into the bottom of the shin and the foot onto it. Both should swing freely.</li>
+        <li>Use <code>*_knee_link_ankle.stl</code> for the shin. Its two actuator pockets are about 97 mm and 189 mm below the knee axis.</li>
+        <li>Slide an actuator into each pocket, the upper one facing out and the lower one facing in, with 8 × M3 × 12 countersunk from behind. Bolt an <code>ankle_crank.stl</code> to each output with 6 × M3 × 16, arm pointing back.</li>
+        <li><strong>Foot, front axle first.</strong> Put a lock nut in <code>ankle_axle_roll_nut</code>, push it forwards through the front support from the middle, and leave it under the shoe roof. Then lower two 6803-2RS bearings in and press them outwards into the two supports.</li>
+        <li>Press a 6803-2RS into each ring at the bottom of the shin, from the outside.</li>
+        <li><strong>Roll.</strong> Drop the cross in between the foot bearings and pull the front axle back into it. Push <code>ankle_axle_roll_head</code> in through the hole in the heel and fit the M6 × 60, also through the heel.</li>
+        <li><strong>Pitch.</strong> Lower the shin rings over the cross. Tilt the foot about 10° away from the side you’re working on, fit <code>ankle_axle_pitch_head</code> and <code>ankle_axle_pitch_nut</code>, then the M6 × 30.</li>
+        <li>Tighten both bolts until the play goes, about 2 N·m. They clamp printed parts, so go gently. The foot must still swing freely.</li>
         <li>With both actuators at zero and the foot flat and square to the shin, make up the two rods so neither pushes the foot, and fit them.</li>
         <li>Test by hand: turn both cranks the same way and the foot should pitch; turn them opposite ways and it should roll.</li>
       </ol>
     </div>
-    <div class="art-callout"><span>Not finished</span>The ankle is the least finished part of the design. <code>ankle_crank.stl</code> isn’t placed in the assembly yet, rod lengths, ball links and pivot hardware aren’t set, and the cross and foot are still stock G1 parts. If you want a first robot sooner, use <code>*_knee_link_integrated.stl</code>: a shin without ankle actuators, 4 fewer actuators in total.</div>
+    <div class="art-callout"><span>Not finished</span>The rods still need ball links and pins choosing: the crank hole is Ø4.3, and the rods work out at about 195 mm (upper) and 104 mm (lower) between centres. <code>ankle_crank.stl</code> isn’t placed in the assembly file yet. The bearings, cross and axles are new and haven’t been printed. If you want a first robot sooner, use <code>*_knee_link_integrated.stl</code>: a shin without ankle actuators, 4 fewer actuators in total.</div>
+    <div class="art-callout"><span>Don’t mix versions</span>The shins, crosses and feet from 29 December 2026 only fit each other. The old <code>feet/*_ankle_pitch_link</code> cross doesn’t fit them.</div>
   </section>
 
   <!-- ============ § 12 ============ -->
@@ -849,7 +857,7 @@ print("all channels centred")</pre>
           <tr><td>hip_pitch</td><td class="r">−154 … 166</td><td></td></tr>
           <tr><td>hip_roll</td><td class="r">−30 … 170</td><td>left; right is mirrored</td></tr>
           <tr><td>hip_yaw</td><td class="r">−158 … 158</td><td></td></tr>
-          <tr><td>knee</td><td class="r">−5 … 166</td><td></td></tr>
+          <tr><td>knee</td><td class="r">−5 … 150</td><td>the G1’s 165° isn’t reached: the calf meets the thigh</td></tr>
           <tr><td>ankle pitch / roll</td><td class="r">−50 … 30 / ±15</td><td>mixed from the two ankle actuators</td></tr>
           <tr><td>shoulder_pitch</td><td class="r">−177 … 153</td><td></td></tr>
           <tr><td>shoulder_roll</td><td class="r">−91 … 129</td><td>left; right is mirrored</td></tr>
@@ -860,10 +868,10 @@ print("all channels centred")</pre>
         </tbody>
       </table>
     </div>
-    <div class="art-callout"><span>About these ranges</span>They are the G1 limits used by the sliders in <code>robot_assembly.scad</code>. The arm links were swept ±1 rad with no collisions beyond the stock G1’s own, and the shoulder roll clearance was worked out over −95 … 133°. The rest haven’t been checked against the printed parts, and the actuator cables will limit some joints before the parts do.</div>
+    <div class="art-callout"><span>About these ranges</span>They are the G1 limits used by the sliders in <code>robot_assembly.scad</code>, except the knee. The legs were swept one joint at a time with no collisions: hip pitch −145 … 165°, hip roll −30 … 170°, hip yaw ±155°, knee −5 … 150°. The arm links were swept ±1 rad with no collisions beyond the stock G1’s own, and the shoulder roll clearance was worked out over −95 … 133°. Combinations of joints haven’t been checked, and the actuator cables will limit some joints before the parts do.</div>
     <div class="art-prose">
       <h3>Status</h3>
-      <p>OpenG1 is designed and checked in CAD: the arm and hip-yaw parts are watertight single shells, the arm actuator parts don’t overlap their links, and the walls round every arm pocket are at least 0.7 mm. It <em>has not been printed yet</em>, and the ankles are unfinished. Shoulder yaw is the weakest joint, and the shoulder pitch hub assumes where the torso servo’s horn sits, so check both first. The simulator still uses the G1’s own parameters for the legs and waist. The assembly animations in § 02 are rendered from the design files at the zero pose. The servo bodies, horns and screws in them are drawn to typical sizes, and the ankle cranks are placed where they look to go, so go by the text where the two differ. If you build one, send us photos and what didn’t fit.</p>
+      <p>OpenG1 is designed and checked in CAD: the arm and leg parts are watertight single shells, the arm actuator parts don’t overlap their links, and the walls round every arm pocket are at least 0.7 mm. It <em>has not been printed yet</em>, and the ankle rods are unfinished. Shoulder yaw is the weakest joint, and the shoulder pitch hub assumes where the torso servo’s horn sits, so check both first. The simulator still uses the G1’s own parameters for the legs and waist. The leg pockets were sized from the robot models Berkeley publish, so check them with the fit tests. The assembly animations in § 02 are rendered from the design files at the zero pose. The servo bodies, horns and screws in them are drawn to typical sizes, so go by the text where the two differ. If you build one, send us photos and what didn’t fit.</p>
     </div>
   </section>
 </main>
@@ -912,8 +920,8 @@ print("all channels centred")</pre>
     <div><dt>Sheet</dt><dd>G-06</dd></div>
     <div><dt>Size</dt><dd>A2</dd></div>
     <div><dt>Scale</dt><dd>1 : 1</dd></div>
-    <div><dt>Date</dt><dd>15.12.26</dd></div>
-    <div><dt>Rev</dt><dd class="accent">R1</dd></div>
+    <div><dt>Date</dt><dd>29.12.26</dd></div>
+    <div><dt>Rev</dt><dd class="accent">R2</dd></div>
   </dl>
 
   <div class="footer-bottom">
